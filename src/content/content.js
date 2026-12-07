@@ -1,31 +1,5 @@
 (() => {
-    const DEFAULT_SETTINGS = {
-        hideShorts: true,
-        hideExplore: true,
-        hideMoreFromYt: true,
-        hideReportHistory: true,
-        hideFooterInfo: true,
-        showYouChannel: true,
-        showYouPlaylists: true,
-        showYouWatchLater: true,
-        showYouVideos: true,
-        showYouDownloads: true,
-        showYouCourses: true
-    };
-
-    const SETTING_TO_DATASET = {
-        hideShorts: 'shortsBlocker',
-        hideExplore: 'hideExplore',
-        hideMoreFromYt: 'hideMoreYt',
-        hideReportHistory: 'hideReportHistory',
-        hideFooterInfo: 'hideFooterInfo',
-        showYouChannel: 'youChannel',
-        showYouPlaylists: 'youPlaylists',
-        showYouWatchLater: 'youWatchLater',
-        showYouVideos: 'youVideos',
-        showYouDownloads: 'youDownloads',
-        showYouCourses: 'youCourses'
-    };
+    const { DEFAULT_SETTINGS, SETTING_TO_DATASET, resolveSettings } = window.YTComfortableSettings;
 
     const YOU_SECTION_SELECTOR = [
         'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"])',
@@ -80,20 +54,6 @@
 
         window.location.replace(targetPath);
         return true;
-    }
-
-    function resolveSettings(raw = {}) {
-        const resolved = {};
-        for (const [key, defaultValue] of Object.entries(DEFAULT_SETTINGS)) {
-            if (key === 'hideShorts') {
-                resolved[key] = typeof raw.hideShorts === 'boolean'
-                    ? raw.hideShorts
-                    : (typeof raw.enabled === 'boolean' ? raw.enabled : defaultValue);
-            } else {
-                resolved[key] = typeof raw[key] === 'boolean' ? raw[key] : defaultValue;
-            }
-        }
-        return resolved;
     }
 
     function expandYouSection() {
