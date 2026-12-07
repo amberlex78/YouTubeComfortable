@@ -40,6 +40,7 @@ describe('settings normalization and dataset mapping', () => {
             hideExplore: 0,
             hideMoreFromYt: null,
             hideReportHistory: false,
+            hidePageHeaderBanner: false,
             showYouPlaylists: false,
             showYouCourses: { nested: true },
             unknownExtraKey: true
@@ -48,6 +49,7 @@ describe('settings normalization and dataset mapping', () => {
         expect(resolved).toEqual({
             ...DEFAULT_SETTINGS,
             hideReportHistory: false,
+            hidePageHeaderBanner: false,
             showYouPlaylists: false
         });
         expect('unknownExtraKey' in resolved).toBe(false);
@@ -70,6 +72,7 @@ describe('settings normalization and dataset mapping', () => {
 
     it('validates setting keys via isSettingKey', () => {
         expect(isSettingKey('hideShorts')).toBe(true);
+        expect(isSettingKey('hidePageHeaderBanner')).toBe(true);
         expect(isSettingKey('showYouCourses')).toBe(true);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);

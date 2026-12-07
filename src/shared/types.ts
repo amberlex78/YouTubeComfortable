@@ -4,6 +4,7 @@ export interface ExtensionSettings {
     hideMoreFromYt: boolean;
     hideReportHistory: boolean;
     hideFooterInfo: boolean;
+    hidePageHeaderBanner: boolean;
     showYouChannel: boolean;
     showYouPlaylists: boolean;
     showYouWatchLater: boolean;

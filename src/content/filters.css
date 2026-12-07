@@ -134,6 +134,16 @@ html:not([data-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide
     border-bottom: none !important;
 }
 
+/* === 5.1. Банер каналу / сторінки (page-header-banner) === */
+html:not([data-hide-page-header-banner="off"]) :is(
+    #page-header-banner,
+    ytd-tabbed-page-header #page-header-banner,
+    yt-page-header-view-model .yt-page-header-view-model__page-header-banner,
+    ytd-tabbed-page-header yt-image-banner-view-model
+) {
+    display: none !important;
+}
+
 /* === 6. Секція «Ви» у бічному меню (завжди розгорнута + вибіркове приховування пунктів) === */
 ytd-guide-renderer :is(
     ytd-guide-collapsible-section-entry-renderer:has(
