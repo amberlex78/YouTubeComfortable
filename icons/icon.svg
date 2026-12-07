@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="v3-bg" x1="10" y1="4" x2="118" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E374D"/>
+      <stop offset="50%" stop-color="#191F2C"/>
+      <stop offset="100%" stop-color="#0F121B"/>
+    </linearGradient>
+    <linearGradient id="v3-rim" x1="8" y1="0" x2="120" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94A6CB" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#5B6987" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#3E4960" stop-opacity="0.52"/>
+    </linearGradient>
+    <linearGradient id="v3-red" x1="15" y1="15" x2="113" y2="67" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4258"/>
+      <stop offset="100%" stop-color="#DC0E28"/>
+    </linearGradient>
+    <linearGradient id="v3-blue" x1="15" y1="77" x2="113" y2="113" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3EA6FF"/>
+      <stop offset="100%" stop-color="#1A73E8"/>
+    </linearGradient>
+    <filter id="v3-inner-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#06080E" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed 128x128 Dark Obsidian Squircle with Crisp Rim -->
+  <rect x="0" y="0" width="128" height="128" rx="22" fill="url(#v3-bg)"/>
+  <rect x="1.25" y="1.25" width="125.5" height="125.5" rx="20.75" fill="none" stroke="url(#v3-rim)" stroke-width="2.5"/>
+
+  <g filter="url(#v3-inner-shadow)">
+    <!-- Top: Bold YouTube Rounded Video Screen (98x52) -->
+    <rect x="15" y="15" width="98" height="52" rx="15" fill="url(#v3-red)"/>
+    <rect x="15.75" y="15.75" width="96.5" height="50.5" rx="14.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.5"/>
+    <!-- Crisp White Play Triangle inside screen -->
+    <path d="M56.0 29.2C56.0 27.2 58.1 26.0 59.9 27.0L76.3 36.8C78.0 37.8 78.0 40.2 76.3 41.2L59.9 51.0C58.1 52.0 56.0 50.8 56.0 48.8Z" transform="translate(0, 2.0)" fill="#FFFFFF"/>
+
+    <!-- Bottom: Active Comfort Blue Toggle Switch (98x36) -->
+    <rect x="15" y="77" width="98" height="36" rx="18" fill="url(#v3-blue)"/>
+    <rect x="15.75" y="77.75" width="96.5" height="34.5" rx="17.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.5"/>
+    <!-- Crisp ON Checkmark on Left of Switch -->
+    <path d="M33.5 95.3L39.3 100.8L50.5 89.4" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.94"/>
+    <!-- Crisp White Toggle Knob on Right -->
+    <circle cx="95" cy="95" r="13" fill="#FFFFFF"/>
+  </g>
+</svg>
