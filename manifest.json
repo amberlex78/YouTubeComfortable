@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "YouTube Shorts Blocker",
-    "version": "1.2.1",
+    "version": "1.0.1",
     "description": "A brutally minimal browser extension that hides YouTube Shorts everywhere.",
     "icons": {
         "48": "icons/icon48.png",
@@ -10,8 +10,8 @@
     "content_scripts": [
         {
             "matches": ["*://*.youtube.com/*"],
-            "js": ["content.js"],
-            "run_at": "document_end"
+            "css": ["styles.css"],
+            "run_at": "document_start"
         }
     ],
     "browser_specific_settings": {
