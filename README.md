@@ -1,94 +1,66 @@
-# YouTube Shorts Blocker
+# YouTube Comfortable
 
-**35 lines of code. That's it.**
+Легке браузерне розширення (Manifest V3), яке очищує інтерфейс YouTube від Shorts і зайвих блоків бічного меню, дозволяє гнучко налаштовувати пункти секції **«Ви»** та додає зручний розділ **«Мої канали»** зі списком ваших підписок.
 
-A brutally minimal browser extension that hides YouTube Shorts everywhere.
+## Основні можливості
 
-[![Mozilla Add-on Rating](https://img.shields.io/amo/rating/shortsless?style=for-the-badge&logo=firefox&logoSize=auto&label=Get%20for%20Firefox%20%7C%7C%20Rating%3A&color=orange)](https://addons.mozilla.org/firefox/addon/shortsless/)
+### 1. Приховування зайвих блоків (вкладка «Налаштування»)
+- **YouTube Shorts** — приховує пункти меню, полиці, картки коротких відео та сповіщення Shorts на всіх сторінках YouTube (працює незалежно від мови інтерфейсу).
+- **Що нового** — приховує секцію *Що нового (Explore)* у лівому меню.
+- **Більше з YouTube** — приховує промо-секцію інших сервісів YouTube.
+- **Історія скарг** — приховує відповідний пункт меню.
+- **Інформація** — приховує нижній футер бічного меню з довідковими посиланнями та копірайтом.
 
-## Why This Extension?
+### 2. Налаштування секції «Ви» (вкладка «Ви»)
+- Секція **«Ви»** у бічному меню YouTube завжди відображається розгорнутою — без кнопок *«Показати більше / Показати менше»*.
+- Кожен із додаткових пунктів можна окремо увімкнути або приховати:
+  - **Ваш канал**
+  - **Списки відтворення**
+  - **Переглянути пізніше**
+  - **Ваші відео**
+  - **Завантаження**
+  - **Курси**
+- Базові пункти **«Історія»** та **«Відео, які сподобалися»** завжди залишаються доступними в меню.
 
-- **35 lines of code** - You can read and verify everything in 30 seconds
-- **22 CSS rules** - Maximum efficiency, minimal footprint
-- **Zero complexity** - No settings, no UI, no bloat
-- **Completely secure** - No permissions beyond YouTube, no external connections
+### 3. Розділ «Мої канали»
+- Додає пункт **«Мої канали»** у ліве меню YouTube (як у розгорнуте, так і в згорнуте міні-меню) з автоматичною підтримкою світлої та темної теми.
+- Відкриває вбудовану сторінку всередині YouTube (ізольовану за допомогою Shadow DOM) із модальним вікном **«Ваші підписки»**.
+- Завантажує повний список підписок акаунта (разом із пагінацією), кешує його в межах вкладки та підтримує миттєвий пошук за назвою каналу або `@handle`.
 
-## Installation
+### 4. Миттєве застосування змін
+Усі перемикачі зберігаються локально у `chrome.storage.local` і застосовуються до відкритих вкладок YouTube одразу, без перезавантаження сторінки.
 
-### Chrome / Edge / Brave
+## Приватність і безпека
 
-1. Download this repository
-2. Go to `chrome://extensions/`
-3. Enable Developer mode → Load unpacked
-4. Done
+- **Мінімум дозволів:** розширення використовує лише дозвіл `storage` та працює виключно на сторінках `*.youtube.com`.
+- **Жодних зовнішніх серверів:** список підписок завантажується напряму через стандартні same-origin запити до вашої поточної сесії YouTube (`/feed/channels`), без OAuth, сторонніх API-ключів, аналітики чи збору даних.
 
-### Firefox
+## Встановлення
 
-1. Download this repository
-2. Go to `about:debugging#/runtime/this-firefox`
-3. Load Temporary Add-on → Select manifest.json
-4. Done
+### Chrome / Edge / Brave / Chromium
+1. Завантажте або клонуйте цей репозиторій.
+2. Відкрийте `chrome://extensions/`.
+3. Увімкніть **Режим розробника** (*Developer mode*).
+4. Натисніть **Завантажити розпаковане** (*Load unpacked*) і виберіть папку проєкту.
 
-## What It Does
+### Firefox (версія 121+)
+1. Завантажте або клонуйте цей репозиторій.
+2. Відкрийте `about:debugging#/runtime/this-firefox`.
+3. Натисніть **Завантажити тимчасовий додаток…** (*Load Temporary Add-on…*) і виберіть файл `manifest.json`.
 
-Hides Shorts navigation tabs, shelves, and videos across all YouTube pages.
+## Структура проєкту
 
-## Security & Privacy
+- `manifest.json` — конфігурація розширення (Manifest V3).
+- `popup.html`, `popup.css`, `popup.js` — інтерфейс спливаючого вікна налаштувань із вкладками «Налаштування» та «Ви».
+- `content.js` — синхронізація налаштувань із `chrome.storage.local`, керування `data-*` атрибутами, прибирання порожніх секцій та автоматичне розгортання секції «Ви».
+- `styles.css` — CSS-правила приховування елементів інтерфейсу YouTube і стилі пункту «Мої канали» в бічному меню.
+- `subscriptions.js` — завантаження та парсинг списку підписок користувача з `/feed/channels` із підтримкою дозавантаження сторінок.
+- `deck.js` — вбудована сторінка «Мої канали» в Shadow DOM та модальне вікно пошуку підписок.
+- `icons/` — іконки розширення.
 
-This is the entire extension - 35 lines of actual code:
+## Ліцензія
 
-```javascript
-function hide() {
-    document
-        .querySelectorAll(
-            `
-        ytd-guide-entry-renderer a[title="Shorts"],
-        ytd-mini-guide-entry-renderer a[title="Shorts"],
-        ytm-pivot-bar-item-renderer a[href="/shorts"],
-        ytm-pivot-bar-item-renderer:has(.pivot-shorts),
-        ytd-reel-shelf-renderer,
-        ytd-rich-shelf-renderer:has([href*="/shorts/"]),
-        ytm-reel-shelf-renderer,
-        ytm-rich-section-renderer:has([href^="/shorts/"]),
-        grid-shelf-view-model:has([href^="/shorts/"]),
-        ytd-rich-grid-group:has([href^="/shorts/"]),
-        [href^="/shorts/"],
-        ytd-reel-item-renderer,
-        ytm-reel-item-renderer,
-        ytm-shorts-lockup-view-model,
-        ytd-rich-item-renderer:has([href^="/shorts/"]),
-        ytd-video-renderer:has([href^="/shorts/"]),
-        ytd-grid-video-renderer:has([href^="/shorts/"]),
-        ytd-compact-video-renderer:has([href^="/shorts/"]),
-        ytm-rich-item-renderer:has([href^="/shorts/"]),
-        ytm-video-with-context-renderer:has([href^="/shorts/"]),
-        ytm-grid-video-renderer:has([href^="/shorts/"]),
-        ytd-notification-renderer:has([href^="/shorts/"])`
-        )
-        .forEach((el) => (el.style.display = 'none'));
-}
+Поширюється на умовах ліцензії [Apache License 2.0](LICENSE).
 
-hide();
-new MutationObserver(hide).observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
-});
-```
-
-**That's it. No tracking. No data collection. No external servers.**
-
-## License
-
-Copyright 2025 TN3W
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+- Оригінальна база (*YouTube Shorts Blocker*): Copyright 2025 TN3W
+- Модифікації та розширення (*YouTube Comfortable*): Copyright 2026 amberlex78
