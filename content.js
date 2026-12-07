@@ -1,35 +1,23 @@
-function hide() {
-    document
-        .querySelectorAll(
-            `
-        ytd-guide-entry-renderer a[title="Shorts"],
-        ytd-mini-guide-entry-renderer a[title="Shorts"],
-        ytm-pivot-bar-item-renderer a[href="/shorts"],
-        ytm-pivot-bar-item-renderer:has(.pivot-shorts),
-        ytd-reel-shelf-renderer,
-        ytd-rich-shelf-renderer:has([href*="/shorts/"]),
-        ytm-reel-shelf-renderer,
-        ytm-rich-section-renderer:has([href^="/shorts/"]),
-        grid-shelf-view-model:has([href^="/shorts/"]),
-        ytd-rich-grid-group:has([href^="/shorts/"]),
-        [href^="/shorts/"],
-        ytd-reel-item-renderer,
-        ytm-reel-item-renderer,
-        ytm-shorts-lockup-view-model,
-        ytd-rich-item-renderer:has([href^="/shorts/"]),
-        ytd-video-renderer:has([href^="/shorts/"]),
-        ytd-grid-video-renderer:has([href^="/shorts/"]),
-        ytd-compact-video-renderer:has([href^="/shorts/"]),
-        ytm-rich-item-renderer:has([href^="/shorts/"]),
-        ytm-video-with-context-renderer:has([href^="/shorts/"]),
-        ytm-grid-video-renderer:has([href^="/shorts/"]),
-        ytd-notification-renderer:has([href^="/shorts/"])`
-        )
-        .forEach((el) => (el.style.display = 'none'));
+function applyState(enabled) {
+    const root = document.documentElement;
+    if (!root) {
+        document.addEventListener('DOMContentLoaded', () => applyState(enabled), { once: true });
+        return;
+    }
+
+    if (enabled) {
+        delete root.dataset.shortsBlocker;
+    } else {
+        root.dataset.shortsBlocker = 'off';
+    }
 }
 
-hide();
-new MutationObserver(hide).observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
+chrome.storage.local.get({ enabled: true }, (data) => {
+    applyState(data.enabled);
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.enabled) {
+        applyState(changes.enabled.newValue);
+    }
 });
