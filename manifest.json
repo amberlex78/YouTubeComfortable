@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "YouTube Shorts Blocker",
-    "version": "1.3.0",
-    "description": "A minimal browser extension that hides YouTube Shorts everywhere.",
+    "name": "YouTube Comfortable",
+    "version": "1.4.0",
+    "description": "Приховування YouTube Shorts та зручний розділ «Мої канали» безпосередньо в інтерфейсі YouTube.",
     "icons": {
         "48": "icons/icon48.png",
         "128": "icons/icon128.png"
@@ -14,13 +14,13 @@
             "48": "icons/icon48.png",
             "128": "icons/icon128.png"
         },
-        "default_title": "YouTube Shorts Blocker"
+        "default_title": "YouTube Comfortable"
     },
     "content_scripts": [
         {
             "matches": ["*://*.youtube.com/*"],
             "css": ["styles.css"],
-            "js": ["content.js"],
+            "js": ["content.js", "subscriptions.js", "deck.js"],
             "run_at": "document_start"
         }
     ],

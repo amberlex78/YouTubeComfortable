@@ -2,23 +2,34 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <title>YouTube Shorts Blocker</title>
+    <title>YouTube Comfortable</title>
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="header">
-        <img src="icons/icon48.png" alt="" class="logo">
-        <span class="title">Shorts Blocker</span>
-    </div>
+    <header class="tabs-bar" role="tablist" aria-label="Розділи розширення">
+        <button
+            type="button"
+            class="tab active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-settings"
+            data-tab="settings"
+        >
+            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Налаштування</span>
+        </button>
+    </header>
 
-    <label class="row" for="toggle">
-        <div class="info">
-            <span class="label-text">Блокувати Shorts</span>
-            <span id="status" class="status">Увімкнено</span>
-        </div>
-        <input type="checkbox" id="toggle" checked>
-        <span class="switch"></span>
-    </label>
+    <main id="panel-settings" class="tab-panel" role="tabpanel" data-panel="settings">
+        <label class="setting-row" for="toggle">
+            <input type="checkbox" id="toggle" checked>
+            <span class="switch" aria-hidden="true"></span>
+            <span class="setting-label">сховати короткі відео</span>
+        </label>
+    </main>
 
     <script src="popup.js"></script>
 </body>

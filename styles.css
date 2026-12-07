@@ -1,8 +1,18 @@
+/* === Блокування YouTube Shorts === */
 html:not([data-shorts-blocker="off"]) :is(
-    ytd-guide-entry-renderer a[title="Shorts"],
-    ytd-mini-guide-entry-renderer a[title="Shorts"],
-    ytm-pivot-bar-item-renderer a[href="/shorts"],
-    ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+    ytd-guide-entry-renderer:has(
+        a[href="/shorts"],
+        a[href^="/shorts/"],
+        a[title="Shorts"],
+        a[title="YouTube Shorts"],
+        a[title*="Shorts" i]:not([href^="/@"]):not([href^="/channel/"]):not([href^="/c/"]):not([href^="/user/"])
+    ),
+    ytd-mini-guide-entry-renderer:has(
+        a[href="/shorts"],
+        a[href^="/shorts/"],
+        a[title*="Shorts" i]
+    ),
+    ytm-pivot-bar-item-renderer:has(a[href="/shorts"], .pivot-shorts),
     ytd-reel-shelf-renderer,
     ytd-rich-shelf-renderer:has([href*="/shorts/"]),
     ytm-reel-shelf-renderer,
@@ -23,4 +33,142 @@ html:not([data-shorts-blocker="off"]) :is(
     ytd-notification-renderer:has([href^="/shorts/"])
 ) {
     display: none !important;
+}
+
+/* === Пункт «Мої канали» у лівому меню YouTube === */
+#yt-comfortable-guide-entry {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    box-sizing: border-box;
+    width: 100%;
+    color: var(--yt-spec-text-primary, #0f0f0f);
+    font-family: "Roboto", "Arial", sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    transition: background-color 0.12s ease;
+}
+
+html[dark] #yt-comfortable-guide-entry {
+    color: var(--yt-spec-text-primary, #f1f1f1);
+}
+
+#yt-comfortable-guide-entry:hover {
+    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.05));
+}
+
+#yt-comfortable-guide-entry[data-active="true"] {
+    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.08));
+    font-weight: 500;
+}
+
+#yt-comfortable-guide-entry .ytc-nav-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#yt-comfortable-guide-entry .ytc-nav-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#yt-comfortable-mini-guide-entry {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    padding: 16px 0 14px;
+    margin: 0 auto;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    box-sizing: border-box;
+    color: var(--yt-spec-text-primary, #0f0f0f);
+    font-family: "Roboto", "Arial", sans-serif;
+    transition: background-color 0.12s ease;
+}
+
+html[dark] #yt-comfortable-mini-guide-entry {
+    color: var(--yt-spec-text-primary, #f1f1f1);
+}
+
+#yt-comfortable-mini-guide-entry:hover,
+#yt-comfortable-mini-guide-entry[data-active="true"] {
+    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+}
+
+#yt-comfortable-mini-guide-entry .ytc-nav-icon {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#yt-comfortable-mini-guide-entry .ytc-nav-label {
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 400;
+    max-width: 60px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+#yt-comfortable-guide-entry .ytc-icon-filled,
+#yt-comfortable-mini-guide-entry .ytc-icon-filled {
+    display: none;
+}
+
+#yt-comfortable-guide-entry[data-active="true"] .ytc-icon-outline,
+#yt-comfortable-mini-guide-entry[data-active="true"] .ytc-icon-outline {
+    display: none;
+}
+
+#yt-comfortable-guide-entry[data-active="true"] .ytc-icon-filled,
+#yt-comfortable-mini-guide-entry[data-active="true"] .ytc-icon-filled {
+    display: block;
+}
+
+/* Коли відкрито «Мої канали», знімаємо візуальне підсвічування з іншого активного пункту YouTube */
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] #endpoint {
+    background-color: transparent !important;
+}
+
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] #endpoint:hover {
+    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.05)) !important;
+}
+
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] .title {
+    font-weight: 400 !important;
+}
+
+/* === Відображення вбудованої сторінки «Мої канали» === */
+#yt-comfortable-page-host {
+    display: none;
+}
+
+html[data-yt-helper-page="open"] ytd-page-manager#page-manager > :not(#yt-comfortable-page-host) {
+    display: none !important;
+}
+
+html[data-yt-helper-page="open"] #yt-comfortable-page-host {
+    display: block;
+    width: 100%;
+    min-height: calc(100vh - var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)));
 }
