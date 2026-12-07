@@ -22,12 +22,33 @@ html[dark] #yt-comfortable-guide-entry {
 }
 
 #yt-comfortable-guide-entry:hover {
-    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.05));
+    background-color: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05));
+}
+
+html[dark] #yt-comfortable-guide-entry:hover {
+    background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
 }
 
 #yt-comfortable-guide-entry[data-active="true"] {
-    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.08));
+    background-color: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05));
     font-weight: 500;
+}
+
+html[dark] #yt-comfortable-guide-entry[data-active="true"] {
+    background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
+}
+
+#yt-comfortable-guide-entry[data-active="true"]:hover {
+    background-color: var(--yt-spec-button-chip-background-hover, rgba(0, 0, 0, 0.1));
+}
+
+html[dark] #yt-comfortable-guide-entry[data-active="true"]:hover {
+    background-color: var(--yt-spec-button-chip-background-hover, rgba(255, 255, 255, 0.2));
+}
+
+/* При наведенні на інший пункт бічного меню знімаємо виділення з активної «Відеодеки» */
+html ytd-guide-renderer:has(ytd-guide-entry-renderer:hover) #yt-comfortable-guide-entry[data-active="true"] {
+    background-color: transparent;
 }
 
 #yt-comfortable-guide-entry .ytc-nav-icon {
@@ -70,7 +91,16 @@ html[dark] #yt-comfortable-mini-guide-entry {
 
 #yt-comfortable-mini-guide-entry:hover,
 #yt-comfortable-mini-guide-entry[data-active="true"] {
-    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+    background-color: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05));
+}
+
+html[dark] #yt-comfortable-mini-guide-entry:hover,
+html[dark] #yt-comfortable-mini-guide-entry[data-active="true"] {
+    background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
+}
+
+html ytd-mini-guide-renderer:has(ytd-mini-guide-entry-renderer:hover) #yt-comfortable-mini-guide-entry[data-active="true"] {
+    background-color: transparent;
 }
 
 #yt-comfortable-mini-guide-entry .ytc-nav-icon {
@@ -108,17 +138,52 @@ html[dark] #yt-comfortable-mini-guide-entry {
     display: block;
 }
 
-/* Коли відкрито «Мої канали», знімаємо візуальне підсвічування з іншого активного пункту YouTube */
-html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] #endpoint {
+/* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з іншого активного пункту YouTube */
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active],
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] #endpoint,
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] tp-yt-paper-item,
+html[data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active],
+html[data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active] #endpoint,
+html[data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active] tp-yt-paper-item {
     background-color: transparent !important;
 }
 
-html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] #endpoint:hover {
-    background-color: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.05)) !important;
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active]:hover,
+html[data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active]:hover {
+    background-color: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05)) !important;
 }
 
-html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] .title {
+html[dark][data-yt-helper-page="open"] ytd-guide-entry-renderer[active]:hover,
+html[dark][data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active]:hover {
+    background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1)) !important;
+}
+
+html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] .title,
+html[data-yt-helper-page="open"] ytd-mini-guide-entry-renderer[active] .title {
     font-weight: 400 !important;
+}
+
+/* При наведенні на «Відеодеку» або інший пункт меню знімаємо виділення з активного пункту YouTube */
+html:not([data-yt-helper-page="open"]) ytd-guide-renderer:has(
+    ytd-guide-entry-renderer:not([active]):hover,
+    #yt-comfortable-guide-entry:hover
+) :is(
+    ytd-guide-entry-renderer[active],
+    ytd-guide-entry-renderer[active] #endpoint,
+    ytd-guide-entry-renderer[active] tp-yt-paper-item
+) {
+    background-color: transparent !important;
+}
+
+html:not([data-yt-helper-page="open"]) ytd-mini-guide-renderer:has(
+    ytd-mini-guide-entry-renderer:not([active]):hover,
+    #yt-comfortable-mini-guide-entry:hover
+) :is(
+    ytd-mini-guide-entry-renderer[active],
+    ytd-mini-guide-entry-renderer[active] #endpoint,
+    ytd-mini-guide-entry-renderer[active] tp-yt-paper-item
+) {
+    background-color: transparent !important;
 }
 
 /* === Відображення вбудованої сторінки «Мої канали» === */

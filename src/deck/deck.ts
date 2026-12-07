@@ -6,6 +6,7 @@ import { fetchSubscriptions } from './subscriptions-api';
 const GUIDE_ENTRY_ID = 'yt-comfortable-guide-entry';
 const MINI_GUIDE_ENTRY_ID = 'yt-comfortable-mini-guide-entry';
 const PAGE_HOST_ID = 'yt-comfortable-page-host';
+const DECK_HASH = '#ytc-deck';
 const NAV_LABEL = 'Відеодека';
 const TAB_LABEL = 'Стрічки каналів';
 
@@ -107,8 +108,10 @@ function buildNavEntry(id: string, navType: NavType): HTMLDivElement {
 }
 
 function syncGuideEntryWidth(itemsContainer: HTMLElement, entry: HTMLElement): void {
-    const sibling = itemsContainer.querySelector<HTMLElement>('ytd-guide-entry-renderer');
-    if (!sibling || itemsContainer.clientWidth === 0 || sibling.offsetWidth === 0) {
+    const sibling = Array.from(
+        itemsContainer.querySelectorAll<HTMLElement>('ytd-guide-entry-renderer')
+    ).find((el) => el.offsetWidth > 0);
+    if (!sibling || itemsContainer.clientWidth === 0) {
         return;
     }
     if (itemsContainer.clientWidth - sibling.offsetWidth >= 10) {
@@ -147,6 +150,10 @@ function ensureSidebarEntries(): void {
     }
 
     syncGuideSections();
+
+    if (window.location.hash === DECK_HASH && !isPageOpen()) {
+        openDeckPage({ updateHistory: false });
+    }
 }
 
 function updateNavActiveState(): void {
@@ -548,9 +555,13 @@ function closeOverlayGuideIfNeeded(): void {
     }
 }
 
-function openDeckPage(): void {
+function openDeckPage({ updateHistory = true }: { updateHistory?: boolean } = {}): void {
     if (!ensurePageHost()) {
         return;
+    }
+
+    if (updateHistory && window.location.hash !== DECK_HASH) {
+        window.history.pushState(null, '', DECK_HASH);
     }
 
     if (!isPageOpen()) {
@@ -564,7 +575,10 @@ function openDeckPage(): void {
     updateNavActiveState();
 }
 
-function closeDeckPage({ restoreScroll = false }: { restoreScroll?: boolean } = {}): void {
+function closeDeckPage({
+    restoreScroll = false,
+    clearHash = true
+}: { restoreScroll?: boolean; clearHash?: boolean } = {}): void {
     if (!isPageOpen()) {
         return;
     }
@@ -572,6 +586,10 @@ function closeDeckPage({ restoreScroll = false }: { restoreScroll?: boolean } = 
     closeSubscriptionsModal();
     delete document.documentElement.dataset.ytHelperPage;
     updateNavActiveState();
+
+    if (clearHash && window.location.hash === DECK_HASH) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
 
     if (restoreScroll) {
         window.scrollTo(0, previousScrollY);
@@ -591,12 +609,19 @@ function scheduleSidebarCheck(): void {
 
 function setupListeners(): void {
     window.addEventListener('yt-navigate-start', () => {
-        closeDeckPage();
+        closeDeckPage({ clearHash: false });
     });
 
-    window.addEventListener('popstate', () => {
-        closeDeckPage();
-    });
+    const syncDeckWithHash = (): void => {
+        if (window.location.hash === DECK_HASH) {
+            openDeckPage({ updateHistory: false });
+        } else {
+            closeDeckPage({ clearHash: false });
+        }
+    };
+
+    window.addEventListener('popstate', syncDeckWithHash);
+    window.addEventListener('hashchange', syncDeckWithHash);
 
     window.addEventListener('yt-navigate-finish', () => {
         scheduleSidebarCheck();
@@ -711,6 +736,9 @@ function setupListeners(): void {
 function startDeck(): void {
     ensureSidebarEntries();
     setupListeners();
+    if (window.location.hash === DECK_HASH) {
+        openDeckPage({ updateHistory: false });
+    }
 }
 
 export function initDeck(): void {
