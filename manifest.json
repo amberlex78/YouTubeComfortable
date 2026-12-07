@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "YouTube Comfortable",
     "version": "1.4.0",
-    "description": "Приховує Shorts і зайві блоки бічного меню YouTube та додає зручний розділ «Мої канали» зі списком підписок.",
+    "description": "Приховує зайві блоки бічного меню YouTube, YouTube Shorts та додає розділ «Відеодека» зі стрічками вибраних каналів.",
     "icons": {
         "16": "icons/icon16.png",
         "32": "icons/icon32.png",

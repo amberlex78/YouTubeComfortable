@@ -11,7 +11,8 @@
     const GUIDE_ENTRY_ID = 'yt-comfortable-guide-entry';
     const MINI_GUIDE_ENTRY_ID = 'yt-comfortable-mini-guide-entry';
     const PAGE_HOST_ID = 'yt-comfortable-page-host';
-    const NAV_LABEL = 'Мої канали';
+    const NAV_LABEL = 'Відеодека';
+    const TAB_LABEL = 'Стрічки каналів';
 
     let pageHost = null;
     let shadowRoot = null;
@@ -176,7 +177,7 @@
                                 <rect x="3.5" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
                                 <rect x="13.3" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
                             </svg>
-                            <span>${NAV_LABEL}</span>
+                            <span>${TAB_LABEL}</span>
                         </button>
                     </div>
                     <div class="deck-actions">
@@ -188,6 +189,7 @@
                 <div class="deck-body">
                     <div class="empty-state">
                         <button type="button" class="btn-add btn-add-hero" id="btn-add-center">+ Додати канал</button>
+                        <p class="empty-hint">Оберіть канал, щоб бачити стрічку нових відео.</p>
                     </div>
                 </div>
 

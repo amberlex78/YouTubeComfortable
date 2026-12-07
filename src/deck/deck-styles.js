@@ -167,6 +167,14 @@
                 text-align: center;
             }
 
+            .empty-hint {
+                margin: 0;
+                max-width: 340px;
+                color: var(--ytc-text-muted);
+                font-size: 13.5px;
+                line-height: 1.45;
+            }
+
             /* === Модальне вікно підписок === */
             .modal-backdrop {
                 position: fixed;
