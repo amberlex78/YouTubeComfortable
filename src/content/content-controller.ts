@@ -11,6 +11,13 @@ const YOU_SECTION_SELECTOR = [
     'ytd-guide-renderer ytd-guide-section-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"]):not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
 ].join(', ');
 
+const YOU_MINI_POPUP_SELECTOR = [
+    'ytd-popup-container yt-sheet-view-model',
+    ':has(a[href="/feed/history"], a[href^="/feed/history?"])',
+    ':has(a[href="/feed/playlists"], a[href^="/feed/playlists?"], a[href="/playlist?list=WL"], a[href^="/playlist?list=WL&"], a[href="/playlist?list=LL"], a[href^="/playlist?list=LL&"], a[href="/feed/you"], a[href^="/feed/you?"])',
+    ':not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
+].join('');
+
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
 
@@ -112,8 +119,26 @@ export function expandYouSection(): void {
     }
 }
 
+export function resetYouMiniPopupSize(): void {
+    const sheets = document.querySelectorAll<HTMLElement>(YOU_MINI_POPUP_SELECTOR);
+    for (const sheet of sheets) {
+        sheet.style.removeProperty('max-height');
+        sheet.style.removeProperty('height');
+
+        const dropdown = sheet.closest<HTMLElement>('tp-yt-iron-dropdown');
+        if (dropdown) {
+            dropdown.style.removeProperty('max-height');
+            dropdown.style.removeProperty('height');
+            if (window.getComputedStyle(dropdown).display !== 'none') {
+                dropdown.dispatchEvent(new CustomEvent('iron-resize', { bubbles: false }));
+            }
+        }
+    }
+}
+
 export function syncGuideSections(): void {
     expandYouSection();
+    resetYouMiniPopupSize();
 
     const sectionsContainer = document.querySelector('ytd-guide-renderer #sections');
     if (!sectionsContainer) {
