@@ -105,7 +105,4 @@ npm test
 
 ## Ліцензія
 
-Поширюється на умовах ліцензії [Apache License 2.0](LICENSE).
-
-- Оригінальна база (*YouTube Shorts Blocker*): Copyright 2025 TN3W
-- Модифікації та розширення (*YouTube Comfortable*): Copyright 2026 amberlex78
+Поширюється на умовах ліцензії [Apache License 2.0](LICENSE). Copyright 2026 amberlex78.
