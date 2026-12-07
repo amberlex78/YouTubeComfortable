@@ -32,6 +32,56 @@
         'ytd-guide-renderer ytd-guide-section-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"]):not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
     ].join(', ');
 
+    const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
+    const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
+
+    let currentSettings = { ...DEFAULT_SETTINGS };
+    let settingsLoaded = false;
+
+    function redirectChannelShortsIfNeeded() {
+        if (!settingsLoaded || !currentSettings.hideShorts) {
+            return false;
+        }
+
+        const match = window.location.pathname.match(CHANNEL_SHORTS_PATH_RE);
+        if (!match) {
+            return false;
+        }
+
+        const channelBase = match[1];
+        const now = Date.now();
+        let targetPath = `${channelBase}/videos`;
+
+        try {
+            const rawGuard = window.sessionStorage.getItem(REDIRECT_GUARD_KEY);
+            if (rawGuard) {
+                const guard = JSON.parse(rawGuard);
+                if (guard && guard.base === channelBase && now - guard.ts < 4000) {
+                    if (guard.stage === 1) {
+                        targetPath = channelBase;
+                        window.sessionStorage.setItem(
+                            REDIRECT_GUARD_KEY,
+                            JSON.stringify({ base: channelBase, ts: now, stage: 2 })
+                        );
+                        window.location.replace(targetPath);
+                        return true;
+                    }
+                    return false;
+                }
+            }
+
+            window.sessionStorage.setItem(
+                REDIRECT_GUARD_KEY,
+                JSON.stringify({ base: channelBase, ts: now, stage: 1 })
+            );
+        } catch {
+            // Ігноруємо помилки доступу до sessionStorage
+        }
+
+        window.location.replace(targetPath);
+        return true;
+    }
+
     function resolveSettings(raw = {}) {
         const resolved = {};
         for (const [key, defaultValue] of Object.entries(DEFAULT_SETTINGS)) {
@@ -118,6 +168,9 @@
     }
 
     function applySettings(settings) {
+        currentSettings = settings;
+        settingsLoaded = true;
+
         const root = document.documentElement;
         if (!root) {
             document.addEventListener('DOMContentLoaded', () => applySettings(settings), { once: true });
@@ -132,10 +185,23 @@
             }
         }
 
+        if (redirectChannelShortsIfNeeded()) {
+            return;
+        }
+
         requestAnimationFrame(syncGuideSections);
     }
 
     window.YTComfortableSyncGuideSections = syncGuideSections;
+
+    window.addEventListener('yt-navigate-start', () => {
+        if (!redirectChannelShortsIfNeeded()) {
+            requestAnimationFrame(redirectChannelShortsIfNeeded);
+        }
+    });
+    window.addEventListener('yt-page-data-updated', redirectChannelShortsIfNeeded);
+    window.addEventListener('yt-navigate-finish', redirectChannelShortsIfNeeded);
+    window.addEventListener('popstate', redirectChannelShortsIfNeeded);
 
     chrome.storage.local.get(null, (raw) => {
         applySettings(resolveSettings(raw));

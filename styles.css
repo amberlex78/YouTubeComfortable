@@ -13,6 +13,30 @@ html:not([data-shorts-blocker="off"]) :is(
         a[title*="Shorts" i]
     ),
     ytm-pivot-bar-item-renderer:has(a[href="/shorts"], .pivot-shorts),
+    yt-tab-shape[tab-title*="Shorts" i],
+    [role="tab"][tab-title*="Shorts" i],
+    yt-tab-shape:has(
+        a[href^="/@"][href$="/shorts"],
+        a[href^="/channel/"][href$="/shorts"],
+        a[href^="/c/"][href$="/shorts"],
+        a[href^="/user/"][href$="/shorts"]
+    ),
+    tp-yt-paper-tab:has(
+        a[href^="/@"][href$="/shorts"],
+        a[href^="/channel/"][href$="/shorts"],
+        a[href^="/c/"][href$="/shorts"],
+        a[href^="/user/"][href$="/shorts"]
+    ),
+    ytm-tab-renderer:has(
+        a[href^="/@"][href$="/shorts"],
+        a[href^="/channel/"][href$="/shorts"]
+    ),
+    ytd-browse[page-subtype="channels"] ytd-rich-grid-renderer:has(
+        ytm-shorts-lockup-view-model,
+        [href^="/shorts/"]
+    ):not(:has(
+        ytd-rich-item-renderer:not(:has(ytm-shorts-lockup-view-model, [href^="/shorts/"]))
+    )) :is(ytd-continuation-item-renderer, #header),
     ytd-reel-shelf-renderer,
     ytd-rich-shelf-renderer:has([href*="/shorts/"]),
     ytm-reel-shelf-renderer,
