@@ -1045,7 +1045,7 @@
         document.addEventListener(
             'click',
             (event) => {
-                if (!isPageOpen()) {
+                if (!event.isTrusted || !isPageOpen()) {
                     return;
                 }
                 const target = event.target;
@@ -1055,7 +1055,9 @@
                 if (
                     target.closest(`#${GUIDE_ENTRY_ID}`) ||
                     target.closest(`#${MINI_GUIDE_ENTRY_ID}`) ||
-                    target.closest(`#${PAGE_HOST_ID}`)
+                    target.closest(`#${PAGE_HOST_ID}`) ||
+                    target.closest('#expander-item') ||
+                    target.closest('#collapser-item')
                 ) {
                     return;
                 }

@@ -110,6 +110,185 @@ html:not([data-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide
     border-bottom: none !important;
 }
 
+/* === 6. Секція «Ви» у бічному меню (завжди розгорнута + вибіркове приховування пунктів) === */
+ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-collapsible-entry-renderer :is(#expander-item, #collapser-item) {
+    display: none !important;
+}
+
+ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-collapsible-entry-renderer :is(#expanded, #expandable-items) {
+    display: block !important;
+}
+
+/* Ваш канал */
+html[data-you-channel="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href^="/@"],
+    a[href^="/channel/"],
+    a[href^="/c/"],
+    a[href^="/user/"]
+) {
+    display: none !important;
+}
+
+/* Списки відтворення */
+html[data-you-playlists="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href="/feed/playlists"],
+    a[href^="/feed/playlists?"]
+) {
+    display: none !important;
+}
+
+/* Переглянути пізніше */
+html[data-you-watch-later="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href="/playlist?list=WL"],
+    a[href^="/playlist?list=WL&"]
+) {
+    display: none !important;
+}
+
+/* Ваші відео */
+html[data-you-videos="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href*="studio.youtube.com"]
+) {
+    display: none !important;
+}
+
+/* Завантаження */
+html[data-you-downloads="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href="/feed/downloads"],
+    a[href^="/feed/downloads?"]
+) {
+    display: none !important;
+}
+
+/* Курси */
+html[data-you-courses="off"] ytd-guide-renderer :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/feed/you"],
+        a[href^="/feed/you?"],
+        a[href="/feed/history"]
+    ):not(:has(
+        a[href="/"],
+        a[href="/feed/subscriptions"],
+        a[href="/feed/channels"]
+    ))
+) ytd-guide-entry-renderer:has(
+    a[href="/feed/courses"],
+    a[href^="/feed/courses?"],
+    a[href^="/feed/courses_"]
+) {
+    display: none !important;
+}
+
 /* === Пункт «Мої канали» у лівому меню YouTube === */
 #yt-comfortable-guide-entry {
     display: flex;

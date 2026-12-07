@@ -3,7 +3,13 @@ const DEFAULT_SETTINGS = {
     hideExplore: true,
     hideMoreFromYt: true,
     hideReportHistory: true,
-    hideFooterInfo: true
+    hideFooterInfo: true,
+    showYouChannel: true,
+    showYouPlaylists: true,
+    showYouWatchLater: true,
+    showYouVideos: true,
+    showYouDownloads: true,
+    showYouCourses: true
 };
 
 const checkboxes = document.querySelectorAll('.setting-checkbox[data-setting]');
@@ -11,23 +17,17 @@ const tabs = document.querySelectorAll('.tab[data-tab]');
 const panels = document.querySelectorAll('.tab-panel[data-panel]');
 
 function resolveSettings(raw = {}) {
-    return {
-        hideShorts: typeof raw.hideShorts === 'boolean'
-            ? raw.hideShorts
-            : (typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_SETTINGS.hideShorts),
-        hideExplore: typeof raw.hideExplore === 'boolean'
-            ? raw.hideExplore
-            : DEFAULT_SETTINGS.hideExplore,
-        hideMoreFromYt: typeof raw.hideMoreFromYt === 'boolean'
-            ? raw.hideMoreFromYt
-            : DEFAULT_SETTINGS.hideMoreFromYt,
-        hideReportHistory: typeof raw.hideReportHistory === 'boolean'
-            ? raw.hideReportHistory
-            : DEFAULT_SETTINGS.hideReportHistory,
-        hideFooterInfo: typeof raw.hideFooterInfo === 'boolean'
-            ? raw.hideFooterInfo
-            : DEFAULT_SETTINGS.hideFooterInfo
-    };
+    const resolved = {};
+    for (const [key, defaultValue] of Object.entries(DEFAULT_SETTINGS)) {
+        if (key === 'hideShorts') {
+            resolved[key] = typeof raw.hideShorts === 'boolean'
+                ? raw.hideShorts
+                : (typeof raw.enabled === 'boolean' ? raw.enabled : defaultValue);
+        } else {
+            resolved[key] = typeof raw[key] === 'boolean' ? raw[key] : defaultValue;
+        }
+    }
+    return resolved;
 }
 
 function renderSettings(settings) {

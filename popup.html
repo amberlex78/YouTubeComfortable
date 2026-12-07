@@ -9,6 +9,7 @@
     <header class="tabs-bar" role="tablist" aria-label="Розділи розширення">
         <button
             type="button"
+            id="tab-settings"
             class="tab active"
             role="tab"
             aria-selected="true"
@@ -17,13 +18,29 @@
         >
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
             <span>Налаштування</span>
         </button>
+
+        <button
+            type="button"
+            id="tab-you"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-you"
+            data-tab="you"
+        >
+            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+            </svg>
+            <span>Ви</span>
+        </button>
     </header>
 
-    <main id="panel-settings" class="tab-panel" role="tabpanel" data-panel="settings">
+    <main id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings">
         <div class="section-caption">Приховувати блоки</div>
 
         <div class="settings-list">
@@ -55,6 +72,48 @@
                 <input type="checkbox" class="setting-checkbox" data-setting="hideFooterInfo" checked>
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label">Інформація</span>
+            </label>
+        </div>
+    </main>
+
+    <main id="panel-you" class="tab-panel" role="tabpanel" aria-labelledby="tab-you" data-panel="you" hidden>
+        <div class="section-caption">Показувати в меню</div>
+
+        <div class="settings-list">
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouChannel" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Ваш канал</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouPlaylists" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Списки відтворення</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouWatchLater" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Переглянути пізніше</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouVideos" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Ваші відео</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouDownloads" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Завантаження</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouCourses" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Курси</span>
             </label>
         </div>
     </main>
