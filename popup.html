@@ -17,18 +17,46 @@
         >
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
             <span>Налаштування</span>
         </button>
     </header>
 
     <main id="panel-settings" class="tab-panel" role="tabpanel" data-panel="settings">
-        <label class="setting-row" for="toggle">
-            <input type="checkbox" id="toggle" checked>
-            <span class="switch" aria-hidden="true"></span>
-            <span class="setting-label">сховати короткі відео</span>
-        </label>
+        <div class="section-caption">Приховувати блоки</div>
+
+        <div class="settings-list">
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hideShorts" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">YouTube Shorts</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hideExplore" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Що нового</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hideMoreFromYt" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Більше з YouTube</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hideReportHistory" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Історія скарг</span>
+            </label>
+
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hideFooterInfo" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label">Інформація</span>
+            </label>
+        </div>
     </main>
 
     <script src="popup.js"></script>

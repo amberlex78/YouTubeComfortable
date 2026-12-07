@@ -121,6 +121,10 @@
             }
             miniEntry.dataset.active = String(isPageOpen());
         }
+
+        if (typeof window.YTComfortableSyncGuideSections === 'function') {
+            window.YTComfortableSyncGuideSections();
+        }
     }
 
     function updateNavActiveState() {
@@ -1096,14 +1100,20 @@
         });
 
         // Легкий спостерігач для моменту появи/перемалювання лівого меню YouTube
-        const domObserver = new MutationObserver(() => {
+        const domObserver = new MutationObserver((mutations) => {
             if (observerTimer !== null) {
                 return;
             }
-            if (
+            const missingEntry =
                 !document.getElementById(GUIDE_ENTRY_ID) ||
-                !document.getElementById(MINI_GUIDE_ENTRY_ID)
-            ) {
+                !document.getElementById(MINI_GUIDE_ENTRY_ID);
+            const guideChanged =
+                !missingEntry &&
+                mutations.some(
+                    (m) => m.target instanceof Element && m.target.closest('ytd-guide-renderer') !== null
+                );
+
+            if (missingEntry || guideChanged) {
                 observerTimer = window.setTimeout(() => {
                     observerTimer = null;
                     ensureSidebarEntries();

@@ -1,4 +1,4 @@
-/* === Блокування YouTube Shorts === */
+/* === 1. YouTube Shorts === */
 html:not([data-shorts-blocker="off"]) :is(
     ytd-guide-entry-renderer:has(
         a[href="/shorts"],
@@ -33,6 +33,81 @@ html:not([data-shorts-blocker="off"]) :is(
     ytd-notification-renderer:has([href^="/shorts/"])
 ) {
     display: none !important;
+}
+
+/* === 2. Блок «Що нового» (Explore) у бічному меню === */
+html:not([data-hide-explore="off"]) ytd-guide-section-renderer:has(
+    a[href="/gaming"],
+    a[href^="/gaming?"],
+    a[href^="/feed/storefront"],
+    a[href^="/feed/trending"],
+    a[href^="/feed/courses"],
+    a[href^="/podcasts"],
+    a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"],
+    a[href="/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"],
+    a[href="/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"]
+):not(:has(
+    a[href="/"],
+    a[href="/feed/subscriptions"],
+    a[href="/feed/you"],
+    a[href="/feed/history"],
+    a[href="/feed/channels"],
+    a[href^="/@"],
+    #yt-comfortable-guide-entry
+)) {
+    display: none !important;
+}
+
+/* === 3. Блок «Більше з YouTube» (More from YouTube) у бічному меню === */
+html:not([data-hide-more-yt="off"]) ytd-guide-section-renderer:has(
+    a[href*="music.youtube.com"],
+    a[href*="youtubekids.com"],
+    a[href*="studio.youtube.com"],
+    a[href="/premium"],
+    a[href^="/premium?"],
+    a[href="/new"],
+    a[href^="/new?"],
+    a[href*="youtube.com/new"]
+):not(:has(
+    a[href="/"],
+    a[href="/feed/subscriptions"],
+    a[href="/feed/you"],
+    a[href="/feed/history"],
+    a[href="/feed/channels"],
+    #yt-comfortable-guide-entry
+)) {
+    display: none !important;
+}
+
+/* === 4. Пункт / блок «Історія скарг» === */
+html:not([data-hide-report-history="off"]) :is(
+    ytd-guide-entry-renderer:has(
+        a[href="/reporthistory"],
+        a[href^="/reporthistory?"],
+        a[href$="youtube.com/reporthistory"]
+    ),
+    ytd-guide-section-renderer:has(
+        a[href="/reporthistory"],
+        a[href^="/reporthistory?"]
+    ):not(:has(
+        ytd-guide-entry-renderer:not(:has(a[href="/reporthistory"], a[href^="/reporthistory?"]))
+    ))
+) {
+    display: none !important;
+}
+
+/* Приховування секції меню, якщо всі її пункти вже приховані (щоб не лишалося порожнього блоку з лініями) */
+ytd-guide-section-renderer[data-ytc-all-hidden="true"] {
+    display: none !important;
+}
+
+/* === 5. Блок «Інформація» (нижній футер бічного меню) === */
+html:not([data-hide-footer-info="off"]) ytd-guide-renderer #footer {
+    display: none !important;
+}
+
+html:not([data-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide-section-renderer[data-ytc-last-visible="true"] {
+    border-bottom: none !important;
 }
 
 /* === Пункт «Мої канали» у лівому меню YouTube === */

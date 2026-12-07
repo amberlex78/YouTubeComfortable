@@ -54,22 +54,42 @@ body {
 }
 
 .tab-panel {
-    padding: 14px 16px;
+    padding: 12px 12px 14px;
 }
 
 .tab-panel[hidden] {
     display: none;
 }
 
+.section-caption {
+    padding: 0 6px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #5f6368;
+}
+
+.settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 .setting-row {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 4px 0;
+    padding: 7px 6px;
+    border-radius: 8px;
     cursor: pointer;
+    transition: background-color 0.12s ease;
 }
 
-#toggle {
+.setting-row:hover {
+    background: #f5f7fa;
+}
+
+.setting-checkbox {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -100,15 +120,15 @@ body {
     transition: transform 0.18s ease;
 }
 
-#toggle:checked + .switch {
+.setting-checkbox:checked + .switch {
     background: #1a73e8;
 }
 
-#toggle:checked + .switch::after {
+.setting-checkbox:checked + .switch::after {
     transform: translateX(16px);
 }
 
-#toggle:focus-visible + .switch {
+.setting-checkbox:focus-visible + .switch {
     outline: 2px solid rgba(26, 115, 232, 0.45);
     outline-offset: 2px;
 }
