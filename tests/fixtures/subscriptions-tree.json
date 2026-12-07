@@ -1,0 +1,157 @@
+{
+    "contents": {
+        "twoColumnBrowseResultsRenderer": {
+            "tabs": [
+                {
+                    "tabRenderer": {
+                        "content": {
+                            "sectionListRenderer": {
+                                "contents": [
+                                    {
+                                        "itemSectionRenderer": {
+                                            "contents": [
+                                                {
+                                                    "shelfRenderer": {
+                                                        "content": {
+                                                            "expandedShelfContentsRenderer": {
+                                                                "items": [
+                                                                    {
+                                                                        "channelRenderer": {
+                                                                            "channelId": "UC_ALPHA_001",
+                                                                            "title": {
+                                                                                "simpleText": "Alpha Tech"
+                                                                            },
+                                                                            "subscriberCountText": {
+                                                                                "simpleText": "@alphatech"
+                                                                            },
+                                                                            "videoCountText": {
+                                                                                "runs": [
+                                                                                    { "text": "250 тис." },
+                                                                                    { "text": " підписників" }
+                                                                                ]
+                                                                            },
+                                                                            "thumbnail": {
+                                                                                "thumbnails": [
+                                                                                    {
+                                                                                        "url": "//yt3.ggpht.com/alpha-48.png",
+                                                                                        "width": 48,
+                                                                                        "height": 48
+                                                                                    },
+                                                                                    {
+                                                                                        "url": "//yt3.ggpht.com/alpha-88.png",
+                                                                                        "width": 88,
+                                                                                        "height": 88
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "navigationEndpoint": {
+                                                                                "browseEndpoint": {
+                                                                                    "browseId": "UC_ALPHA_001",
+                                                                                    "canonicalBaseUrl": "/@alphatech"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "channelRenderer": {
+                                                                            "channelId": "UC_ALPHA_001",
+                                                                            "title": {
+                                                                                "simpleText": "Alpha Tech Duplicate"
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "gridChannelRenderer": {
+                                                                            "channelId": "UC_BETA_002",
+                                                                            "title": {
+                                                                                "runs": [{ "text": "Бета Медіа" }]
+                                                                            },
+                                                                            "subscriberCountText": {
+                                                                                "simpleText": "42 тис. підписників"
+                                                                            },
+                                                                            "avatar": {
+                                                                                "thumbnails": [
+                                                                                    {
+                                                                                        "url": "https://yt3.ggpht.com/beta-128.png",
+                                                                                        "width": 128,
+                                                                                        "height": 128
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "navigationEndpoint": {
+                                                                                "browseEndpoint": {
+                                                                                    "browseId": "UC_BETA_002",
+                                                                                    "canonicalBaseUrl": "/@%D0%B1%D0%B5%D1%82%D0%B0"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "compactChannelRenderer": {
+                                                                            "title": {
+                                                                                "content": "Gamma Live"
+                                                                            },
+                                                                            "subscriberCountText": {
+                                                                                "simpleText": "10 тис. підписників"
+                                                                            },
+                                                                            "videoCountText": {
+                                                                                "simpleText": "@gammalive"
+                                                                            },
+                                                                            "thumbnail": {
+                                                                                "thumbnails": [
+                                                                                    {
+                                                                                        "url": "/img/gamma-small.png",
+                                                                                        "width": 64,
+                                                                                        "height": 64
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            "navigationEndpoint": {
+                                                                                "browseEndpoint": {
+                                                                                    "browseId": "UC_GAMMA_003"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "continuationItemRenderer": {
+                                                        "continuationEndpoint": {
+                                                            "continuationCommand": {
+                                                                "token": "CONT_TOKEN_PAGE_2"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "continuationItemRenderer": {
+                                                        "continuationEndpoint": {
+                                                            "commandExecutorCommand": {
+                                                                "commands": [
+                                                                    { "clickTrackingParams": "abc" },
+                                                                    {
+                                                                        "continuationCommand": {
+                                                                            "token": "CONT_TOKEN_EXECUTOR_3"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}
