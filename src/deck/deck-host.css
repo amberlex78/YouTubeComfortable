@@ -126,6 +126,15 @@ html[data-yt-helper-page="open"] ytd-guide-entry-renderer[active] .title {
     display: none;
 }
 
+/* Обмежуємо висоту підкладки #frosted-glass.with-chipbar (112px на головній YouTube), щоб вона не закривала верхню панель «Мої канали» */
+html[data-yt-helper-page="open"] #frosted-glass {
+    max-height: var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)) !important;
+}
+
+html[data-yt-helper-page="open"] ytd-page-manager#page-manager {
+    margin-top: var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)) !important;
+}
+
 html[data-yt-helper-page="open"] ytd-page-manager#page-manager > :not(#yt-comfortable-page-host) {
     display: none !important;
 }
