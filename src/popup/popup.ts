@@ -1,4 +1,5 @@
-import { isSettingKey, resolveSettings } from '../shared/settings';
+import { isSettingKey } from '../shared/settings';
+import { loadSettings, subscribeSettings, updateSetting } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 
 const checkboxes = document.querySelectorAll<HTMLInputElement>(
@@ -16,8 +17,8 @@ function renderSettings(settings: ExtensionSettings): void {
     });
 }
 
-chrome.storage.local.get(null, (raw) => {
-    renderSettings(resolveSettings(raw));
+void loadSettings().then((settings) => {
+    renderSettings(settings);
 });
 
 checkboxes.forEach((checkbox) => {
@@ -26,21 +27,12 @@ checkboxes.forEach((checkbox) => {
         if (!key || !isSettingKey(key)) {
             return;
         }
-        const payload: Record<string, boolean> = { [key]: checkbox.checked };
-        if (key === 'hideShorts') {
-            payload.enabled = checkbox.checked;
-        }
-        void chrome.storage.local.set(payload);
+        void updateSetting(key, checkbox.checked);
     });
 });
 
-chrome.storage.onChanged.addListener((_changes, areaName) => {
-    if (areaName !== 'local') {
-        return;
-    }
-    chrome.storage.local.get(null, (raw) => {
-        renderSettings(resolveSettings(raw));
-    });
+subscribeSettings((settings) => {
+    renderSettings(settings);
 });
 
 tabs.forEach((tab) => {

@@ -1,5 +1,5 @@
 /* === 1. YouTube Shorts === */
-html:not([data-shorts-blocker="off"]) :is(
+html:not([data-ytc-hide-shorts="off"]) :is(
     ytd-guide-entry-renderer:has(
         a[href="/shorts"],
         a[href^="/shorts/"],
@@ -41,7 +41,7 @@ html:not([data-shorts-blocker="off"]) :is(
 }
 
 /* В історії переглядів («Усі») залишаємо переглянуті Shorts, щоб їх можна було відкрити за /shorts/<id> */
-html:not([data-shorts-blocker="off"]) :is(
+html:not([data-ytc-hide-shorts="off"]) :is(
     ytd-reel-shelf-renderer,
     ytd-rich-shelf-renderer:has([href*="/shorts/"], ytm-shorts-lockup-view-model),
     ytm-reel-shelf-renderer,
@@ -68,7 +68,7 @@ html:not([data-shorts-blocker="off"]) :is(
 }
 
 /* === 2. Блок «Що нового» (Explore) у бічному меню === */
-html:not([data-hide-explore="off"]) ytd-guide-section-renderer:has(
+html:not([data-ytc-hide-explore="off"]) ytd-guide-section-renderer:has(
     a[href="/gaming"],
     a[href^="/gaming?"],
     a[href^="/feed/storefront"],
@@ -91,7 +91,7 @@ html:not([data-hide-explore="off"]) ytd-guide-section-renderer:has(
 }
 
 /* === 3. Блок «Більше з YouTube» (More from YouTube) у бічному меню === */
-html:not([data-hide-more-yt="off"]) ytd-guide-section-renderer:has(
+html:not([data-ytc-hide-more-yt="off"]) ytd-guide-section-renderer:has(
     a[href*="music.youtube.com"],
     a[href*="youtubekids.com"],
     a[href*="studio.youtube.com"],
@@ -112,7 +112,7 @@ html:not([data-hide-more-yt="off"]) ytd-guide-section-renderer:has(
 }
 
 /* === 4. Пункт / блок «Історія скарг» === */
-html:not([data-hide-report-history="off"]) :is(
+html:not([data-ytc-hide-report-history="off"]) :is(
     ytd-guide-entry-renderer:has(
         a[href="/reporthistory"],
         a[href^="/reporthistory?"],
@@ -134,16 +134,16 @@ ytd-guide-section-renderer[data-ytc-all-hidden="true"] {
 }
 
 /* === 5. Блок «Інформація» (нижній футер бічного меню) === */
-html:not([data-hide-footer-info="off"]) ytd-guide-renderer #footer {
+html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #footer {
     display: none !important;
 }
 
-html:not([data-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide-section-renderer[data-ytc-last-visible="true"] {
+html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide-section-renderer[data-ytc-last-visible="true"] {
     border-bottom: none !important;
 }
 
 /* === 5.1. Банер каналу / сторінки (page-header-banner) === */
-html:not([data-hide-page-header-banner="off"]) :is(
+html:not([data-ytc-hide-page-header-banner="off"]) :is(
     #page-header-banner,
     ytd-tabbed-page-header #page-header-banner,
     yt-page-header-view-model .yt-page-header-view-model__page-header-banner,
@@ -179,33 +179,33 @@ ytd-guide-renderer :is(
 
     & ytd-guide-entry-renderer {
         /* Ваш канал */
-        html[data-you-channel="off"] &:has(
+        html[data-ytc-you-channel="off"] &:has(
             a[href^="/@"],
             a[href^="/channel/"],
             a[href^="/c/"],
             a[href^="/user/"]
         ),
         /* Списки відтворення */
-        html[data-you-playlists="off"] &:has(
+        html[data-ytc-you-playlists="off"] &:has(
             a[href="/feed/playlists"],
             a[href^="/feed/playlists?"]
         ),
         /* Переглянути пізніше */
-        html[data-you-watch-later="off"] &:has(
+        html[data-ytc-you-watch-later="off"] &:has(
             a[href="/playlist?list=WL"],
             a[href^="/playlist?list=WL&"]
         ),
         /* Ваші відео */
-        html[data-you-videos="off"] &:has(
+        html[data-ytc-you-videos="off"] &:has(
             a[href*="studio.youtube.com"]
         ),
         /* Завантаження */
-        html[data-you-downloads="off"] &:has(
+        html[data-ytc-you-downloads="off"] &:has(
             a[href="/feed/downloads"],
             a[href^="/feed/downloads?"]
         ),
         /* Курси */
-        html[data-you-courses="off"] &:has(
+        html[data-ytc-you-courses="off"] &:has(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]
@@ -246,33 +246,33 @@ ytd-popup-container :is(
 
     & :is(yt-list-item-view-model, ytd-guide-entry-renderer) {
         /* Ваш канал */
-        html[data-you-channel="off"] &:has(
+        html[data-ytc-you-channel="off"] &:has(
             a[href^="/@"],
             a[href^="/channel/"],
             a[href^="/c/"],
             a[href^="/user/"]
         ),
         /* Списки відтворення */
-        html[data-you-playlists="off"] &:has(
+        html[data-ytc-you-playlists="off"] &:has(
             a[href="/feed/playlists"],
             a[href^="/feed/playlists?"]
         ),
         /* Переглянути пізніше */
-        html[data-you-watch-later="off"] &:has(
+        html[data-ytc-you-watch-later="off"] &:has(
             a[href="/playlist?list=WL"],
             a[href^="/playlist?list=WL&"]
         ),
         /* Ваші відео */
-        html[data-you-videos="off"] &:has(
+        html[data-ytc-you-videos="off"] &:has(
             a[href*="studio.youtube.com"]
         ),
         /* Завантаження */
-        html[data-you-downloads="off"] &:has(
+        html[data-ytc-you-downloads="off"] &:has(
             a[href="/feed/downloads"],
             a[href^="/feed/downloads?"]
         ),
         /* Курси */
-        html[data-you-courses="off"] &:has(
+        html[data-ytc-you-courses="off"] &:has(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]

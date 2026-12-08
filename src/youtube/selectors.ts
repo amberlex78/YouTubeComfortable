@@ -1,0 +1,158 @@
+const YOU_POPUP_REQUIRED_HISTORY = ':has(a[href="/feed/history"], a[href^="/feed/history?"])';
+const YOU_POPUP_REQUIRED_ITEMS =
+    ':has(a[href="/feed/playlists"], a[href^="/feed/playlists?"], a[href="/playlist?list=WL"], a[href^="/playlist?list=WL&"], a[href="/playlist?list=LL"], a[href^="/playlist?list=LL&"], a[href="/feed/you"], a[href^="/feed/you?"])';
+const YOU_POPUP_EXCLUDED_MAIN =
+    ':not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))';
+
+export const YT_SELECTORS = Object.freeze({
+    // Меню та секції
+    guideRoot: [
+        'ytd-guide-renderer',
+        'tp-yt-app-drawer#guide #guide-content'
+    ],
+    guidePrimaryItems: [
+        'ytd-guide-renderer ytd-guide-section-renderer #items',
+        'ytd-guide-renderer #sections > *:first-child #items'
+    ],
+    miniGuideItems: [
+        'ytd-mini-guide-renderer #items',
+        'ytd-mini-guide-renderer [role="navigation"]'
+    ],
+    guideSectionsContainer: [
+        'ytd-guide-renderer #sections',
+        '#guide-content #sections'
+    ],
+    directGuideSections: [
+        ':scope > ytd-guide-section-renderer'
+    ],
+    sectionItemsContainer: [
+        '#items'
+    ],
+    guideEntry: [
+        'ytd-guide-entry-renderer',
+        'yt-list-item-view-model'
+    ],
+
+    // Секція «Ви» та попап
+    youGuideSection: [
+        'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"])',
+        'ytd-guide-renderer ytd-guide-section-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"]):not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
+    ],
+    youCollapsibleEntry: [
+        'ytd-guide-collapsible-entry-renderer'
+    ],
+    youExpanderTrigger: [
+        '#expander-item a#endpoint',
+        '#expander-item'
+    ],
+    youMiniPopupSheet: [
+        `ytd-popup-container yt-sheet-view-model${YOU_POPUP_REQUIRED_HISTORY}${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`,
+        `ytd-popup-container ytd-guide-section-renderer${YOU_POPUP_REQUIRED_HISTORY}${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`
+    ],
+    ironDropdown: [
+        'tp-yt-iron-dropdown'
+    ],
+
+    // Сторінка, плеєр і шапка
+    pageManagerContainer: [
+        'ytd-page-manager#page-manager',
+        '#page-manager',
+        '#content'
+    ],
+    activeWatchVideos: [
+        'ytd-watch-flexy video',
+        'ytd-shorts video',
+        'ytd-watch-grid video'
+    ],
+    appRoot: [
+        'ytd-app'
+    ],
+    guideDrawer: [
+        'tp-yt-app-drawer#guide',
+        '#guide'
+    ],
+    guideToggleButton: [
+        '#guide-button button',
+        'ytd-masthead #guide-icon',
+        '#guide-button'
+    ],
+    deckIgnoreClickTargets: [
+        '#yt-comfortable-guide-entry',
+        '#yt-comfortable-mini-guide-entry',
+        '#yt-comfortable-page-host',
+        '[data-ytc-nav]',
+        '#expander-item',
+        '#collapser-item'
+    ],
+    deckExitClickTargets: [
+        'ytd-guide-entry-renderer',
+        'ytd-mini-guide-entry-renderer',
+        'ytd-popup-container yt-list-item-view-model',
+        'ytd-topbar-logo-renderer',
+        'a#logo',
+        'ytd-notification-renderer'
+    ],
+    mastheadContainers: [
+        'ytd-masthead',
+        '#masthead-container',
+        '#masthead'
+    ]
+} as const satisfies Record<string, readonly string[]>);
+
+export function queryFirst<T extends Element = HTMLElement>(
+    root: ParentNode,
+    selectors: readonly string[]
+): T | null {
+    for (const selector of selectors) {
+        try {
+            const match = root.querySelector<T>(selector);
+            if (match) {
+                return match;
+            }
+        } catch {
+            // Ігноруємо непідтримуваний селектор і переходимо до наступного fallback
+        }
+    }
+    return null;
+}
+
+export function queryAll<T extends Element = HTMLElement>(
+    root: ParentNode,
+    selectors: readonly string[]
+): T[] {
+    const seen = new Set<T>();
+    const results: T[] = [];
+
+    for (const selector of selectors) {
+        try {
+            const matches = root.querySelectorAll<T>(selector);
+            for (const el of matches) {
+                if (!seen.has(el)) {
+                    seen.add(el);
+                    results.push(el);
+                }
+            }
+        } catch {
+            // Ігноруємо непідтримуваний селектор і переходимо до наступного fallback
+        }
+    }
+
+    return results;
+}
+
+export function closestAny<T extends Element = HTMLElement>(
+    el: Element,
+    selectors: readonly string[]
+): T | null {
+    for (const selector of selectors) {
+        try {
+            const match = el.closest<T>(selector);
+            if (match) {
+                return match;
+            }
+        } catch {
+            // Ігноруємо непідтримуваний селектор і переходимо до наступного fallback
+        }
+    }
+    return null;
+}

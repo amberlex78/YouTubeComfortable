@@ -1,5 +1,12 @@
 import { syncGuideSections } from '../content/content-controller';
 import type { SubscriptionChannel } from '../shared/types';
+import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
+import {
+    isYtDarkTheme,
+    observeYtGuideMutations,
+    observeYtTheme,
+    onYtNavigation
+} from '../youtube/spa';
 import deckShadowStyles from './deck-shadow.css';
 import { fetchSubscriptions } from './subscriptions-api';
 
@@ -40,10 +47,9 @@ let allChannels: SubscriptionChannel[] = [];
 let searchQuery = '';
 let previousScrollY = 0;
 let rafPending = false;
-let observerTimer: number | null = null;
 
 function isPageOpen(): boolean {
-    return document.documentElement.dataset.ytHelperPage === 'open';
+    return document.documentElement.dataset.ytcDeckPage === 'open';
 }
 
 function queryShadowElement<T extends HTMLElement>(root: ShadowRoot, id: string): T {
@@ -77,7 +83,7 @@ function createNavIconElement(): HTMLSpanElement {
 function buildNavEntry(id: string, navType: NavType): HTMLDivElement {
     const el = document.createElement('div');
     el.id = id;
-    el.dataset.ytHelperNav = navType;
+    el.dataset.ytcNav = navType;
     el.dataset.active = String(isPageOpen());
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
@@ -108,9 +114,9 @@ function buildNavEntry(id: string, navType: NavType): HTMLDivElement {
 }
 
 function syncGuideEntryWidth(itemsContainer: HTMLElement, entry: HTMLElement): void {
-    const sibling = Array.from(
-        itemsContainer.querySelectorAll<HTMLElement>('ytd-guide-entry-renderer')
-    ).find((el) => el.offsetWidth > 0);
+    const sibling = queryAll(itemsContainer, YT_SELECTORS.guideEntry).find(
+        (el) => el.offsetWidth > 0
+    );
     if (!sibling || itemsContainer.clientWidth === 0) {
         return;
     }
@@ -122,9 +128,7 @@ function syncGuideEntryWidth(itemsContainer: HTMLElement, entry: HTMLElement): v
 }
 
 function ensureSidebarEntries(): void {
-    const guideItems = document.querySelector<HTMLElement>(
-        'ytd-guide-renderer ytd-guide-section-renderer #items'
-    );
+    const guideItems = queryFirst(document, YT_SELECTORS.guidePrimaryItems);
     if (guideItems) {
         let guideEntry = document.getElementById(GUIDE_ENTRY_ID);
         if (!guideEntry) {
@@ -137,7 +141,7 @@ function ensureSidebarEntries(): void {
         syncGuideEntryWidth(guideItems, guideEntry);
     }
 
-    const miniGuideItems = document.querySelector<HTMLElement>('ytd-mini-guide-renderer #items');
+    const miniGuideItems = queryFirst(document, YT_SELECTORS.miniGuideItems);
     if (miniGuideItems) {
         let miniEntry = document.getElementById(MINI_GUIDE_ENTRY_ID);
         if (!miniEntry) {
@@ -168,18 +172,15 @@ function updateNavActiveState(): void {
     }
 }
 
-function syncHostTheme(): void {
+function syncHostTheme(isDark = isYtDarkTheme()): void {
     if (!pageHost) {
         return;
     }
-    const isDark = document.documentElement.hasAttribute('dark');
     pageHost.toggleAttribute('data-dark', isDark);
 }
 
 function ensurePageHost(): boolean {
-    const container =
-        document.querySelector('ytd-page-manager#page-manager') ||
-        document.querySelector('#content');
+    const container = queryFirst(document, YT_SELECTORS.pageManagerContainer);
 
     if (!container) {
         return false;
@@ -524,9 +525,7 @@ function closeSubscriptionsModal(): void {
 }
 
 function pauseActiveWatchVideoIfNeeded(): void {
-    const activeVideos = document.querySelectorAll<HTMLVideoElement>(
-        'ytd-watch-flexy video, ytd-shorts video'
-    );
+    const activeVideos = queryAll<HTMLVideoElement>(document, YT_SELECTORS.activeWatchVideos);
     activeVideos.forEach((video) => {
         if (!video.paused) {
             try {
@@ -539,16 +538,14 @@ function pauseActiveWatchVideoIfNeeded(): void {
 }
 
 function closeOverlayGuideIfNeeded(): void {
-    const ytdApp = document.querySelector('ytd-app');
-    const guideDrawer = document.querySelector('tp-yt-app-drawer#guide');
+    const appRoot = queryFirst(document, YT_SELECTORS.appRoot);
+    const guideDrawer = queryFirst(document, YT_SELECTORS.guideDrawer);
     if (
         guideDrawer &&
         guideDrawer.hasAttribute('opened') &&
-        (!ytdApp || !ytdApp.hasAttribute('guide-persistent-and-visible'))
+        (!appRoot || !appRoot.hasAttribute('guide-persistent-and-visible'))
     ) {
-        const guideButton = document.querySelector<HTMLElement>(
-            '#guide-button button, #guide-button'
-        );
+        const guideButton = queryFirst(document, YT_SELECTORS.guideToggleButton);
         if (guideButton && typeof guideButton.click === 'function') {
             guideButton.click();
         }
@@ -567,7 +564,7 @@ function openDeckPage({ updateHistory = true }: { updateHistory?: boolean } = {}
     if (!isPageOpen()) {
         previousScrollY = window.scrollY;
         pauseActiveWatchVideoIfNeeded();
-        document.documentElement.dataset.ytHelperPage = 'open';
+        document.documentElement.dataset.ytcDeckPage = 'open';
         window.scrollTo(0, 0);
     }
 
@@ -584,7 +581,7 @@ function closeDeckPage({
     }
 
     closeSubscriptionsModal();
-    delete document.documentElement.dataset.ytHelperPage;
+    delete document.documentElement.dataset.ytcDeckPage;
     updateNavActiveState();
 
     if (clearHash && window.location.hash === DECK_HASH) {
@@ -608,10 +605,6 @@ function scheduleSidebarCheck(): void {
 }
 
 function setupListeners(): void {
-    window.addEventListener('yt-navigate-start', () => {
-        closeDeckPage({ clearHash: false });
-    });
-
     const syncDeckWithHash = (): void => {
         if (window.location.hash === DECK_HASH) {
             openDeckPage({ updateHistory: false });
@@ -620,15 +613,17 @@ function setupListeners(): void {
         }
     };
 
-    window.addEventListener('popstate', syncDeckWithHash);
-    window.addEventListener('hashchange', syncDeckWithHash);
-
-    window.addEventListener('yt-navigate-finish', () => {
-        scheduleSidebarCheck();
-    });
-
-    document.addEventListener('yt-guide-hover', () => {
-        scheduleSidebarCheck();
+    onYtNavigation({
+        onNavigateStart: () => {
+            closeDeckPage({ clearHash: false });
+        },
+        onHistoryStateChange: syncDeckWithHash,
+        onNavigateFinish: () => {
+            scheduleSidebarCheck();
+        },
+        onGuideHover: () => {
+            scheduleSidebarCheck();
+        }
     });
 
     // Закриття модального вікна по Escape
@@ -655,23 +650,10 @@ function setupListeners(): void {
             if (!(target instanceof Element)) {
                 return;
             }
-            if (
-                target.closest(`#${GUIDE_ENTRY_ID}`) ||
-                target.closest(`#${MINI_GUIDE_ENTRY_ID}`) ||
-                target.closest(`#${PAGE_HOST_ID}`) ||
-                target.closest('#expander-item') ||
-                target.closest('#collapser-item')
-            ) {
+            if (closestAny(target, YT_SELECTORS.deckIgnoreClickTargets)) {
                 return;
             }
-
-            if (
-                target.closest('ytd-guide-entry-renderer') ||
-                target.closest('ytd-mini-guide-entry-renderer') ||
-                target.closest('ytd-topbar-logo-renderer') ||
-                target.closest('a#logo') ||
-                target.closest('ytd-notification-renderer')
-            ) {
+            if (closestAny(target, YT_SELECTORS.deckExitClickTargets)) {
                 closeDeckPage();
             }
         },
@@ -685,10 +667,7 @@ function setupListeners(): void {
                 return;
             }
             const target = event.target;
-            if (
-                target instanceof Element &&
-                (target.closest('ytd-masthead') || target.closest('#masthead-container'))
-            ) {
+            if (target instanceof Element && closestAny(target, YT_SELECTORS.mastheadContainers)) {
                 closeDeckPage();
             }
         },
@@ -696,40 +675,19 @@ function setupListeners(): void {
     );
 
     // Відстеження перемикання світлої / темної теми YouTube
-    const themeObserver = new MutationObserver(() => {
-        syncHostTheme();
-    });
-    themeObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['dark']
+    observeYtTheme((isDark) => {
+        syncHostTheme(isDark);
     });
 
     // Легкий спостерігач для моменту появи/перемалювання лівого меню YouTube
-    const domObserver = new MutationObserver((mutations) => {
-        if (observerTimer !== null) {
-            return;
-        }
-        const missingEntry =
+    observeYtGuideMutations({
+        isEntryMissing: () =>
             !document.getElementById(GUIDE_ENTRY_ID) ||
-            !document.getElementById(MINI_GUIDE_ENTRY_ID);
-        const guideChanged =
-            !missingEntry &&
-            mutations.some(
-                (m) => m.target instanceof Element && m.target.closest('ytd-guide-renderer') !== null
-            );
-
-        if (missingEntry || guideChanged) {
-            observerTimer = window.setTimeout(() => {
-                observerTimer = null;
-                ensureSidebarEntries();
-            }, 200);
-        }
-    });
-
-    const observeRoot = document.body || document.documentElement;
-    domObserver.observe(observeRoot, {
-        childList: true,
-        subtree: true
+            !document.getElementById(MINI_GUIDE_ENTRY_ID),
+        onShouldSync: () => {
+            ensureSidebarEntries();
+        },
+        debounceMs: 200
     });
 }
 

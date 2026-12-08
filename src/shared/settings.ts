@@ -16,18 +16,18 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
 });
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
-    hideShorts: 'shortsBlocker',
-    hideExplore: 'hideExplore',
-    hideMoreFromYt: 'hideMoreYt',
-    hideReportHistory: 'hideReportHistory',
-    hideFooterInfo: 'hideFooterInfo',
-    hidePageHeaderBanner: 'hidePageHeaderBanner',
-    showYouChannel: 'youChannel',
-    showYouPlaylists: 'youPlaylists',
-    showYouWatchLater: 'youWatchLater',
-    showYouVideos: 'youVideos',
-    showYouDownloads: 'youDownloads',
-    showYouCourses: 'youCourses'
+    hideShorts: 'ytcHideShorts',
+    hideExplore: 'ytcHideExplore',
+    hideMoreFromYt: 'ytcHideMoreYt',
+    hideReportHistory: 'ytcHideReportHistory',
+    hideFooterInfo: 'ytcHideFooterInfo',
+    hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
+    showYouChannel: 'ytcYouChannel',
+    showYouPlaylists: 'ytcYouPlaylists',
+    showYouWatchLater: 'ytcYouWatchLater',
+    showYouVideos: 'ytcYouVideos',
+    showYouDownloads: 'ytcYouDownloads',
+    showYouCourses: 'ytcYouCourses'
 });
 
 export const SETTING_KEYS: readonly SettingKey[] = Object.freeze(
@@ -47,16 +47,9 @@ export function resolveSettings(raw: unknown = {}): ExtensionSettings {
     const resolved = {} as ExtensionSettings;
 
     for (const key of SETTING_KEYS) {
-        const defaultValue = DEFAULT_SETTINGS[key];
-        if (key === 'hideShorts') {
-            resolved[key] = typeof source.hideShorts === 'boolean'
-                ? source.hideShorts
-                : (typeof source.enabled === 'boolean' ? source.enabled : defaultValue);
-        } else {
-            resolved[key] = typeof source[key] === 'boolean'
-                ? (source[key] as boolean)
-                : defaultValue;
-        }
+        resolved[key] = typeof source[key] === 'boolean'
+            ? (source[key] as boolean)
+            : DEFAULT_SETTINGS[key];
     }
 
     return resolved;

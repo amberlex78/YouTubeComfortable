@@ -18,24 +18,9 @@ describe('settings normalization and dataset mapping', () => {
         expect(resolveSettings(42)).toEqual(DEFAULT_SETTINGS);
     });
 
-    it('supports legacy "enabled" flag as fallback for hideShorts', () => {
-        const disabledLegacy = resolveSettings({ enabled: false });
-        expect(disabledLegacy.hideShorts).toBe(false);
-        expect(disabledLegacy.hideExplore).toBe(true);
-
-        const enabledLegacy = resolveSettings({ enabled: true });
-        expect(enabledLegacy.hideShorts).toBe(true);
-
-        // Explicit hideShorts takes precedence over legacy enabled
-        const explicitOverridesLegacy = resolveSettings({
-            hideShorts: true,
-            enabled: false
-        });
-        expect(explicitOverridesLegacy.hideShorts).toBe(true);
-    });
-
-    it('ignores non-boolean values and unknown storage keys', () => {
+    it('ignores non-boolean values and unknown storage keys (including removed legacy flags)', () => {
         const resolved = resolveSettings({
+            enabled: false,
             hideShorts: 'false',
             hideExplore: 0,
             hideMoreFromYt: null,
@@ -52,20 +37,35 @@ describe('settings normalization and dataset mapping', () => {
             hidePageHeaderBanner: false,
             showYouPlaylists: false
         });
+        expect('enabled' in resolved).toBe(false);
         expect('unknownExtraKey' in resolved).toBe(false);
     });
 
-    it('maps every key of DEFAULT_SETTINGS in SETTING_TO_DATASET uniquely', () => {
+    it('maps every key of DEFAULT_SETTINGS in SETTING_TO_DATASET uniquely under ytc* namespace', () => {
         const defaultKeys = Object.keys(DEFAULT_SETTINGS).sort();
         const datasetSettingKeys = Object.keys(SETTING_TO_DATASET).sort();
 
         expect(datasetSettingKeys).toEqual(defaultKeys);
         expect([...SETTING_KEYS].sort()).toEqual(defaultKeys);
 
+        expect(SETTING_TO_DATASET).toEqual({
+            hideShorts: 'ytcHideShorts',
+            hideExplore: 'ytcHideExplore',
+            hideMoreFromYt: 'ytcHideMoreYt',
+            hideReportHistory: 'ytcHideReportHistory',
+            hideFooterInfo: 'ytcHideFooterInfo',
+            hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
+            showYouChannel: 'ytcYouChannel',
+            showYouPlaylists: 'ytcYouPlaylists',
+            showYouWatchLater: 'ytcYouWatchLater',
+            showYouVideos: 'ytcYouVideos',
+            showYouDownloads: 'ytcYouDownloads',
+            showYouCourses: 'ytcYouCourses'
+        });
+
         const datasetValues = Object.values(SETTING_TO_DATASET);
         for (const val of datasetValues) {
-            expect(typeof val).toBe('string');
-            expect(val.length).toBeGreaterThan(0);
+            expect(val).toMatch(/^ytc[A-Z][A-Za-z]+$/);
         }
         expect(new Set(datasetValues).size).toBe(datasetValues.length);
     });

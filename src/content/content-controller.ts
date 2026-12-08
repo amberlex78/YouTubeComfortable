@@ -1,22 +1,12 @@
 import {
     DEFAULT_SETTINGS,
     SETTING_KEYS,
-    SETTING_TO_DATASET,
-    resolveSettings
+    SETTING_TO_DATASET
 } from '../shared/settings';
+import { loadSettings, subscribeSettings } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
-
-const YOU_SECTION_SELECTOR = [
-    'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"])',
-    'ytd-guide-renderer ytd-guide-section-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"]):not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
-].join(', ');
-
-const YOU_MINI_POPUP_SELECTOR = [
-    'ytd-popup-container yt-sheet-view-model',
-    ':has(a[href="/feed/history"], a[href^="/feed/history?"])',
-    ':has(a[href="/feed/playlists"], a[href^="/feed/playlists?"], a[href="/playlist?list=WL"], a[href^="/playlist?list=WL&"], a[href="/playlist?list=LL"], a[href^="/playlist?list=LL&"], a[href="/feed/you"], a[href^="/feed/you?"])',
-    ':not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
-].join('');
+import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
+import { onYtNavigation } from '../youtube/spa';
 
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
@@ -88,12 +78,10 @@ export function redirectChannelShortsIfNeeded(): boolean {
 
 export function expandYouSection(): void {
     const seen = new Set<HTMLElement>();
-    const youContainers = document.querySelectorAll(YOU_SECTION_SELECTOR);
+    const youContainers = queryAll(document, YT_SELECTORS.youGuideSection);
 
     for (const container of youContainers) {
-        const collapsibles = container.querySelectorAll<HTMLElement>(
-            'ytd-guide-collapsible-entry-renderer'
-        );
+        const collapsibles = queryAll(container, YT_SELECTORS.youCollapsibleEntry);
         for (const collapsible of collapsibles) {
             if (seen.has(collapsible) || collapsible.hasAttribute('expanded')) {
                 continue;
@@ -107,9 +95,7 @@ export function expandYouSection(): void {
                 continue;
             }
 
-            const trigger =
-                collapsible.querySelector('#expander-item a#endpoint') ||
-                collapsible.querySelector('#expander-item');
+            const trigger = queryFirst(collapsible, YT_SELECTORS.youExpanderTrigger);
             if (trigger instanceof HTMLElement) {
                 collapsible.dataset.ytcExpandTs = String(now);
                 collapsible.dataset.ytcExpandCount = String(attempts + 1);
@@ -120,12 +106,12 @@ export function expandYouSection(): void {
 }
 
 export function resetYouMiniPopupSize(): void {
-    const sheets = document.querySelectorAll<HTMLElement>(YOU_MINI_POPUP_SELECTOR);
+    const sheets = queryAll(document, YT_SELECTORS.youMiniPopupSheet);
     for (const sheet of sheets) {
         sheet.style.removeProperty('max-height');
         sheet.style.removeProperty('height');
 
-        const dropdown = sheet.closest<HTMLElement>('tp-yt-iron-dropdown');
+        const dropdown = closestAny(sheet, YT_SELECTORS.ironDropdown);
         if (dropdown) {
             dropdown.style.removeProperty('max-height');
             dropdown.style.removeProperty('height');
@@ -140,14 +126,12 @@ export function syncGuideSections(): void {
     expandYouSection();
     resetYouMiniPopupSize();
 
-    const sectionsContainer = document.querySelector('ytd-guide-renderer #sections');
+    const sectionsContainer = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
     if (!sectionsContainer) {
         return;
     }
 
-    const sections = Array.from(
-        sectionsContainer.querySelectorAll<HTMLElement>(':scope > ytd-guide-section-renderer')
-    );
+    const sections = queryAll(sectionsContainer, YT_SELECTORS.directGuideSections);
 
     for (const sec of sections) {
         delete sec.dataset.ytcAllHidden;
@@ -158,7 +142,7 @@ export function syncGuideSections(): void {
         if (window.getComputedStyle(sec).display === 'none') {
             continue;
         }
-        const items = sec.querySelector('#items');
+        const items = queryFirst(sec, YT_SELECTORS.sectionItemsContainer);
         if (!items || items.children.length === 0) {
             continue;
         }
@@ -205,31 +189,28 @@ function applySettings(settings: ExtensionSettings): void {
 }
 
 export function initContentController(): void {
-    window.addEventListener('yt-navigate-start', () => {
-        if (!redirectChannelShortsIfNeeded()) {
-            requestAnimationFrame(redirectChannelShortsIfNeeded);
+    onYtNavigation({
+        onNavigateStart: () => {
+            if (!redirectChannelShortsIfNeeded()) {
+                requestAnimationFrame(redirectChannelShortsIfNeeded);
+            }
+        },
+        onPageDataUpdated: () => {
+            redirectChannelShortsIfNeeded();
+        },
+        onNavigateFinish: () => {
+            redirectChannelShortsIfNeeded();
+        },
+        onHistoryStateChange: () => {
+            redirectChannelShortsIfNeeded();
         }
     });
-    window.addEventListener('yt-page-data-updated', () => {
-        redirectChannelShortsIfNeeded();
-    });
-    window.addEventListener('yt-navigate-finish', () => {
-        redirectChannelShortsIfNeeded();
-    });
-    window.addEventListener('popstate', () => {
-        redirectChannelShortsIfNeeded();
+
+    void loadSettings().then((settings) => {
+        applySettings(settings);
     });
 
-    chrome.storage.local.get(null, (raw) => {
-        applySettings(resolveSettings(raw));
-    });
-
-    chrome.storage.onChanged.addListener((_changes, areaName) => {
-        if (areaName !== 'local') {
-            return;
-        }
-        chrome.storage.local.get(null, (raw) => {
-            applySettings(resolveSettings(raw));
-        });
+    subscribeSettings((settings) => {
+        applySettings(settings);
     });
 }

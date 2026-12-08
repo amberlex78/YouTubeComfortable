@@ -1,4 +1,4 @@
-/* === Пункт «Мої канали» у лівому меню YouTube === */
+/* === Пункт «Відеодека» у лівому меню YouTube === */
 html {
     --ytc-guide-text-fallback: #0f0f0f;
     --ytc-guide-hover-fallback: rgba(0, 0, 0, 0.05);
@@ -108,7 +108,7 @@ html[dark] {
 }
 
 /* При наведенні на «Відеодеку» або інший пункт меню знімаємо виділення з активного пункту YouTube */
-html:not([data-yt-helper-page="open"]) :is(
+html:not([data-ytc-deck-page="open"]) :is(
     ytd-guide-renderer:has(
         ytd-guide-entry-renderer:not([active]):hover,
         #yt-comfortable-guide-entry:hover
@@ -125,12 +125,12 @@ html:not([data-yt-helper-page="open"]) :is(
     }
 }
 
-/* === Відображення вбудованої сторінки «Мої канали» === */
+/* === Відображення вбудованої сторінки «Відеодека» === */
 #yt-comfortable-page-host {
     display: none;
 }
 
-html[data-yt-helper-page="open"] {
+html[data-ytc-deck-page="open"] {
     /* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з іншого активного пункту YouTube */
     & :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer)[active] {
         &,
@@ -148,7 +148,7 @@ html[data-yt-helper-page="open"] {
         }
     }
 
-    /* Обмежуємо висоту підкладки #frosted-glass.with-chipbar (112px на головній YouTube), щоб вона не закривала верхню панель «Мої канали» */
+    /* Обмежуємо висоту підкладки #frosted-glass.with-chipbar (112px на головній YouTube), щоб вона не закривала верхню панель «Відеодека» */
     & #frosted-glass {
         max-height: var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)) !important;
     }
