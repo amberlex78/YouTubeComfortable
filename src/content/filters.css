@@ -31,8 +31,19 @@ html:not([data-shorts-blocker="off"]) :is(
     ):not(:has(
         ytd-rich-item-renderer:not(:has(ytm-shorts-lockup-view-model, [href^="/shorts/"]))
     )) :is(ytd-continuation-item-renderer, #header),
+    :is(
+        yt-chip-cloud-chip-renderer,
+        ytm-chip-cloud-chip-renderer,
+        chip-view-model
+    ):has([title*="Shorts" i], [aria-label*="Shorts" i])
+) {
+    display: none !important;
+}
+
+/* В історії переглядів («Усі») залишаємо переглянуті Shorts, щоб їх можна було відкрити за /shorts/<id> */
+html:not([data-shorts-blocker="off"]) :is(
     ytd-reel-shelf-renderer,
-    ytd-rich-shelf-renderer:has([href*="/shorts/"]),
+    ytd-rich-shelf-renderer:has([href*="/shorts/"], ytm-shorts-lockup-view-model),
     ytm-reel-shelf-renderer,
     [href^="/shorts/"],
     ytd-reel-item-renderer,
@@ -46,12 +57,13 @@ html:not([data-shorts-blocker="off"]) :is(
         ytd-video-renderer,
         ytd-grid-video-renderer,
         ytd-compact-video-renderer,
+        yt-lockup-view-model,
         ytm-rich-item-renderer,
         ytm-video-with-context-renderer,
         ytm-grid-video-renderer,
         ytd-notification-renderer
-    ):has([href^="/shorts/"])
-) {
+    ):has([href^="/shorts/"], ytm-shorts-lockup-view-model)
+):not(ytd-browse[page-subtype="history"] *) {
     display: none !important;
 }
 
