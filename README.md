@@ -74,33 +74,45 @@ npm test
 ## Структура проєкту
 
 ```text
-├── manifest.json                   # Шаблон конфігурації розширення (Manifest V3)
-├── package.json                    # Скрипти збірки, перевірки типів і тестування
-├── tsconfig.json                   # Конфігурація TypeScript (strict: true)
-├── vitest.config.ts                # Конфігурація Vitest
+├── manifest.json                      # Шаблон конфігурації розширення (Manifest V3)
+├── package.json                       # Скрипти збірки, перевірки типів і тестування
+├── tsconfig.json                      # Конфігурація TypeScript (strict: true)
+├── vitest.config.ts                   # Конфігурація Vitest (environment: node)
 ├── scripts/
-│   └── build.mjs                   # Скрипт esbuild (build + watch + копіювання статики в dist/)
-├── icons/                          # Іконки розширення (16, 32, 48, 128)
+│   └── build.mjs                      # Скрипт esbuild (build + watch + копіювання статики в dist/)
+├── icons/                             # Іконки розширення (16, 32, 48, 128)
 ├── src/
 │   ├── shared/
-│   │   ├── types.ts                # Спільні інтерфейси налаштувань, підписок і Відеодеки
-│   │   └── settings.ts             # Значення за замовчуванням, мапінг data-* та resolveSettings()
+│   │   ├── types.ts                   # Спільні інтерфейси налаштувань, підписок і Відеодеки
+│   │   ├── settings.ts                # Значення за замовчуванням, мапінг data-ytc-* та resolveSettings()
+│   │   ├── storage-schema.ts          # Версіоновані схеми та валідація ytc_settings і ytc_deck (v1)
+│   │   └── storage.ts                 # Типізований клієнт chrome.storage.local
+│   ├── youtube/
+│   │   ├── selectors.ts               # Реєстр DOM-селекторів YouTube із fallback-масивами та query-хелпери
+│   │   ├── spa.ts                     # Адаптер SPA-навігації, теми html[dark] і спостерігача меню YouTube
+│   │   ├── json-utils.ts              # Чисті утиліти витягування ytInitialData, ytcfg, текстів і URL
+│   │   ├── sapisid.ts                 # Чистий генератор заголовка SAPISIDHASH / 1P / 3P
+│   │   ├── innertube-client.ts        # Куки сесії, Web Crypto SHA-1 та POST /youtubei/v1/browse
+│   │   ├── subscriptions-parser.ts    # Чистий парсер підписок (*Renderer + *ViewModel) і діагностика формату
+│   │   └── subscriptions-service.ts   # Завантаження підписок із /feed/channels + пагінація та кеш вкладки
 │   ├── content/
-│   │   ├── index.ts                # Точка входу контент-скрипту
-│   │   ├── content-controller.ts   # Застосування налаштувань, розгортання «Ви», редірект /shorts → /videos
-│   │   └── filters.css             # CSS-правила приховування Shorts, блоків меню та пунктів секції «Ви»
+│   │   ├── index.ts                   # Єдина точка входу контент-скрипту
+│   │   ├── content-controller.ts      # Застосування data-ytc-*, розгортання «Ви», редірект /shorts → /videos
+│   │   └── filters.css                # CSS-правила приховування Shorts, блоків меню та пунктів секції «Ви»
 │   ├── deck/
-│   │   ├── deck-host.css           # Стилі пункту «Відеодека» в меню YouTube та хост-контейнера сторінки
-│   │   ├── deck-shadow.css         # Ізольовані стилі Shadow DOM для сторінки «Відеодека» і модального вікна
-│   │   ├── subscriptions-parser.ts # Чистий парсер HTML/JSON підписок YouTube
-│   │   ├── subscriptions-api.ts    # Завантаження підписок із /feed/channels + InnerTube пагінація
-│   │   └── deck.ts                 # UI та події сторінки «Відеодека» і пошуку за підписками
+│   │   ├── deck-store.ts              # Чиста логіка стану Відеодеки (DeckState) і фільтрації пошуку каналів
+│   │   ├── deck-host-bridge.ts        # Монтування пунктів меню, роутинг #ytc-deck, Shadow DOM хост і тема
+│   │   ├── ui/
+│   │   │   └── subscriptions-modal.ts # Модальне вікно «Ваші підписки» всередині Shadow DOM
+│   │   ├── deck.ts                    # Координатор сторінки «Відеодека»
+│   │   ├── deck-host.css              # Хост-стилі пункту «Відеодека» в меню YouTube та контейнера сторінки
+│   │   └── deck-shadow.css            # Ізольовані стилі Shadow DOM Відеодеки і модального вікна
 │   └── popup/
-│       ├── popup.html              # Розмітка спливаючого вікна («Фільтри» та «Ви»)
-│       ├── popup.css               # Стилі спливаючого вікна
-│       └── popup.ts                # Логіка вкладок і перемикачів попапу
-├── tests/                          # Модульні тести Vitest та фікстури відповідей YouTube
-└── dist/                           # Зібране розширення для завантаження в браузер (генерується автоматично)
+│       ├── popup.html                 # Розмітка спливаючого вікна («Фільтри» та «Ви»)
+│       ├── popup.css                  # Стилі спливаючого вікна
+│       └── popup.ts                   # Логіка вкладок і перемикачів попапу через shared/storage.ts
+├── tests/                             # Модульні тести Vitest та фікстури відповідей YouTube
+└── dist/                              # Зібране розширення для завантаження в браузер (генерується автоматично)
 ```
 
 ## Ліцензія

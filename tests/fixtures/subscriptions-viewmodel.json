@@ -1,0 +1,188 @@
+{
+    "contents": {
+        "twoColumnBrowseResultsRenderer": {
+            "tabs": [
+                {
+                    "tabRenderer": {
+                        "content": {
+                            "richGridRenderer": {
+                                "contents": [
+                                    {
+                                        "richItemRenderer": {
+                                            "content": {
+                                                "lockupViewModel": {
+                                                    "contentId": "UC_VM_LOCKUP_01",
+                                                    "contentType": "LOCKUP_CONTENT_TYPE_CHANNEL",
+                                                    "contentImage": {
+                                                        "decoratedAvatarViewModel": {
+                                                            "avatar": {
+                                                                "avatarViewModel": {
+                                                                    "image": {
+                                                                        "sources": [
+                                                                            {
+                                                                                "url": "//yt3.ggpht.com/vm1-68.jpg",
+                                                                                "width": 68,
+                                                                                "height": 68
+                                                                            },
+                                                                            {
+                                                                                "url": "//yt3.ggpht.com/vm1-176.jpg",
+                                                                                "width": 176,
+                                                                                "height": 176
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "metadata": {
+                                                        "lockupMetadataViewModel": {
+                                                            "title": {
+                                                                "content": "Wiz Tech Україна"
+                                                            },
+                                                            "metadata": {
+                                                                "contentMetadataViewModel": {
+                                                                    "metadataRows": [
+                                                                        {
+                                                                            "metadataParts": [
+                                                                                {
+                                                                                    "text": {
+                                                                                        "content": "@wiz_tech_ua"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "text": {
+                                                                                        "content": "540 тис. підписників"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "rendererContext": {
+                                                        "commandContext": {
+                                                            "onTap": {
+                                                                "innertubeCommand": {
+                                                                    "browseEndpoint": {
+                                                                        "browseId": "UC_VM_LOCKUP_01",
+                                                                        "canonicalBaseUrl": "/@wiz_tech_ua"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "richItemRenderer": {
+                                            "content": {
+                                                "listItemViewModel": {
+                                                    "title": {
+                                                        "content": "Кодер UA"
+                                                    },
+                                                    "subtitle": {
+                                                        "attributedString": {
+                                                            "content": "@кодер • 88 тис. підписників"
+                                                        }
+                                                    },
+                                                    "leadingAccessory": {
+                                                        "avatarViewModel": {
+                                                            "image": {
+                                                                "sources": [
+                                                                    {
+                                                                        "url": "https://yt3.ggpht.com/koder-96.png",
+                                                                        "width": 96,
+                                                                        "height": 96
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "rendererContext": {
+                                                        "commandContext": {
+                                                            "onTap": {
+                                                                "innertubeCommand": {
+                                                                    "browseEndpoint": {
+                                                                        "browseId": "UC_VM_LIST_02",
+                                                                        "canonicalBaseUrl": "/@%D0%BA%D0%BE%D0%B4%D0%B5%D1%80"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "richItemRenderer": {
+                                            "content": {
+                                                "lockupViewModel": {
+                                                    "contentId": "UC_VM_LOCKUP_01",
+                                                    "contentType": "LOCKUP_CONTENT_TYPE_CHANNEL",
+                                                    "metadata": {
+                                                        "lockupMetadataViewModel": {
+                                                            "title": {
+                                                                "content": "Wiz Tech Duplicate"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "richItemRenderer": {
+                                            "content": {
+                                                "lockupViewModel": {
+                                                    "contentId": "dQw4w9WgXcQ",
+                                                    "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                                                    "metadata": {
+                                                        "lockupMetadataViewModel": {
+                                                            "title": {
+                                                                "content": "Звичайне відео (не канал)"
+                                                            },
+                                                            "image": {
+                                                                "decoratedAvatarViewModel": {
+                                                                    "rendererContext": {
+                                                                        "commandContext": {
+                                                                            "onTap": {
+                                                                                "innertubeCommand": {
+                                                                                    "browseEndpoint": {
+                                                                                        "browseId": "UC_VIDEO_AUTHOR_IGNORE"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "continuationItemRenderer": {
+                                            "continuationEndpoint": {
+                                                "continuationCommand": {
+                                                    "token": "VM_CONT_TOKEN_NEXT"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

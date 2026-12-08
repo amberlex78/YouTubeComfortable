@@ -3,101 +3,21 @@ import type {
     FetchSubscriptionsResult,
     SubscriptionChannel
 } from '../shared/types';
+import { postInnerTubeBrowse } from './innertube-client';
 import {
-    collectFromTree,
     extractYtCfg,
     extractYtInitialData,
-    isLoggedOutResponse,
-    type YtCfgData
+    isLoggedOutResponse
+} from './json-utils';
+import {
+    collectFromTree,
+    isUnrecognizedSubscriptionsPayload
 } from './subscriptions-parser';
 
 const MAX_CONTINUATION_PAGES = 20;
 
 let cachedResult: FetchSubscriptionsResult | null = null;
 let inFlightPromise: Promise<FetchSubscriptionsResult> | null = null;
-
-function getCookie(name: string): string {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + escaped + '=([^;]*)'));
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-async function buildInnerTubeHeaders(ytcfg: YtCfgData): Promise<Record<string, string>> {
-    const origin = window.location.origin;
-    const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-Origin': origin,
-        'X-Youtube-Client-Name': String(ytcfg.INNERTUBE_CONTEXT_CLIENT_NAME || 1),
-        'X-Youtube-Client-Version': String(
-            ytcfg.INNERTUBE_CLIENT_VERSION ||
-                ytcfg.INNERTUBE_CONTEXT?.client?.clientVersion ||
-                '2.20250101.00.00'
-        ),
-        'X-Goog-AuthUser': String(ytcfg.SESSION_INDEX ?? 0)
-    };
-
-    if (ytcfg.DELEGATED_SESSION_ID) {
-        headers['X-Goog-PageId'] = String(ytcfg.DELEGATED_SESSION_ID);
-    }
-
-    const visitorData = ytcfg.VISITOR_DATA || ytcfg.INNERTUBE_CONTEXT?.client?.visitorData;
-    if (visitorData) {
-        headers['X-Goog-Visitor-Id'] = String(visitorData);
-    }
-
-    const sapisid =
-        getCookie('SAPISID') ||
-        getCookie('__Secure-3PAPISID') ||
-        getCookie('__Secure-1PAPISID');
-
-    if (sapisid && window.crypto?.subtle) {
-        const ts = Math.floor(Date.now() / 1000);
-        const raw = `${ts} ${sapisid} ${origin}`;
-        const digest = await window.crypto.subtle.digest(
-            'SHA-1',
-            new TextEncoder().encode(raw)
-        );
-        const hex = Array.from(new Uint8Array(digest))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
-        headers['Authorization'] = `SAPISIDHASH ${ts}_${hex}`;
-    }
-
-    return headers;
-}
-
-async function fetchContinuationPage(
-    token: string,
-    ytcfg: YtCfgData
-): Promise<Record<string, unknown> | null> {
-    const apiKey = ytcfg.INNERTUBE_API_KEY;
-    const context = ytcfg.INNERTUBE_CONTEXT;
-    if (!apiKey || !context) {
-        return null;
-    }
-
-    const headers = await buildInnerTubeHeaders(ytcfg);
-    const url = `${window.location.origin}/youtubei/v1/browse?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
-
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'include',
-        headers,
-        body: JSON.stringify({
-            context,
-            continuation: token
-        })
-    });
-
-    if (!response.ok) {
-        return null;
-    }
-
-    const data: unknown = await response.json();
-    return data !== null && typeof data === 'object' && !Array.isArray(data)
-        ? (data as Record<string, unknown>)
-        : null;
-}
 
 async function loadSubscriptionsInternal(
     onProgress?: (channels: SubscriptionChannel[]) => void
@@ -146,7 +66,7 @@ async function loadSubscriptionsInternal(
         pagesLoaded++;
 
         try {
-            const contData = await fetchContinuationPage(nextToken, ytcfg);
+            const contData = await postInnerTubeBrowse({ continuation: nextToken }, ytcfg);
             if (!contData) {
                 break;
             }
@@ -174,10 +94,24 @@ async function loadSubscriptionsInternal(
         }
     }
 
+    const hasUnvisitedTokens = pendingTokens.some(
+        (token) => Boolean(token) && !visitedTokens.has(token)
+    );
+    const truncated = pagesLoaded >= MAX_CONTINUATION_PAGES && hasUnvisitedTokens;
+
     const channels = Array.from(channelsMap.values());
+    const effectiveLoggedOut = Boolean(loggedOut && channels.length === 0);
+    const unrecognizedFormat = isUnrecognizedSubscriptionsPayload(
+        initialData,
+        effectiveLoggedOut,
+        channels.length
+    );
+
     return {
         channels,
-        loggedOut: Boolean(loggedOut && channels.length === 0)
+        loggedOut: effectiveLoggedOut,
+        truncated,
+        unrecognizedFormat
     };
 }
 

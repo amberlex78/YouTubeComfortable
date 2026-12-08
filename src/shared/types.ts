@@ -28,6 +28,8 @@ export interface SubscriptionChannel {
 export interface FetchSubscriptionsResult {
     channels: SubscriptionChannel[];
     loggedOut: boolean;
+    truncated: boolean;
+    unrecognizedFormat: boolean;
 }
 
 export interface FetchSubscriptionsOptions {

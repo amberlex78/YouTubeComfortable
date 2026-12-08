@@ -1,5 +1,3 @@
-import type { SubscriptionChannel } from '../shared/types';
-
 export const DEFAULT_YOUTUBE_ORIGIN = 'https://www.youtube.com';
 
 export interface BalancedJsonResult {
@@ -36,8 +34,36 @@ interface ThumbnailCandidate {
     height?: unknown;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function getNestedRecord(
+    source: Record<string, unknown>,
+    ...path: string[]
+): Record<string, unknown> | null {
+    let current: unknown = source;
+    for (const key of path) {
+        if (!isRecord(current)) {
+            return null;
+        }
+        current = current[key];
+    }
+    return isRecord(current) ? current : null;
+}
+
+export function getNestedString(source: Record<string, unknown>, ...path: string[]): string {
+    if (path.length === 0) {
+        return '';
+    }
+    const parentPath = path.slice(0, -1);
+    const lastKey = path[path.length - 1];
+    const parent = parentPath.length > 0 ? getNestedRecord(source, ...parentPath) : source;
+    if (!parent) {
+        return '';
+    }
+    const val = parent[lastKey];
+    return typeof val === 'string' ? val : '';
 }
 
 export function extractBalancedJson(
@@ -153,6 +179,9 @@ export function readText(field: unknown): string {
     if (typeof field.content === 'string') {
         return field.content;
     }
+    if (isRecord(field.attributedString) && typeof field.attributedString.content === 'string') {
+        return field.attributedString.content;
+    }
     if (Array.isArray(field.runs)) {
         return field.runs
             .map((run) => (isRecord(run) && typeof run.text === 'string' ? run.text : ''))
@@ -217,99 +246,6 @@ export function safeDecodeHandle(rawPath: string): string {
     }
 }
 
-function getNestedRecord(
-    source: Record<string, unknown>,
-    ...path: string[]
-): Record<string, unknown> | null {
-    let current: unknown = source;
-    for (const key of path) {
-        if (!isRecord(current)) {
-            return null;
-        }
-        current = current[key];
-    }
-    return isRecord(current) ? current : null;
-}
-
-function getNestedString(source: Record<string, unknown>, ...path: string[]): string {
-    if (path.length === 0) {
-        return '';
-    }
-    const parentPath = path.slice(0, -1);
-    const lastKey = path[path.length - 1];
-    const parent = parentPath.length > 0 ? getNestedRecord(source, ...parentPath) : source;
-    if (!parent) {
-        return '';
-    }
-    const val = parent[lastKey];
-    return typeof val === 'string' ? val : '';
-}
-
-export function parseChannelRenderer(
-    renderer: unknown,
-    origin: string = DEFAULT_YOUTUBE_ORIGIN
-): SubscriptionChannel | null {
-    if (!isRecord(renderer)) {
-        return null;
-    }
-
-    const channelId =
-        getNestedString(renderer, 'channelId') ||
-        getNestedString(renderer, 'navigationEndpoint', 'browseEndpoint', 'browseId');
-
-    const title = readText(renderer.title).trim();
-    if (!title && !channelId) {
-        return null;
-    }
-
-    const rawPath =
-        getNestedString(renderer, 'navigationEndpoint', 'browseEndpoint', 'canonicalBaseUrl') ||
-        getNestedString(
-            renderer,
-            'navigationEndpoint',
-            'commandMetadata',
-            'webCommandMetadata',
-            'url'
-        ) ||
-        (channelId ? `/channel/${channelId}` : '');
-
-    const textA = readText(renderer.subscriberCountText).trim();
-    const textB = readText(renderer.videoCountText).trim();
-
-    let handle = '';
-    let subscribers = '';
-
-    if (textA.startsWith('@')) {
-        handle = textA;
-        subscribers = textB;
-    } else if (textB.startsWith('@')) {
-        handle = textB;
-        subscribers = textA;
-    } else {
-        handle = safeDecodeHandle(rawPath);
-        subscribers = textA;
-    }
-
-    const thumbSource = isRecord(renderer.thumbnail)
-        ? renderer.thumbnail.thumbnails
-        : isRecord(renderer.avatar)
-          ? renderer.avatar.thumbnails
-          : undefined;
-
-    const avatar = normalizeThumbnailUrl(thumbSource, origin);
-    const url = rawPath ? normalizeChannelUrl(rawPath, origin) : '';
-
-    return {
-        id: channelId || rawPath || title,
-        channelId,
-        title: title || handle || channelId,
-        handle,
-        subscribers,
-        avatar,
-        url
-    };
-}
-
 export function extractContinuationToken(continuationItemRenderer: unknown): string {
     if (!isRecord(continuationItemRenderer)) {
         return '';
@@ -338,78 +274,6 @@ export function extractContinuationToken(continuationItemRenderer: unknown): str
     }
 
     return '';
-}
-
-export function collectFromTree(
-    root: unknown,
-    channelsMap: Map<string, SubscriptionChannel>,
-    tokensOut: string[],
-    origin: string = DEFAULT_YOUTUBE_ORIGIN
-): void {
-    if (!root || typeof root !== 'object') {
-        return;
-    }
-
-    const stack: unknown[] = [root];
-
-    while (stack.length > 0) {
-        const node = stack.pop();
-        if (!node || typeof node !== 'object') {
-            continue;
-        }
-
-        if (Array.isArray(node)) {
-            for (let i = node.length - 1; i >= 0; i--) {
-                stack.push(node[i]);
-            }
-            continue;
-        }
-
-        const record = node as Record<string, unknown>;
-
-        const renderer =
-            record.channelRenderer ??
-            record.gridChannelRenderer ??
-            record.compactChannelRenderer;
-
-        if (renderer) {
-            const parsed = parseChannelRenderer(renderer, origin);
-            if (parsed && !channelsMap.has(parsed.id)) {
-                channelsMap.set(parsed.id, parsed);
-            }
-        }
-
-        if (record.continuationItemRenderer) {
-            const token = extractContinuationToken(record.continuationItemRenderer);
-            if (token) {
-                tokensOut.push(token);
-            }
-        } else {
-            const nextToken = getNestedString(record, 'nextContinuationData', 'continuation');
-            if (nextToken) {
-                tokensOut.push(nextToken);
-            }
-        }
-
-        const keys = Object.keys(record);
-        for (let i = keys.length - 1; i >= 0; i--) {
-            const key = keys[i];
-            if (
-                key === 'channelRenderer' ||
-                key === 'gridChannelRenderer' ||
-                key === 'compactChannelRenderer' ||
-                key === 'continuationItemRenderer' ||
-                key === 'responseContext' ||
-                key === 'topbar'
-            ) {
-                continue;
-            }
-            const val = record[key];
-            if (val && typeof val === 'object') {
-                stack.push(val);
-            }
-        }
-    }
 }
 
 export function isLoggedOutResponse(
