@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from './i18n';
 import { DEFAULT_SETTINGS, resolveSettings } from './settings';
 import type {
     DeckColumnConfig,
@@ -17,6 +18,7 @@ export const MAX_WATCHED_VIDEO_IDS = 5000;
 export interface PersistedSettingsV1 {
     version: typeof CURRENT_SCHEMA_VERSION;
     settings: ExtensionSettings;
+    locale?: SupportedLocale;
 }
 
 export interface PersistedDeckStateV1 {
@@ -55,11 +57,33 @@ export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
     return { ...DEFAULT_SETTINGS };
 }
 
-export function serializeSettings(settings: ExtensionSettings): PersistedSettingsV1 {
-    return {
+export function extractStoredLocale(rawEntry: unknown): SupportedLocale | undefined {
+    if (
+        isPlainObject(rawEntry) &&
+        rawEntry.version === CURRENT_SCHEMA_VERSION &&
+        isSupportedLocale(rawEntry.locale)
+    ) {
+        return rawEntry.locale;
+    }
+    return undefined;
+}
+
+export function parseStoredLocale(rawEntry: unknown): SupportedLocale {
+    return extractStoredLocale(rawEntry) ?? DEFAULT_LOCALE;
+}
+
+export function serializeSettings(
+    settings: ExtensionSettings,
+    locale?: SupportedLocale
+): PersistedSettingsV1 {
+    const persisted: PersistedSettingsV1 = {
         version: CURRENT_SCHEMA_VERSION,
         settings: resolveSettings(settings)
     };
+    if (isSupportedLocale(locale)) {
+        persisted.locale = locale;
+    }
+    return persisted;
 }
 
 interface ParsedColumnCandidate {

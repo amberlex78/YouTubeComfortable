@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <header class="tabs-bar" role="tablist" aria-label="Розділи розширення">
+    <header class="tabs-bar" role="tablist" aria-label="Розділи розширення" data-i18n-aria="tabsAriaLabel">
         <button
             type="button"
             id="tab-settings"
@@ -24,7 +24,7 @@
                 <circle cx="15" cy="12" r="2" fill="#ffffff"></circle>
                 <circle cx="10" cy="18" r="2" fill="#ffffff"></circle>
             </svg>
-            <span>Фільтри</span>
+            <span data-i18n="tabFilters">Фільтри</span>
         </button>
 
         <button
@@ -40,90 +40,90 @@
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
             </svg>
-            <span>Ви</span>
+            <span data-i18n="tabYou">Ви</span>
         </button>
     </header>
 
     <main id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings">
-        <div class="section-caption">Приховувати блоки</div>
+        <div class="section-caption" data-i18n="sectionHideBlocks">Приховувати блоки</div>
 
         <div class="settings-list">
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hidePageHeaderBanner" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Банер каналу</span>
+                <span class="setting-label" data-i18n="hidePageHeaderBanner">Банер каналу</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideShorts" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">YouTube Shorts</span>
+                <span class="setting-label" data-i18n="hideShorts">YouTube Shorts</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideExplore" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Що нового</span>
+                <span class="setting-label" data-i18n="hideExplore">Що нового</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideMoreFromYt" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Більше з YouTube</span>
+                <span class="setting-label" data-i18n="hideMoreFromYt">Більше з YouTube</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideReportHistory" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Історія скарг</span>
+                <span class="setting-label" data-i18n="hideReportHistory">Історія скарг</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideFooterInfo" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Інформація</span>
+                <span class="setting-label" data-i18n="hideFooterInfo">Інформація</span>
             </label>
         </div>
     </main>
 
     <main id="panel-you" class="tab-panel" role="tabpanel" aria-labelledby="tab-you" data-panel="you" hidden>
-        <div class="section-caption">Показувати в меню</div>
+        <div class="section-caption" data-i18n="sectionShowInMenu">Показувати в меню</div>
 
         <div class="settings-list">
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouChannel" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Ваш канал</span>
+                <span class="setting-label" data-i18n="showYouChannel">Ваш канал</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouPlaylists" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Списки відтворення</span>
+                <span class="setting-label" data-i18n="showYouPlaylists">Списки відтворення</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouWatchLater" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Переглянути пізніше</span>
+                <span class="setting-label" data-i18n="showYouWatchLater">Переглянути пізніше</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouVideos" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Ваші відео</span>
+                <span class="setting-label" data-i18n="showYouVideos">Ваші відео</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouDownloads" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Завантаження</span>
+                <span class="setting-label" data-i18n="showYouDownloads">Завантаження</span>
             </label>
 
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="showYouCourses" checked>
                 <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label">Курси</span>
+                <span class="setting-label" data-i18n="showYouCourses">Курси</span>
             </label>
         </div>
     </main>

@@ -92,6 +92,30 @@ export function observeYtTheme(onChange: (isDark: boolean) => void): () => void 
     };
 }
 
+export function getYtLanguage(): string {
+    return document.documentElement?.getAttribute('lang')?.trim() ?? '';
+}
+
+export function observeYtLanguage(onChange: (lang: string) => void): () => void {
+    const root = document.documentElement;
+    if (!root) {
+        return () => undefined;
+    }
+
+    const observer = new MutationObserver(() => {
+        onChange(getYtLanguage());
+    });
+
+    observer.observe(root, {
+        attributes: true,
+        attributeFilter: ['lang']
+    });
+
+    return () => {
+        observer.disconnect();
+    };
+}
+
 export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions): () => void {
     const { isEntryMissing, onShouldSync, debounceMs = 200 } = options;
     const observeRoot = document.body || document.documentElement;

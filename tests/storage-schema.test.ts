@@ -3,8 +3,10 @@ import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import {
     CURRENT_SCHEMA_VERSION,
     DEFAULT_DECK_STATE,
+    extractStoredLocale,
     MAX_WATCHED_VIDEO_IDS,
     parseStoredDeckState,
+    parseStoredLocale,
     parseStoredSettings,
     serializeDeckState,
     serializeSettings,
@@ -69,6 +71,24 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                 settings: custom
             });
             expect(parseStoredSettings(persisted)).toEqual(custom);
+        });
+
+        it('parses and serializes optional locale field inside ytc_settings v1', () => {
+            expect(parseStoredLocale(undefined)).toBe('uk');
+            expect(parseStoredLocale({ version: 1, settings: DEFAULT_SETTINGS })).toBe('uk');
+            expect(
+                parseStoredLocale({ version: 1, settings: DEFAULT_SETTINGS, locale: 'invalid' })
+            ).toBe('uk');
+            expect(extractStoredLocale({ version: 1, settings: DEFAULT_SETTINGS })).toBeUndefined();
+
+            const persistedEn = serializeSettings(DEFAULT_SETTINGS, 'en');
+            expect(persistedEn).toEqual({
+                version: 1,
+                settings: DEFAULT_SETTINGS,
+                locale: 'en'
+            });
+            expect(parseStoredLocale(persistedEn)).toBe('en');
+            expect(extractStoredLocale(persistedEn)).toBe('en');
         });
     });
 

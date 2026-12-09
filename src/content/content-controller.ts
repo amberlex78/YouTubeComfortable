@@ -1,12 +1,13 @@
+import { resolveLocale } from '../shared/i18n';
 import {
     DEFAULT_SETTINGS,
     SETTING_KEYS,
     SETTING_TO_DATASET
 } from '../shared/settings';
-import { loadSettings, subscribeSettings } from '../shared/storage';
+import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
-import { onYtNavigation } from '../youtube/spa';
+import { getYtLanguage, observeYtLanguage, onYtNavigation } from '../youtube/spa';
 
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
@@ -19,6 +20,30 @@ interface RedirectGuard {
 
 let currentSettings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 let settingsLoaded = false;
+let lastSyncedRawLang = '';
+let languageObserverAttached = false;
+
+function syncYtLanguage(): void {
+    const root = document.documentElement;
+    if (!root) {
+        return;
+    }
+
+    if (!languageObserverAttached) {
+        languageObserverAttached = true;
+        observeYtLanguage(() => {
+            syncYtLanguage();
+        });
+    }
+
+    const rawLang = getYtLanguage();
+    if (!rawLang || rawLang === lastSyncedRawLang) {
+        return;
+    }
+
+    lastSyncedRawLang = rawLang;
+    void updateLocale(resolveLocale(rawLang));
+}
 
 function isRedirectGuard(value: unknown): value is RedirectGuard {
     if (!value || typeof value !== 'object') {
@@ -172,6 +197,8 @@ function applySettings(settings: ExtensionSettings): void {
         return;
     }
 
+    syncYtLanguage();
+
     for (const settingKey of SETTING_KEYS) {
         const datasetKey = SETTING_TO_DATASET[settingKey];
         if (settings[settingKey]) {
@@ -189,6 +216,11 @@ function applySettings(settings: ExtensionSettings): void {
 }
 
 export function initContentController(): void {
+    syncYtLanguage();
+    if (!document.documentElement) {
+        document.addEventListener('DOMContentLoaded', syncYtLanguage, { once: true });
+    }
+
     onYtNavigation({
         onNavigateStart: () => {
             if (!redirectChannelShortsIfNeeded()) {
@@ -196,9 +228,11 @@ export function initContentController(): void {
             }
         },
         onPageDataUpdated: () => {
+            syncYtLanguage();
             redirectChannelShortsIfNeeded();
         },
         onNavigateFinish: () => {
+            syncYtLanguage();
             redirectChannelShortsIfNeeded();
         },
         onHistoryStateChange: () => {
