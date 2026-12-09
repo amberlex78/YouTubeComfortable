@@ -81,7 +81,7 @@ npm test
 ```text
 ├── manifest.json                      # Шаблон конфігурації розширення (Manifest V3)
 ├── package.json                       # Скрипти збірки, перевірки типів і тестування
-├── tsconfig.json                      # Конфігурація TypeScript (strict: true)
+├── tsconfig.json                      # Конфігурація TypeScript (strict, noUnusedLocals/Parameters)
 ├── vitest.config.ts                   # Конфігурація Vitest (environment: node)
 ├── docs/
 │   └── ARCHITECTURE.md                # Архітектурний гайд, межі шарів і стратегія стійкості до змін YouTube
@@ -125,7 +125,7 @@ npm test
 │       ├── popup.html                 # Розмітка спливаючого вікна («Фільтри» та «Ви»)
 │       ├── popup.css                  # Стилі спливаючого вікна
 │       └── popup.ts                   # Логіка вкладок і перемикачів попапу через shared/storage.ts
-├── tests/                             # Модульні тести Vitest та фікстури відповідей YouTube
+├── tests/                             # Модульні й архітектурні тести Vitest та фікстури відповідей YouTube
 └── dist/                              # Зібране розширення для завантаження в браузер (генерується автоматично)
 ```
 
