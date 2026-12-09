@@ -1,139 +1,128 @@
-import type { SupportedLocale } from './i18n';
+import { areSettingsEqual } from './settings';
 import {
-    extractStoredLocale,
+    isCanonicalSettingsEnvelope,
     parseStoredDeckState,
-    parseStoredLocale,
     parseStoredSettings,
+    parseStoredSettingsState,
     serializeDeckState,
     serializeSettings,
     STORAGE_KEYS
 } from './storage-schema';
-import type { DeckState, ExtensionSettings, SettingKey } from './types';
+import type {
+    DeckState,
+    ExtensionSettings,
+    SettingKey,
+    SettingsState,
+    SupportedLocale
+} from './types';
 
 let settingsWriteChain: Promise<unknown> = Promise.resolve();
+
+function subscribeLocalKey(
+    key: string,
+    onEntryChange: (change: chrome.storage.StorageChange) => void
+): () => void {
+    const listener = (
+        changes: Record<string, chrome.storage.StorageChange>,
+        areaName: string
+    ): void => {
+        if (areaName !== 'local' || !(key in changes)) {
+            return;
+        }
+        const change = changes[key];
+        if (change) {
+            onEntryChange(change);
+        }
+    };
+
+    chrome.storage.onChanged.addListener(listener);
+    return () => {
+        chrome.storage.onChanged.removeListener(listener);
+    };
+}
+
+function enqueueSettingsMutation(
+    mutator: (current: SettingsState) => SettingsState
+): Promise<SettingsState> {
+    const nextOperation = settingsWriteChain
+        .catch(() => undefined)
+        .then(async () => {
+            const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
+            const rawEntry = result[STORAGE_KEYS.settings];
+            const current = parseStoredSettingsState(rawEntry);
+            const next = mutator(current);
+
+            if (
+                isCanonicalSettingsEnvelope(rawEntry) &&
+                next.locale === current.locale &&
+                areSettingsEqual(next.settings, current.settings)
+            ) {
+                return current;
+            }
+
+            await chrome.storage.local.set({
+                [STORAGE_KEYS.settings]: serializeSettings(next.settings, next.locale)
+            });
+            return next;
+        });
+
+    settingsWriteChain = nextOperation;
+    return nextOperation;
+}
+
+export async function loadSettingsState(): Promise<SettingsState> {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
+    return parseStoredSettingsState(result[STORAGE_KEYS.settings]);
+}
 
 export async function loadSettings(): Promise<ExtensionSettings> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
     return parseStoredSettings(result[STORAGE_KEYS.settings]);
 }
 
-export async function loadSettingsAndLocale(): Promise<{
-    settings: ExtensionSettings;
-    locale: SupportedLocale;
-}> {
-    const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-    const rawEntry = result[STORAGE_KEYS.settings];
-    return {
-        settings: parseStoredSettings(rawEntry),
-        locale: parseStoredLocale(rawEntry)
-    };
-}
-
-export async function loadLocale(): Promise<SupportedLocale> {
-    const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-    return parseStoredLocale(result[STORAGE_KEYS.settings]);
-}
-
-export async function saveSettings(
-    settings: ExtensionSettings,
-    locale?: SupportedLocale
-): Promise<void> {
-    let resolvedLocale = locale;
-    if (resolvedLocale === undefined) {
-        const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-        resolvedLocale = extractStoredLocale(result[STORAGE_KEYS.settings]);
-    }
-    await chrome.storage.local.set({
-        [STORAGE_KEYS.settings]: serializeSettings(settings, resolvedLocale)
-    });
-}
-
-export function updateSetting<K extends SettingKey>(
+export async function updateSetting<K extends SettingKey>(
     key: K,
     value: ExtensionSettings[K]
 ): Promise<ExtensionSettings> {
-    const nextOperation = settingsWriteChain
-        .catch(() => undefined)
-        .then(async () => {
-            const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-            const rawEntry = result[STORAGE_KEYS.settings];
-            const current = parseStoredSettings(rawEntry);
-            const locale = extractStoredLocale(rawEntry);
-            const updated: ExtensionSettings = {
-                ...current,
-                [key]: value
-            };
-            await chrome.storage.local.set({
-                [STORAGE_KEYS.settings]: serializeSettings(updated, locale)
-            });
-            return updated;
-        });
-
-    settingsWriteChain = nextOperation;
-    return nextOperation;
+    const next = await enqueueSettingsMutation((current) => ({
+        ...current,
+        settings: {
+            ...current.settings,
+            [key]: value
+        }
+    }));
+    return next.settings;
 }
 
-export function updateLocale(locale: SupportedLocale): Promise<SupportedLocale> {
-    const nextOperation = settingsWriteChain
-        .catch(() => undefined)
-        .then(async () => {
-            const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-            const rawEntry = result[STORAGE_KEYS.settings];
-            if (extractStoredLocale(rawEntry) === locale) {
-                return locale;
-            }
-            const currentSettings = parseStoredSettings(rawEntry);
-            await chrome.storage.local.set({
-                [STORAGE_KEYS.settings]: serializeSettings(currentSettings, locale)
-            });
-            return locale;
-        });
-
-    settingsWriteChain = nextOperation;
-    return nextOperation;
+export async function updateLocale(locale: SupportedLocale): Promise<SupportedLocale> {
+    const next = await enqueueSettingsMutation((current) => ({
+        ...current,
+        locale
+    }));
+    return next.locale;
 }
 
 export function subscribeSettings(
     onChange: (settings: ExtensionSettings) => void
 ): () => void {
-    const listener = (
-        changes: Record<string, chrome.storage.StorageChange>,
-        areaName: string
-    ): void => {
-        if (areaName !== 'local' || !(STORAGE_KEYS.settings in changes)) {
+    return subscribeLocalKey(STORAGE_KEYS.settings, (change) => {
+        const nextSettings = parseStoredSettings(change.newValue);
+        if (
+            change.oldValue !== undefined &&
+            areSettingsEqual(parseStoredSettings(change.oldValue), nextSettings)
+        ) {
             return;
         }
-        onChange(parseStoredSettings(changes[STORAGE_KEYS.settings]?.newValue));
-    };
-
-    chrome.storage.onChanged.addListener(listener);
-    return () => {
-        chrome.storage.onChanged.removeListener(listener);
-    };
+        onChange(nextSettings);
+    });
 }
 
-export function subscribeLocale(
-    onChange: (locale: SupportedLocale) => void
+export function subscribeSettingsState(
+    onChange: (state: SettingsState) => void
 ): () => void {
-    const listener = (
-        changes: Record<string, chrome.storage.StorageChange>,
-        areaName: string
-    ): void => {
-        if (areaName !== 'local' || !(STORAGE_KEYS.settings in changes)) {
-            return;
-        }
-        const change = changes[STORAGE_KEYS.settings];
-        const prevLocale = parseStoredLocale(change?.oldValue);
-        const nextLocale = parseStoredLocale(change?.newValue);
-        if (prevLocale !== nextLocale) {
-            onChange(nextLocale);
-        }
-    };
-
-    chrome.storage.onChanged.addListener(listener);
-    return () => {
-        chrome.storage.onChanged.removeListener(listener);
-    };
+    return subscribeLocalKey(STORAGE_KEYS.settings, (change) => {
+        onChange(parseStoredSettingsState(change.newValue));
+    });
 }
 
 export async function loadDeckState(): Promise<DeckState> {
@@ -150,18 +139,7 @@ export async function saveDeckState(state: DeckState): Promise<void> {
 export function subscribeDeckState(
     onChange: (state: DeckState) => void
 ): () => void {
-    const listener = (
-        changes: Record<string, chrome.storage.StorageChange>,
-        areaName: string
-    ): void => {
-        if (areaName !== 'local' || !(STORAGE_KEYS.deck in changes)) {
-            return;
-        }
-        onChange(parseStoredDeckState(changes[STORAGE_KEYS.deck]?.newValue));
-    };
-
-    chrome.storage.onChanged.addListener(listener);
-    return () => {
-        chrome.storage.onChanged.removeListener(listener);
-    };
+    return subscribeLocalKey(STORAGE_KEYS.deck, (change) => {
+        onChange(parseStoredDeckState(change.newValue));
+    });
 }

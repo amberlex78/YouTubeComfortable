@@ -7,7 +7,6 @@ import {
     formatMessage,
     getDeckMessages,
     getPopupMessages,
-    isDeckMessageKey,
     isPopupMessageKey,
     isSupportedLocale,
     LOCALES,
@@ -45,7 +44,7 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(resolveLocale('ja')).toBe('en');
     });
 
-    it('validates supported locales and message keys safely', () => {
+    it('validates supported locales and popup message keys safely', () => {
         expect(isSupportedLocale('uk')).toBe(true);
         expect(isSupportedLocale('en')).toBe(true);
         expect(isSupportedLocale('de')).toBe(false);
@@ -56,11 +55,6 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(isPopupMessageKey('hideShorts')).toBe(true);
         expect(isPopupMessageKey('unknownKey')).toBe(false);
         expect(isPopupMessageKey('__proto__')).toBe(false);
-
-        expect(isDeckMessageKey('navLabel')).toBe(true);
-        expect(isDeckMessageKey('modalTitle')).toBe(true);
-        expect(isDeckMessageKey('unknownKey')).toBe(false);
-        expect(isDeckMessageKey('__proto__')).toBe(false);
     });
 
     it('formats message templates safely, including queries with special $ characters', () => {

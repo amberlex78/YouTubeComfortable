@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    areSettingsEqual,
     DEFAULT_SETTINGS,
     isSettingKey,
     resolveSettings,
@@ -76,5 +77,15 @@ describe('settings normalization and dataset mapping', () => {
         expect(isSettingKey('showYouCourses')).toBe(true);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);
+    });
+
+    it('compares ExtensionSettings objects via areSettingsEqual', () => {
+        expect(areSettingsEqual(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS })).toBe(true);
+        expect(
+            areSettingsEqual(DEFAULT_SETTINGS, {
+                ...DEFAULT_SETTINGS,
+                hideShorts: false
+            })
+        ).toBe(false);
     });
 });

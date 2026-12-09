@@ -1,4 +1,10 @@
-import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
+import {
+    DEFAULT_LOCALE,
+    getDeckMessages,
+    resolveLocale,
+    type SupportedLocale
+} from '../shared/i18n';
+import { getYtLanguage, observeYtLanguage } from '../youtube/spa';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import deckShadowStyles from './deck-shadow.css';
 import {
@@ -9,6 +15,7 @@ import {
 let hostBridge: DeckHostBridge | null = null;
 let subscriptionsModal: SubscriptionsModal | null = null;
 let applyShadowLocale: ((locale: SupportedLocale) => void) | null = null;
+let currentLocale: SupportedLocale = DEFAULT_LOCALE;
 
 function queryShadowElement<T extends HTMLElement>(root: ShadowRoot, id: string): T {
     const el = root.getElementById(id);
@@ -18,11 +25,7 @@ function queryShadowElement<T extends HTMLElement>(root: ShadowRoot, id: string)
     return el as T;
 }
 
-function mountDeckShadowUi(
-    shadowRoot: ShadowRoot,
-    bridge: DeckHostBridge,
-    initialLocale: SupportedLocale
-): void {
+function mountDeckShadowUi(shadowRoot: ShadowRoot, bridge: DeckHostBridge): void {
     const styleEl = document.createElement('style');
     styleEl.textContent = deckShadowStyles;
 
@@ -55,7 +58,7 @@ function mountDeckShadowUi(
         </div>
     `;
 
-    subscriptionsModal = createSubscriptionsModal({ locale: initialLocale });
+    subscriptionsModal = createSubscriptionsModal({ locale: currentLocale });
     wrapper.appendChild(subscriptionsModal.element);
     shadowRoot.append(styleEl, wrapper);
 
@@ -76,7 +79,7 @@ function mountDeckShadowUi(
         subscriptionsModal?.setLocale(locale);
     };
 
-    applyShadowLocale(initialLocale);
+    applyShadowLocale(currentLocale);
 
     const openModal = (): void => {
         if (!bridge.ensurePageHost()) {
@@ -94,18 +97,28 @@ function mountDeckShadowUi(
 
 function startDeck(): void {
     if (!hostBridge) {
+        currentLocale = resolveLocale(getYtLanguage());
+
         const bridge = createDeckHostBridge({
-            onMountShadowRoot: (shadowRoot, locale) => {
-                mountDeckShadowUi(shadowRoot, bridge, locale);
-            },
-            onLocaleChange: (locale) => {
-                applyShadowLocale?.(locale);
+            navLabel: getDeckMessages(currentLocale).navLabel,
+            onMountShadowRoot: (shadowRoot) => {
+                mountDeckShadowUi(shadowRoot, bridge);
             },
             onBeforeClose: () => {
                 subscriptionsModal?.close();
             }
         });
         hostBridge = bridge;
+
+        observeYtLanguage((rawLang) => {
+            const nextLocale = resolveLocale(rawLang);
+            if (nextLocale === currentLocale) {
+                return;
+            }
+            currentLocale = nextLocale;
+            bridge.setNavLabel(getDeckMessages(nextLocale).navLabel);
+            applyShadowLocale?.(nextLocale);
+        });
     }
 
     hostBridge.start();

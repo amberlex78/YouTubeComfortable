@@ -97,22 +97,40 @@ export function getYtLanguage(): string {
 }
 
 export function observeYtLanguage(onChange: (lang: string) => void): () => void {
-    const root = document.documentElement;
-    if (!root) {
-        return () => undefined;
+    let observer: MutationObserver | null = null;
+    let lastLang = getYtLanguage();
+
+    const emitIfChanged = (): void => {
+        const nextLang = getYtLanguage();
+        if (nextLang && nextLang !== lastLang) {
+            lastLang = nextLang;
+            onChange(nextLang);
+        }
+    };
+
+    const attach = (): void => {
+        const root = document.documentElement;
+        if (!root || observer) {
+            return;
+        }
+        emitIfChanged();
+        observer = new MutationObserver(emitIfChanged);
+        observer.observe(root, {
+            attributes: true,
+            attributeFilter: ['lang']
+        });
+    };
+
+    if (document.documentElement) {
+        attach();
+    } else {
+        document.addEventListener('DOMContentLoaded', attach, { once: true });
     }
 
-    const observer = new MutationObserver(() => {
-        onChange(getYtLanguage());
-    });
-
-    observer.observe(root, {
-        attributes: true,
-        attributeFilter: ['lang']
-    });
-
     return () => {
-        observer.disconnect();
+        document.removeEventListener('DOMContentLoaded', attach);
+        observer?.disconnect();
+        observer = null;
     };
 }
 

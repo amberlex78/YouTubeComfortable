@@ -1,6 +1,5 @@
 import { en } from './en';
 import {
-    type DeckMessageKey,
     type DeckMessages,
     type LocaleMessages,
     type PopupMessageKey,
@@ -8,7 +7,7 @@ import {
     uk
 } from './uk';
 
-export type { DeckMessageKey, DeckMessages, LocaleMessages, PopupMessageKey, PopupMessages };
+export type { DeckMessages, LocaleMessages, PopupMessageKey, PopupMessages };
 
 export const LOCALES = Object.freeze({
     uk,
@@ -28,10 +27,6 @@ export function isPopupMessageKey(key: string): key is PopupMessageKey {
     return Object.prototype.hasOwnProperty.call(uk.popup, key);
 }
 
-export function isDeckMessageKey(key: string): key is DeckMessageKey {
-    return Object.prototype.hasOwnProperty.call(uk.deck, key);
-}
-
 export function resolveLocale(rawLang: unknown): SupportedLocale {
     if (typeof rawLang !== 'string') {
         return DEFAULT_LOCALE;
@@ -43,11 +38,7 @@ export function resolveLocale(rawLang: unknown): SupportedLocale {
     }
 
     const primary = trimmed.split(/[-_]/)[0];
-    if (isSupportedLocale(primary)) {
-        return primary;
-    }
-
-    return FALLBACK_LOCALE;
+    return isSupportedLocale(primary) ? primary : FALLBACK_LOCALE;
 }
 
 export function getPopupMessages(locale: SupportedLocale): PopupMessages {

@@ -54,3 +54,12 @@ export function resolveSettings(raw: unknown = {}): ExtensionSettings {
 
     return resolved;
 }
+
+export function areSettingsEqual(a: ExtensionSettings, b: ExtensionSettings): boolean {
+    for (const key of SETTING_KEYS) {
+        if (a[key] !== b[key]) {
+            return false;
+        }
+    }
+    return true;
+}

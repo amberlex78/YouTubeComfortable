@@ -1,10 +1,12 @@
-import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from './i18n';
+import { DEFAULT_LOCALE, isSupportedLocale } from './i18n';
 import { DEFAULT_SETTINGS, resolveSettings } from './settings';
 import type {
     DeckColumnConfig,
     DeckContentFilter,
     DeckState,
-    ExtensionSettings
+    ExtensionSettings,
+    SettingsState,
+    SupportedLocale
 } from './types';
 
 export const STORAGE_KEYS = Object.freeze({
@@ -17,8 +19,8 @@ export const MAX_WATCHED_VIDEO_IDS = 5000;
 
 export interface PersistedSettingsV1 {
     version: typeof CURRENT_SCHEMA_VERSION;
+    locale: SupportedLocale;
     settings: ExtensionSettings;
-    locale?: SupportedLocale;
 }
 
 export interface PersistedDeckStateV1 {
@@ -46,44 +48,46 @@ function isDeckContentFilter(value: unknown): value is DeckContentFilter {
     return typeof value === 'string' && VALID_CONTENT_FILTERS.has(value as DeckContentFilter);
 }
 
-export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
-    if (
+export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV1 {
+    return (
         isPlainObject(rawEntry) &&
         rawEntry.version === CURRENT_SCHEMA_VERSION &&
-        'settings' in rawEntry
-    ) {
-        return resolveSettings(rawEntry.settings);
-    }
-    return { ...DEFAULT_SETTINGS };
+        isSupportedLocale(rawEntry.locale) &&
+        isPlainObject(rawEntry.settings)
+    );
 }
 
-export function extractStoredLocale(rawEntry: unknown): SupportedLocale | undefined {
-    if (
-        isPlainObject(rawEntry) &&
-        rawEntry.version === CURRENT_SCHEMA_VERSION &&
-        isSupportedLocale(rawEntry.locale)
-    ) {
-        return rawEntry.locale;
+export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
+    if (!isPlainObject(rawEntry) || rawEntry.version !== CURRENT_SCHEMA_VERSION) {
+        return {
+            settings: { ...DEFAULT_SETTINGS },
+            locale: DEFAULT_LOCALE
+        };
     }
-    return undefined;
+
+    return {
+        settings: 'settings' in rawEntry ? resolveSettings(rawEntry.settings) : { ...DEFAULT_SETTINGS },
+        locale: isSupportedLocale(rawEntry.locale) ? rawEntry.locale : DEFAULT_LOCALE
+    };
+}
+
+export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
+    return parseStoredSettingsState(rawEntry).settings;
 }
 
 export function parseStoredLocale(rawEntry: unknown): SupportedLocale {
-    return extractStoredLocale(rawEntry) ?? DEFAULT_LOCALE;
+    return parseStoredSettingsState(rawEntry).locale;
 }
 
 export function serializeSettings(
     settings: ExtensionSettings,
-    locale?: SupportedLocale
+    locale: SupportedLocale = DEFAULT_LOCALE
 ): PersistedSettingsV1 {
-    const persisted: PersistedSettingsV1 = {
+    return {
         version: CURRENT_SCHEMA_VERSION,
+        locale: isSupportedLocale(locale) ? locale : DEFAULT_LOCALE,
         settings: resolveSettings(settings)
     };
-    if (isSupportedLocale(locale)) {
-        persisted.locale = locale;
-    }
-    return persisted;
 }
 
 interface ParsedColumnCandidate {

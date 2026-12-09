@@ -1,12 +1,11 @@
-import { getPopupMessages, isPopupMessageKey, type SupportedLocale } from '../shared/i18n';
+import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
 import { isSettingKey } from '../shared/settings';
 import {
-    loadSettingsAndLocale,
-    subscribeLocale,
-    subscribeSettings,
+    loadSettingsState,
+    subscribeSettingsState,
     updateSetting
 } from '../shared/storage';
-import type { ExtensionSettings } from '../shared/types';
+import type { ExtensionSettings, SettingsState, SupportedLocale } from '../shared/types';
 
 const checkboxes = document.querySelectorAll<HTMLInputElement>(
     '.setting-checkbox[data-setting]'
@@ -16,7 +15,13 @@ const panels = document.querySelectorAll<HTMLElement>('.tab-panel[data-panel]');
 const i18nElements = document.querySelectorAll<HTMLElement>('[data-i18n]');
 const i18nAriaElements = document.querySelectorAll<HTMLElement>('[data-i18n-aria]');
 
+let renderedLocale: SupportedLocale | null = null;
+
 function renderLocale(locale: SupportedLocale): void {
+    if (locale === renderedLocale) {
+        return;
+    }
+    renderedLocale = locale;
     document.documentElement.lang = locale;
     const messages = getPopupMessages(locale);
 
@@ -44,10 +49,13 @@ function renderSettings(settings: ExtensionSettings): void {
     });
 }
 
-void loadSettingsAndLocale().then(({ settings, locale }) => {
+function renderState({ settings, locale }: SettingsState): void {
     renderLocale(locale);
     renderSettings(settings);
-});
+}
+
+void loadSettingsState().then(renderState);
+subscribeSettingsState(renderState);
 
 checkboxes.forEach((checkbox) => {
     checkbox.addEventListener('change', () => {
@@ -57,14 +65,6 @@ checkboxes.forEach((checkbox) => {
         }
         void updateSetting(key, checkbox.checked);
     });
-});
-
-subscribeSettings((settings) => {
-    renderSettings(settings);
-});
-
-subscribeLocale((locale) => {
-    renderLocale(locale);
 });
 
 tabs.forEach((tab) => {

@@ -3,11 +3,12 @@ import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import {
     CURRENT_SCHEMA_VERSION,
     DEFAULT_DECK_STATE,
-    extractStoredLocale,
+    isCanonicalSettingsEnvelope,
     MAX_WATCHED_VIDEO_IDS,
     parseStoredDeckState,
     parseStoredLocale,
     parseStoredSettings,
+    parseStoredSettingsState,
     serializeDeckState,
     serializeSettings,
     STORAGE_KEYS
@@ -58,37 +59,59 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             });
         });
 
-        it('serializes settings into PersistedSettingsV1 envelope and roundtrips cleanly', () => {
+        it('serializes settings into canonical PersistedSettingsV1 envelope and roundtrips cleanly', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
                 hideExplore: false,
                 showYouPlaylists: false
             };
 
-            const persisted = serializeSettings(custom);
-            expect(persisted).toEqual({
+            const persistedDefault = serializeSettings(custom);
+            expect(persistedDefault).toEqual({
                 version: 1,
+                locale: 'uk',
                 settings: custom
             });
-            expect(parseStoredSettings(persisted)).toEqual(custom);
-        });
+            expect(isCanonicalSettingsEnvelope(persistedDefault)).toBe(true);
+            expect(parseStoredSettingsState(persistedDefault)).toEqual({
+                settings: custom,
+                locale: 'uk'
+            });
 
-        it('parses and serializes optional locale field inside ytc_settings v1', () => {
-            expect(parseStoredLocale(undefined)).toBe('uk');
-            expect(parseStoredLocale({ version: 1, settings: DEFAULT_SETTINGS })).toBe('uk');
-            expect(
-                parseStoredLocale({ version: 1, settings: DEFAULT_SETTINGS, locale: 'invalid' })
-            ).toBe('uk');
-            expect(extractStoredLocale({ version: 1, settings: DEFAULT_SETTINGS })).toBeUndefined();
-
-            const persistedEn = serializeSettings(DEFAULT_SETTINGS, 'en');
+            const persistedEn = serializeSettings(custom, 'en');
             expect(persistedEn).toEqual({
                 version: 1,
-                settings: DEFAULT_SETTINGS,
+                locale: 'en',
+                settings: custom
+            });
+            expect(isCanonicalSettingsEnvelope(persistedEn)).toBe(true);
+            expect(parseStoredSettingsState(persistedEn)).toEqual({
+                settings: custom,
                 locale: 'en'
             });
+            expect(parseStoredSettings(persistedEn)).toEqual(custom);
             expect(parseStoredLocale(persistedEn)).toBe('en');
-            expect(extractStoredLocale(persistedEn)).toBe('en');
+        });
+
+        it('normalizes missing or invalid locale in PersistedSettingsV1 to default uk', () => {
+            expect(parseStoredLocale(undefined)).toBe('uk');
+            expect(isCanonicalSettingsEnvelope(undefined)).toBe(false);
+            expect(
+                isCanonicalSettingsEnvelope({ version: 1, settings: DEFAULT_SETTINGS })
+            ).toBe(false);
+            expect(
+                parseStoredSettingsState({
+                    version: 1,
+                    locale: 'unsupported',
+                    settings: { hideShorts: false }
+                })
+            ).toEqual({
+                locale: 'uk',
+                settings: {
+                    ...DEFAULT_SETTINGS,
+                    hideShorts: false
+                }
+            });
         });
     });
 

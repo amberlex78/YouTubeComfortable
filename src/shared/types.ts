@@ -1,3 +1,7 @@
+import type { SupportedLocale } from './i18n';
+
+export type { SupportedLocale };
+
 export interface ExtensionSettings {
     hideShorts: boolean;
     hideExplore: boolean;
@@ -14,6 +18,11 @@ export interface ExtensionSettings {
 }
 
 export type SettingKey = keyof ExtensionSettings;
+
+export interface SettingsState {
+    settings: ExtensionSettings;
+    locale: SupportedLocale;
+}
 
 export interface SubscriptionChannel {
     id: string;
