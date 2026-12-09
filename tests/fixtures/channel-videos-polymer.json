@@ -1,0 +1,140 @@
+{
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "title": "Головна",
+            "selected": false
+          }
+        },
+        {
+          "tabRenderer": {
+            "title": "Відео",
+            "selected": true,
+            "content": {
+              "richGridRenderer": {
+                "contents": [
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "videoRenderer": {
+                          "videoId": "vidClassic01",
+                          "thumbnail": {
+                            "thumbnails": [
+                              {
+                                "url": "https://i.ytimg.com/vi/vidClassic01/hqdefault.jpg?w=168",
+                                "width": 168,
+                                "height": 94
+                              },
+                              {
+                                "url": "//i.ytimg.com/vi/vidClassic01/hqdefault.jpg?w=336",
+                                "width": 336,
+                                "height": 188
+                              }
+                            ]
+                          },
+                          "title": {
+                            "runs": [
+                              {
+                                "text": "Справжню причину відмови вам не розкажуть"
+                              }
+                            ]
+                          },
+                          "publishedTimeText": {
+                            "simpleText": "4 дн. тому"
+                          },
+                          "lengthText": {
+                            "simpleText": "18:43"
+                          },
+                          "shortViewCountText": {
+                            "simpleText": "31 тис. переглядів"
+                          },
+                          "navigationEndpoint": {
+                            "commandMetadata": {
+                              "webCommandMetadata": {
+                                "url": "/watch?v=vidClassic01"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "videoRenderer": {
+                          "videoId": "vidClassic01",
+                          "title": {
+                            "simpleText": "Duplicate Classic Video Should Be Ignored"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "videoRenderer": {
+                          "videoId": "shortIgnored01",
+                          "title": {
+                            "simpleText": "Shorts disguised as videoRenderer"
+                          },
+                          "navigationEndpoint": {
+                            "commandMetadata": {
+                              "webCommandMetadata": {
+                                "url": "/shorts/shortIgnored01"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "gridVideoRenderer": {
+                          "videoId": "vidGrid02",
+                          "title": {
+                            "simpleText": "Grid Fallback Video"
+                          },
+                          "shortViewCountText": {
+                            "simpleText": "45K views"
+                          },
+                          "publishedTimeText": {
+                            "simpleText": "10 days ago"
+                          },
+                          "thumbnailOverlays": [
+                            {
+                              "thumbnailOverlayTimeStatusRenderer": {
+                                "text": {
+                                  "simpleText": "31:44"
+                                },
+                                "style": "DEFAULT"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "continuationItemRenderer": {
+                      "continuationEndpoint": {
+                        "continuationCommand": {
+                          "token": "POLYMER_CONT_TOKEN_1"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

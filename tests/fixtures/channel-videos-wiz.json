@@ -1,0 +1,125 @@
+{
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "richItemRenderer": {
+              "content": {
+                "lockupViewModel": {
+                  "contentId": "vidWiz01",
+                  "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                  "contentImage": {
+                    "thumbnailViewModel": {
+                      "image": {
+                        "sources": [
+                          {
+                            "url": "https://i.ytimg.com/vi/vidWiz01/mqdefault.jpg",
+                            "width": 320,
+                            "height": 180
+                          }
+                        ]
+                      },
+                      "overlays": [
+                        {
+                          "thumbnailOverlayBadgeViewModel": {
+                            "thumbnailBadges": [
+                              {
+                                "thumbnailBadgeViewModel": {
+                                  "text": "22:40",
+                                  "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "lockupMetadataViewModel": {
+                      "title": {
+                        "content": "Що Claude принципово не вміє робити"
+                      },
+                      "metadata": {
+                        "contentMetadataViewModel": {
+                          "metadataRows": [
+                            {
+                              "metadataParts": [
+                                {
+                                  "text": {
+                                    "content": "29 тис. переглядів"
+                                  }
+                                },
+                                {
+                                  "text": {
+                                    "content": "2 тиж. тому"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "rendererContext": {
+                    "commandContext": {
+                      "onTap": {
+                        "innertubeCommand": {
+                          "commandMetadata": {
+                            "webCommandMetadata": {
+                              "url": "/watch?v=vidWiz01"
+                            }
+                          },
+                          "watchEndpoint": {
+                            "videoId": "vidWiz01"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "richItemRenderer": {
+              "content": {
+                "lockupViewModel": {
+                  "contentId": "PL_SKIP_ME",
+                  "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+                  "metadata": {
+                    "lockupMetadataViewModel": {
+                      "title": {
+                        "content": "Ignored Playlist"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "richItemRenderer": {
+              "content": {
+                "shortsLockupViewModel": {
+                  "entityId": "shorts-skip-1"
+                }
+              }
+            }
+          },
+          {
+            "continuationItemRenderer": {
+              "continuationEndpoint": {
+                "continuationCommand": {
+                  "token": "WIZ_CONT_TOKEN_2"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

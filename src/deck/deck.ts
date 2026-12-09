@@ -6,6 +6,11 @@ import type {
     DeckVideoItem,
     SubscriptionChannel
 } from '../shared/types';
+import {
+    clearChannelVideosCache,
+    fetchChannelVideosInitial,
+    fetchChannelVideosMore
+} from '../youtube/channel-videos-service';
 import { getYtLanguage } from '../youtube/spa';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import deckShadowStyles from './deck-shadow.css';
@@ -25,12 +30,13 @@ import { createDeckToast } from './ui/toast';
 
 const INITIAL_VISIBLE_VIDEOS = 5;
 const LOAD_MORE_STEP = 5;
-const STAGE1_MOCK_TOTAL = 15;
 
 interface ColumnRuntimeFeed {
     videos: DeckVideoItem[];
     visibleCount: number;
+    hasMoreRemote: boolean;
     requestToken: number;
+    isLoadingMore: boolean;
 }
 
 let hostBridge: DeckHostBridge | null = null;
@@ -49,57 +55,6 @@ function queryShadowElement<T extends HTMLElement>(root: ParentNode, id: string)
         throw new Error(`Missing Shadow DOM element #${id}`);
     }
     return el;
-}
-
-function createStage1MockThumbnail(channelTitle: string, index: number): string {
-    const palette = ['#2563eb', '#0f766e', '#7c3aed', '#b45309', '#be123c'];
-    const bg = palette[index % palette.length];
-    const safeTitle = (channelTitle || 'Channel').replace(/[<>&"']/g, '').slice(0, 18);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="${bg}"/><text x="160" y="84" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="600" text-anchor="middle">${safeTitle}</text><text x="160" y="112" fill="rgba(255,255,255,0.82)" font-family="sans-serif" font-size="13" text-anchor="middle">Preview #${index + 1}</text></svg>`;
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-function buildStage1MockVideos(column: DeckColumnConfig, locale: SupportedLocale): DeckVideoItem[] {
-    const channelUrl = column.url || `https://www.youtube.com/channel/${column.channelId}`;
-    const isUk = locale === 'uk';
-    const sampleTitles = isUk
-        ? [
-              `Огляд нових можливостей та детальний розбір інтерфейсу каналу ${column.title}`,
-              `Як працює сучасний підхід до розробки без зайвої складності: практичний приклад №`,
-              `Головні висновки тижня, тестування продуктивності та відповіді на ваші запитання`,
-              `Короткий випуск про ключові оновлення та плани на наступний місяць`,
-              `Великий покроковий гайд із налаштування та оптимізації робочого процесу`
-          ]
-        : [
-              `Detailed overview of new features and workflow improvements from ${column.title}`,
-              `Practical architecture breakdown without unnecessary complexity: example #`,
-              `Weekly highlights, performance benchmarks, and community Q&A session`,
-              `Quick update on key changes and roadmap for the upcoming month`,
-              `Complete step-by-step guide to configuring and optimizing your setup`
-          ];
-
-    const sampleDurations = ['18:43', '31:44', '22:40', '20:22', '20:38'];
-
-    return Array.from({ length: STAGE1_MOCK_TOTAL }, (_, idx) => {
-        const views = isUk ? `${(idx + 1) * 7 + 24} тис.` : `${(idx + 1) * 7 + 24}K`;
-        const published = isUk
-            ? `${idx + 1} ${idx === 0 ? 'день' : idx < 4 ? 'дні' : 'днів'} тому`
-            : `${idx + 1} ${idx === 0 ? 'day' : 'days'} ago`;
-        const baseTitle = sampleTitles[idx % sampleTitles.length];
-        const title = baseTitle.endsWith('#') || baseTitle.endsWith('№')
-            ? `${baseTitle}${idx + 1}`
-            : `${baseTitle} (${idx + 1})`;
-
-        return {
-            videoId: `preview-${column.channelId}-${idx + 1}`,
-            title,
-            url: `${channelUrl}/videos`,
-            thumbnail: createStage1MockThumbnail(column.title, idx),
-            durationText: sampleDurations[idx % sampleDurations.length],
-            viewCountText: views,
-            publishedTimeText: published
-        };
-    });
 }
 
 function mountDeckShadowUi(
@@ -153,45 +108,125 @@ function mountDeckShadowUi(
     let currentState: DeckState = { columns: [] };
     let board: ColumnsBoard;
 
-    function loadColumnFeed(column: DeckColumnConfig): void {
+    function renderReadyFeed(colId: string, feed: ColumnRuntimeFeed): void {
+        if (feed.videos.length === 0) {
+            board.setColumnState(colId, { status: 'empty' });
+            return;
+        }
+        board.setColumnState(colId, {
+            status: 'ready',
+            videos: feed.videos.slice(0, feed.visibleCount),
+            hasMore: feed.visibleCount < feed.videos.length || feed.hasMoreRemote,
+            isLoadingMore: feed.isLoadingMore
+        });
+    }
+
+    function loadColumnFeed(column: DeckColumnConfig, forceRefresh = false): void {
         const colId = column.channelId || column.id;
         const prev = runtimeFeeds.get(colId);
         const requestToken = (prev?.requestToken ?? 0) + 1;
 
-        runtimeFeeds.set(colId, {
+        const feed: ColumnRuntimeFeed = {
             videos: [],
             visibleCount: INITIAL_VISIBLE_VIDEOS,
-            requestToken
-        });
+            hasMoreRemote: false,
+            requestToken,
+            isLoadingMore: false
+        };
+        runtimeFeeds.set(colId, feed);
         board.setColumnState(colId, { status: 'loading' });
 
-        // Етап 1: тимчасовий прев'ю-провайдер для перевірки скелетонів, карток, скролу і пагінації +5
-        window.setTimeout(() => {
-            const current = runtimeFeeds.get(colId);
-            if (!current || current.requestToken !== requestToken) {
-                return;
-            }
-            const videos = buildStage1MockVideos(column, locale);
-            current.videos = videos;
-            board.setColumnState(colId, {
-                status: 'ready',
-                videos: videos.slice(0, current.visibleCount),
-                hasMore: current.visibleCount < videos.length
+        void fetchChannelVideosInitial(column, { forceRefresh })
+            .then((result) => {
+                const current = runtimeFeeds.get(colId);
+                if (!current || current.requestToken !== requestToken) {
+                    return;
+                }
+
+                if (result.status === 'empty') {
+                    board.setColumnState(colId, { status: 'empty' });
+                    return;
+                }
+                if (result.status === 'loggedOut') {
+                    board.setColumnState(colId, { status: 'error', message: msg.loggedOut });
+                    return;
+                }
+                if (result.status === 'unrecognizedFormat') {
+                    board.setColumnState(colId, {
+                        status: 'error',
+                        message: msg.columnUnrecognizedFormat
+                    });
+                    return;
+                }
+                if (result.status === 'error') {
+                    board.setColumnState(colId, { status: 'error', message: msg.columnLoadError });
+                    return;
+                }
+
+                current.videos = result.videos;
+                current.hasMoreRemote = result.hasMore;
+                renderReadyFeed(colId, current);
+            })
+            .catch(() => {
+                const current = runtimeFeeds.get(colId);
+                if (!current || current.requestToken !== requestToken) {
+                    return;
+                }
+                board.setColumnState(colId, { status: 'error', message: msg.columnLoadError });
             });
-        }, 260);
     }
 
     function loadMoreForColumn(columnId: string): void {
         const feed = runtimeFeeds.get(columnId);
-        if (!feed || feed.videos.length === 0) {
+        if (!feed || feed.isLoadingMore) {
             return;
         }
-        feed.visibleCount = Math.min(feed.videos.length, feed.visibleCount + LOAD_MORE_STEP);
-        board.setColumnState(columnId, {
-            status: 'ready',
-            videos: feed.videos.slice(0, feed.visibleCount),
-            hasMore: feed.visibleCount < feed.videos.length
-        });
+
+        if (feed.visibleCount < feed.videos.length) {
+            feed.visibleCount = Math.min(feed.videos.length, feed.visibleCount + LOAD_MORE_STEP);
+            renderReadyFeed(columnId, feed);
+            return;
+        }
+
+        if (!feed.hasMoreRemote) {
+            return;
+        }
+
+        const requestToken = feed.requestToken;
+        feed.isLoadingMore = true;
+        renderReadyFeed(columnId, feed);
+
+        void fetchChannelVideosMore(columnId)
+            .then((result) => {
+                const current = runtimeFeeds.get(columnId);
+                if (!current || current.requestToken !== requestToken) {
+                    return;
+                }
+
+                current.isLoadingMore = false;
+                if (result.status === 'error') {
+                    toast.show(msg.columnLoadError);
+                    renderReadyFeed(columnId, current);
+                    return;
+                }
+
+                current.videos = result.videos;
+                current.hasMoreRemote = result.hasMore;
+                current.visibleCount = Math.min(
+                    current.videos.length,
+                    current.visibleCount + LOAD_MORE_STEP
+                );
+                renderReadyFeed(columnId, current);
+            })
+            .catch(() => {
+                const current = runtimeFeeds.get(columnId);
+                if (!current || current.requestToken !== requestToken) {
+                    return;
+                }
+                current.isLoadingMore = false;
+                toast.show(msg.columnLoadError);
+                renderReadyFeed(columnId, current);
+            });
     }
 
     function applyDeckState(nextState: DeckState): void {
@@ -228,7 +263,7 @@ function mountDeckShadowUi(
                 (item) => item.channelId === columnId || item.id === columnId
             );
             if (col) {
-                loadColumnFeed(col);
+                loadColumnFeed(col, true);
             }
         },
         onRemoveColumn: (columnId) => {
@@ -242,7 +277,7 @@ function mountDeckShadowUi(
                 (item) => item.channelId === columnId || item.id === columnId
             );
             if (col) {
-                loadColumnFeed(col);
+                loadColumnFeed(col, true);
             }
         },
         onColumnMounted: (column) => {
@@ -310,8 +345,9 @@ function mountDeckShadowUi(
     btnAddTop.addEventListener('click', openModal);
     btnAddCenter.addEventListener('click', openModal);
     btnRefreshAll.addEventListener('click', () => {
+        clearChannelVideosCache();
         for (const col of currentState.columns) {
-            loadColumnFeed(col);
+            loadColumnFeed(col, true);
         }
     });
     btnClosePage.addEventListener('click', () => {
