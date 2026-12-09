@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_LOCALE,
     FALLBACK_LOCALE,
+    formatMessage,
+    getDeckMessages,
     getPopupMessages,
+    isDeckMessageKey,
     isPopupMessageKey,
     isSupportedLocale,
     LOCALES,
@@ -12,7 +15,11 @@ import {
 } from '../src/shared/i18n';
 import { SETTING_KEYS } from '../src/shared/settings';
 
-describe('popup i18n dictionaries and locale resolver', () => {
+function extractPlaceholders(template: string): string[] {
+    return [...template.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
+}
+
+describe('i18n dictionaries (popup & deck) and locale resolver', () => {
     it('resolves Ukrainian and English language tags from YouTube html[lang]', () => {
         expect(resolveLocale('uk')).toBe('uk');
         expect(resolveLocale('uk-UA')).toBe('uk');
@@ -49,31 +56,77 @@ describe('popup i18n dictionaries and locale resolver', () => {
         expect(isPopupMessageKey('hideShorts')).toBe(true);
         expect(isPopupMessageKey('unknownKey')).toBe(false);
         expect(isPopupMessageKey('__proto__')).toBe(false);
+
+        expect(isDeckMessageKey('navLabel')).toBe(true);
+        expect(isDeckMessageKey('modalTitle')).toBe(true);
+        expect(isDeckMessageKey('unknownKey')).toBe(false);
+        expect(isDeckMessageKey('__proto__')).toBe(false);
     });
 
-    it('keeps all locale dictionaries aligned with non-empty translations for every setting and popup key', () => {
-        const referenceKeys = Object.keys(LOCALES.uk).sort();
+    it('formats message templates safely, including queries with special $ characters', () => {
+        expect(formatMessage('{shown} of {total}', { shown: 5, total: '120+' })).toBe(
+            '5 of 120+'
+        );
+        expect(formatMessage('No channels found for "{query}".', { query: '$& $1' })).toBe(
+            'No channels found for "$& $1".'
+        );
+        expect(formatMessage('Keep {missing} intact', {})).toBe('Keep {missing} intact');
+    });
+
+    it('keeps popup and deck dictionaries aligned with non-empty strings and matching placeholders', () => {
+        const refPopupKeys = Object.keys(LOCALES.uk.popup).sort();
+        const refDeckKeys = Object.keys(LOCALES.uk.deck).sort();
 
         for (const settingKey of SETTING_KEYS) {
-            expect(referenceKeys).toContain(settingKey);
+            expect(refPopupKeys).toContain(settingKey);
         }
 
-        for (const [localeCode, messages] of Object.entries(LOCALES)) {
-            expect(Object.keys(messages).sort(), `keys mismatch in ${localeCode}`).toEqual(
-                referenceKeys
+        for (const [localeCode, bundle] of Object.entries(LOCALES)) {
+            expect(Object.keys(bundle.popup).sort(), `popup keys mismatch in ${localeCode}`).toEqual(
+                refPopupKeys
             );
-            for (const [msgKey, value] of Object.entries(messages)) {
-                expect(value.trim().length, `empty string for ${localeCode}.${msgKey}`).toBeGreaterThan(
-                    0
+            expect(Object.keys(bundle.deck).sort(), `deck keys mismatch in ${localeCode}`).toEqual(
+                refDeckKeys
+            );
+
+            for (const [msgKey, value] of Object.entries(bundle.popup)) {
+                expect(
+                    value.trim().length,
+                    `empty popup string for ${localeCode}.${msgKey}`
+                ).toBeGreaterThan(0);
+                expect(
+                    extractPlaceholders(value),
+                    `placeholder mismatch in ${localeCode}.popup.${msgKey}`
+                ).toEqual(
+                    extractPlaceholders(
+                        LOCALES.uk.popup[msgKey as keyof typeof LOCALES.uk.popup]
+                    )
+                );
+            }
+
+            for (const [msgKey, value] of Object.entries(bundle.deck)) {
+                expect(
+                    value.trim().length,
+                    `empty deck string for ${localeCode}.${msgKey}`
+                ).toBeGreaterThan(0);
+                expect(
+                    extractPlaceholders(value),
+                    `placeholder mismatch in ${localeCode}.deck.${msgKey}`
+                ).toEqual(
+                    extractPlaceholders(
+                        LOCALES.uk.deck[msgKey as keyof typeof LOCALES.uk.deck]
+                    )
                 );
             }
         }
 
         expect(getPopupMessages('uk').tabFilters).toBe('Фільтри');
         expect(getPopupMessages('en').tabFilters).toBe('Filters');
+        expect(getDeckMessages('uk').navLabel).toBe('Відеодека');
+        expect(getDeckMessages('en').navLabel).toBe('Video Deck');
     });
 
-    it('matches every data-i18n and data-i18n-aria attribute in popup.html to a valid dictionary key', () => {
+    it('matches every data-i18n and data-i18n-aria attribute in popup.html to a valid popup dictionary key', () => {
         const htmlPath = path.resolve(__dirname, '../src/popup/popup.html');
         const html = readFileSync(htmlPath, 'utf8');
 

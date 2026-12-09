@@ -1,8 +1,11 @@
 import { syncGuideSections } from '../content/content-controller';
+import { getDeckMessages, resolveLocale, type SupportedLocale } from '../shared/i18n';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
 import {
+    getYtLanguage,
     isYtDarkTheme,
     observeYtGuideMutations,
+    observeYtLanguage,
     observeYtTheme,
     onYtNavigation
 } from '../youtube/spa';
@@ -12,16 +15,16 @@ export const MINI_GUIDE_ENTRY_ID = 'yt-comfortable-mini-guide-entry';
 export const PAGE_HOST_ID = 'yt-comfortable-page-host';
 export const DECK_HASH = '#ytc-deck';
 
-const NAV_LABEL = 'Відеодека';
-
 type NavType = 'guide' | 'mini-guide';
 
 export interface DeckHostBridgeOptions {
-    onMountShadowRoot: (shadowRoot: ShadowRoot) => void;
+    onMountShadowRoot: (shadowRoot: ShadowRoot, locale: SupportedLocale) => void;
+    onLocaleChange?: (locale: SupportedLocale) => void;
     onBeforeClose?: () => void;
 }
 
 export interface DeckHostBridge {
+    getLocale: () => SupportedLocale;
     isPageOpen: () => boolean;
     ensurePageHost: () => ShadowRoot | null;
     openDeckPage: (options?: { updateHistory?: boolean }) => void;
@@ -98,6 +101,36 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let previousScrollY = 0;
     let rafPending = false;
     let started = false;
+    let currentLocale: SupportedLocale = resolveLocale(getYtLanguage());
+
+    function syncNavEntryLabels(): void {
+        const navLabel = getDeckMessages(currentLocale).navLabel;
+        for (const id of [GUIDE_ENTRY_ID, MINI_GUIDE_ENTRY_ID]) {
+            const entry = document.getElementById(id);
+            if (!entry) {
+                continue;
+            }
+            entry.setAttribute('title', navLabel);
+            const label = entry.querySelector<HTMLElement>('.ytc-nav-label');
+            if (label) {
+                label.textContent = navLabel;
+            }
+        }
+    }
+
+    function syncLocaleIfNeeded(): void {
+        const rawLang = getYtLanguage();
+        if (!rawLang) {
+            return;
+        }
+        const nextLocale = resolveLocale(rawLang);
+        if (nextLocale === currentLocale) {
+            return;
+        }
+        currentLocale = nextLocale;
+        syncNavEntryLabels();
+        options.onLocaleChange?.(currentLocale);
+    }
 
     function isPageOpen(): boolean {
         return document.documentElement.dataset.ytcDeckPage === 'open';
@@ -123,18 +156,19 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     }
 
     function buildNavEntry(id: string, navType: NavType): HTMLDivElement {
+        const navLabel = getDeckMessages(currentLocale).navLabel;
         const el = document.createElement('div');
         el.id = id;
         el.dataset.ytcNav = navType;
         el.dataset.active = String(isPageOpen());
         el.setAttribute('role', 'button');
         el.setAttribute('tabindex', '0');
-        el.setAttribute('title', NAV_LABEL);
+        el.setAttribute('title', navLabel);
 
         const icon = createNavIconElement();
         const label = document.createElement('span');
         label.className = 'ytc-nav-label';
-        label.textContent = NAV_LABEL;
+        label.textContent = navLabel;
 
         el.append(icon, label);
 
@@ -162,10 +196,11 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         }
 
         if (!pageHost || !shadowRoot) {
+            syncLocaleIfNeeded();
             pageHost = document.createElement('div');
             pageHost.id = PAGE_HOST_ID;
             shadowRoot = pageHost.attachShadow({ mode: 'open' });
-            options.onMountShadowRoot(shadowRoot);
+            options.onMountShadowRoot(shadowRoot, currentLocale);
         }
 
         if (pageHost.parentElement !== container) {
@@ -222,6 +257,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     }
 
     function ensureSidebarEntries(): void {
+        syncLocaleIfNeeded();
         const guideItems = queryFirst(document, YT_SELECTORS.guidePrimaryItems);
         if (guideItems) {
             let guideEntry = document.getElementById(GUIDE_ENTRY_ID);
@@ -328,6 +364,10 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             syncHostTheme(isDark);
         });
 
+        observeYtLanguage(() => {
+            syncLocaleIfNeeded();
+        });
+
         observeYtGuideMutations({
             isEntryMissing: () =>
                 !document.getElementById(GUIDE_ENTRY_ID) ||
@@ -352,6 +392,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     }
 
     return {
+        getLocale: () => currentLocale,
         isPageOpen,
         ensurePageHost,
         openDeckPage,

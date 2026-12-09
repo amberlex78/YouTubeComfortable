@@ -1,3 +1,4 @@
+import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import deckShadowStyles from './deck-shadow.css';
 import {
@@ -5,10 +6,9 @@ import {
     type SubscriptionsModal
 } from './ui/subscriptions-modal';
 
-const TAB_LABEL = 'Стрічки каналів';
-
 let hostBridge: DeckHostBridge | null = null;
 let subscriptionsModal: SubscriptionsModal | null = null;
+let applyShadowLocale: ((locale: SupportedLocale) => void) | null = null;
 
 function queryShadowElement<T extends HTMLElement>(root: ShadowRoot, id: string): T {
     const el = root.getElementById(id);
@@ -18,7 +18,11 @@ function queryShadowElement<T extends HTMLElement>(root: ShadowRoot, id: string)
     return el as T;
 }
 
-function mountDeckShadowUi(shadowRoot: ShadowRoot, bridge: DeckHostBridge): void {
+function mountDeckShadowUi(
+    shadowRoot: ShadowRoot,
+    bridge: DeckHostBridge,
+    initialLocale: SupportedLocale
+): void {
     const styleEl = document.createElement('style');
     styleEl.textContent = deckShadowStyles;
 
@@ -34,30 +38,45 @@ function mountDeckShadowUi(shadowRoot: ShadowRoot, bridge: DeckHostBridge): void
                         <rect x="3.5" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
                         <rect x="13.3" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
                     </svg>
-                    <span>${TAB_LABEL}</span>
+                    <span id="deck-tab-label"></span>
                 </button>
             </div>
             <div class="deck-actions">
-                <button type="button" class="btn-add" id="btn-add-top">+ Додати канал</button>
-                <button type="button" class="icon-btn" id="btn-close-page" title="Закрити" aria-label="Закрити">✕</button>
+                <button type="button" class="btn-add" id="btn-add-top"></button>
+                <button type="button" class="icon-btn" id="btn-close-page">✕</button>
             </div>
         </header>
 
         <div class="deck-body">
             <div class="empty-state">
-                <button type="button" class="btn-add btn-add-hero" id="btn-add-center">+ Додати канал</button>
-                <p class="empty-hint">Оберіть канал, щоб бачити стрічку нових відео.</p>
+                <button type="button" class="btn-add btn-add-hero" id="btn-add-center"></button>
+                <p class="empty-hint" id="deck-empty-hint"></p>
             </div>
         </div>
     `;
 
-    subscriptionsModal = createSubscriptionsModal();
+    subscriptionsModal = createSubscriptionsModal({ locale: initialLocale });
     wrapper.appendChild(subscriptionsModal.element);
     shadowRoot.append(styleEl, wrapper);
 
+    const tabLabelEl = queryShadowElement<HTMLElement>(shadowRoot, 'deck-tab-label');
     const btnAddTop = queryShadowElement<HTMLButtonElement>(shadowRoot, 'btn-add-top');
     const btnAddCenter = queryShadowElement<HTMLButtonElement>(shadowRoot, 'btn-add-center');
     const btnClosePage = queryShadowElement<HTMLButtonElement>(shadowRoot, 'btn-close-page');
+    const emptyHintEl = queryShadowElement<HTMLElement>(shadowRoot, 'deck-empty-hint');
+
+    applyShadowLocale = (locale: SupportedLocale): void => {
+        const msg = getDeckMessages(locale);
+        tabLabelEl.textContent = msg.tabLabel;
+        btnAddTop.textContent = msg.addChannel;
+        btnAddCenter.textContent = msg.addChannel;
+        btnClosePage.title = msg.close;
+        btnClosePage.setAttribute('aria-label', msg.close);
+        emptyHintEl.textContent = msg.emptyHint;
+        subscriptionsModal?.setLocale(locale);
+    };
+
+    applyShadowLocale(initialLocale);
 
     const openModal = (): void => {
         if (!bridge.ensurePageHost()) {
@@ -76,8 +95,11 @@ function mountDeckShadowUi(shadowRoot: ShadowRoot, bridge: DeckHostBridge): void
 function startDeck(): void {
     if (!hostBridge) {
         const bridge = createDeckHostBridge({
-            onMountShadowRoot: (shadowRoot) => {
-                mountDeckShadowUi(shadowRoot, bridge);
+            onMountShadowRoot: (shadowRoot, locale) => {
+                mountDeckShadowUi(shadowRoot, bridge, locale);
+            },
+            onLocaleChange: (locale) => {
+                applyShadowLocale?.(locale);
             },
             onBeforeClose: () => {
                 subscriptionsModal?.close();

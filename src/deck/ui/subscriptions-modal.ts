@@ -1,8 +1,15 @@
+import {
+    DEFAULT_LOCALE,
+    formatMessage,
+    getDeckMessages,
+    type SupportedLocale
+} from '../../shared/i18n';
 import type { SubscriptionChannel } from '../../shared/types';
 import { fetchSubscriptions } from '../../youtube/subscriptions-service';
 import { filterSubscriptionChannels } from '../deck-store';
 
 export interface SubscriptionsModalOptions {
+    locale?: SupportedLocale;
     onSelectChannel?: (channel: SubscriptionChannel) => void;
 }
 
@@ -11,10 +18,14 @@ export interface SubscriptionsModal {
     isOpen: () => boolean;
     open: () => void;
     close: () => void;
+    setLocale: (locale: SupportedLocale) => void;
 }
+
+type EmptyErrorState = 'loggedOut' | 'unrecognizedFormat' | 'noSubscriptions' | 'loadError';
 
 interface ModalElements {
     backdrop: HTMLElement;
+    modalTitle: HTMLElement;
     subsCount: HTMLElement;
     btnRefreshSubs: HTMLButtonElement;
     btnCloseModal: HTMLButtonElement;
@@ -33,7 +44,7 @@ function queryRequired<T extends HTMLElement>(root: ParentNode, selector: string
     if (!el) {
         throw new Error(`Missing modal element: ${selector}`);
     }
-    return el;
+    return el as T;
 }
 
 function createChannelRow(
@@ -109,12 +120,12 @@ export function createSubscriptionsModal(
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="subs-modal-title">
             <div class="modal-header">
                 <div class="modal-title-group">
-                    <h2 class="modal-title" id="subs-modal-title">Ваші підписки</h2>
+                    <h2 class="modal-title" id="subs-modal-title"></h2>
                     <span class="modal-count" id="subs-count" hidden></span>
                 </div>
                 <div class="modal-header-actions">
-                    <button type="button" class="icon-btn" id="btn-refresh-subs" title="Оновити список підписок" aria-label="Оновити список підписок">↻</button>
-                    <button type="button" class="icon-btn" id="btn-close-modal" title="Закрити" aria-label="Закрити">✕</button>
+                    <button type="button" class="icon-btn" id="btn-refresh-subs">↻</button>
+                    <button type="button" class="icon-btn" id="btn-close-modal">✕</button>
                 </div>
             </div>
 
@@ -128,23 +139,22 @@ export function createSubscriptionsModal(
                         type="text"
                         class="search-input"
                         id="subs-search"
-                        placeholder="Пошук за назвою каналу..."
                         autocomplete="off"
                         spellcheck="false"
                     >
-                    <button type="button" class="search-clear" id="btn-clear-search" title="Очистити пошук" aria-label="Очистити пошук" hidden>✕</button>
+                    <button type="button" class="search-clear" id="btn-clear-search" hidden>✕</button>
                 </div>
             </div>
 
             <div class="modal-body">
                 <div class="state-box" id="state-loading" hidden>
                     <div class="spinner" aria-hidden="true"></div>
-                    <div id="loading-label">Завантаження підписок...</div>
+                    <div id="loading-label"></div>
                 </div>
 
                 <div class="state-box" id="state-message" hidden>
                     <div id="message-text"></div>
-                    <button type="button" class="retry-btn" id="btn-retry" hidden>Спробувати ще раз</button>
+                    <button type="button" class="retry-btn" id="btn-retry" hidden></button>
                 </div>
 
                 <ul class="channel-list" id="channel-list" hidden></ul>
@@ -154,6 +164,7 @@ export function createSubscriptionsModal(
 
     const els: ModalElements = {
         backdrop,
+        modalTitle: queryRequired<HTMLElement>(backdrop, '#subs-modal-title'),
         subsCount: queryRequired<HTMLElement>(backdrop, '#subs-count'),
         btnRefreshSubs: queryRequired<HTMLButtonElement>(backdrop, '#btn-refresh-subs'),
         btnCloseModal: queryRequired<HTMLButtonElement>(backdrop, '#btn-close-modal'),
@@ -167,17 +178,44 @@ export function createSubscriptionsModal(
         channelList: queryRequired<HTMLUListElement>(backdrop, '#channel-list')
     };
 
+    let currentLocale: SupportedLocale = options.locale ?? DEFAULT_LOCALE;
     let modalOpen = false;
     let isLoading = false;
+    let loadingProgressCount: number | null = null;
+    let activeErrorState: EmptyErrorState | null = null;
     let allChannels: SubscriptionChannel[] = [];
     let isTruncated = false;
     let searchQuery = '';
+
+    function applyStaticTranslations(): void {
+        const msg = getDeckMessages(currentLocale);
+        els.modalTitle.textContent = msg.modalTitle;
+        els.btnRefreshSubs.title = msg.refreshSubsAria;
+        els.btnRefreshSubs.setAttribute('aria-label', msg.refreshSubsAria);
+        els.btnCloseModal.title = msg.close;
+        els.btnCloseModal.setAttribute('aria-label', msg.close);
+        els.searchInput.placeholder = msg.searchPlaceholder;
+        els.btnClearSearch.title = msg.clearSearchAria;
+        els.btnClearSearch.setAttribute('aria-label', msg.clearSearchAria);
+        els.btnRetry.textContent = msg.retry;
+    }
+
+    function updateLoadingLabel(): void {
+        const msg = getDeckMessages(currentLocale);
+        els.loadingLabel.textContent =
+            loadingProgressCount !== null
+                ? formatMessage(msg.loadingSubsProgress, { count: loadingProgressCount })
+                : msg.loadingSubs;
+    }
+
+    applyStaticTranslations();
 
     function renderChannelsView(): void {
         if (isLoading) {
             return;
         }
 
+        const msg = getDeckMessages(currentLocale);
         const total = allChannels.length;
         const trimmedQuery = searchQuery.trim();
         const filtered = filterSubscriptionChannels(allChannels, trimmedQuery);
@@ -186,7 +224,10 @@ export function createSubscriptionsModal(
             const totalLabel = isTruncated ? `${total}+` : String(total);
             els.subsCount.hidden = false;
             els.subsCount.textContent = trimmedQuery
-                ? `${filtered.length} з ${totalLabel}`
+                ? formatMessage(msg.countFiltered, {
+                      shown: filtered.length,
+                      total: totalLabel
+                  })
                 : totalLabel;
         } else {
             els.subsCount.hidden = true;
@@ -199,8 +240,8 @@ export function createSubscriptionsModal(
             els.stateMessage.hidden = false;
             els.btnRetry.hidden = true;
             els.messageText.textContent = trimmedQuery
-                ? `За запитом «${trimmedQuery}» каналів не знайдено.`
-                : 'Не знайдено підписок. Переконайтеся, що ви увійшли в акаунт YouTube.';
+                ? formatMessage(msg.noSearchResults, { query: trimmedQuery })
+                : msg.noSubscriptions;
             return;
         }
 
@@ -218,17 +259,20 @@ export function createSubscriptionsModal(
         forceRefresh = false
     }: { forceRefresh?: boolean } = {}): Promise<void> {
         isLoading = true;
+        loadingProgressCount = null;
+        activeErrorState = null;
         els.channelList.hidden = true;
         els.stateMessage.hidden = true;
         els.stateLoading.hidden = false;
-        els.loadingLabel.textContent = 'Завантаження підписок...';
+        updateLoadingLabel();
 
         try {
             const result = await fetchSubscriptions({
                 forceRefresh,
                 onProgress: (partialChannels) => {
                     if (isLoading) {
-                        els.loadingLabel.textContent = `Завантаження підписок... (${partialChannels.length})`;
+                        loadingProgressCount = partialChannels.length;
+                        updateLoadingLabel();
                     }
                 }
             });
@@ -245,27 +289,41 @@ export function createSubscriptionsModal(
                 els.btnRetry.hidden = false;
 
                 if (result.loggedOut) {
-                    els.messageText.textContent =
-                        'Ви не увійшли в акаунт YouTube. Увійдіть, щоб переглянути свої підписки.';
+                    activeErrorState = 'loggedOut';
                 } else if (result.unrecognizedFormat) {
-                    els.messageText.textContent =
-                        'Не вдалося розпізнати формат списку підписок YouTube. Спробуйте оновити сторінку або перевірте оновлення розширення.';
+                    activeErrorState = 'unrecognizedFormat';
                 } else {
-                    els.messageText.textContent =
-                        'Не знайдено підписок. Переконайтеся, що ви увійшли в акаунт YouTube.';
+                    activeErrorState = 'noSubscriptions';
                 }
+                els.messageText.textContent = getDeckMessages(currentLocale)[activeErrorState];
                 return;
             }
 
             renderChannelsView();
         } catch {
             isLoading = false;
+            activeErrorState = 'loadError';
             els.stateLoading.hidden = true;
             els.channelList.hidden = true;
             els.stateMessage.hidden = false;
             els.btnRetry.hidden = false;
-            els.messageText.textContent =
-                'Не вдалося завантажити список підписок. Перевірте підключення або спробуйте ще раз.';
+            els.messageText.textContent = getDeckMessages(currentLocale).loadError;
+        }
+    }
+
+    function setLocale(nextLocale: SupportedLocale): void {
+        if (nextLocale === currentLocale) {
+            return;
+        }
+        currentLocale = nextLocale;
+        applyStaticTranslations();
+
+        if (isLoading) {
+            updateLoadingLabel();
+        } else if (activeErrorState !== null) {
+            els.messageText.textContent = getDeckMessages(currentLocale)[activeErrorState];
+        } else if (allChannels.length > 0 || !els.stateMessage.hidden) {
+            renderChannelsView();
         }
     }
 
@@ -346,6 +404,7 @@ export function createSubscriptionsModal(
         element: backdrop,
         isOpen: () => modalOpen,
         open,
-        close
+        close,
+        setLocale
     };
 }

@@ -1,7 +1,14 @@
 import { en } from './en';
-import { type PopupMessageKey, type PopupMessages, uk } from './uk';
+import {
+    type DeckMessageKey,
+    type DeckMessages,
+    type LocaleMessages,
+    type PopupMessageKey,
+    type PopupMessages,
+    uk
+} from './uk';
 
-export type { PopupMessageKey, PopupMessages };
+export type { DeckMessageKey, DeckMessages, LocaleMessages, PopupMessageKey, PopupMessages };
 
 export const LOCALES = Object.freeze({
     uk,
@@ -18,7 +25,11 @@ export function isSupportedLocale(value: unknown): value is SupportedLocale {
 }
 
 export function isPopupMessageKey(key: string): key is PopupMessageKey {
-    return Object.prototype.hasOwnProperty.call(uk, key);
+    return Object.prototype.hasOwnProperty.call(uk.popup, key);
+}
+
+export function isDeckMessageKey(key: string): key is DeckMessageKey {
+    return Object.prototype.hasOwnProperty.call(uk.deck, key);
 }
 
 export function resolveLocale(rawLang: unknown): SupportedLocale {
@@ -40,5 +51,18 @@ export function resolveLocale(rawLang: unknown): SupportedLocale {
 }
 
 export function getPopupMessages(locale: SupportedLocale): PopupMessages {
-    return LOCALES[locale];
+    return LOCALES[locale].popup;
+}
+
+export function getDeckMessages(locale: SupportedLocale): DeckMessages {
+    return LOCALES[locale].deck;
+}
+
+export function formatMessage(
+    template: string,
+    params: Readonly<Record<string, string | number>>
+): string {
+    return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key: string) =>
+        Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match
+    );
 }
