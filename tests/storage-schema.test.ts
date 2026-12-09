@@ -3,8 +3,8 @@ import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import {
     CURRENT_SCHEMA_VERSION,
     DEFAULT_DECK_STATE,
+    isCanonicalDeckEnvelope,
     isCanonicalSettingsEnvelope,
-    MAX_WATCHED_VIDEO_IDS,
     parseStoredDeckState,
     parseStoredLocale,
     parseStoredSettings,
@@ -21,10 +21,8 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             deck: 'ytc_deck'
         });
         expect(CURRENT_SCHEMA_VERSION).toBe(1);
-        expect(MAX_WATCHED_VIDEO_IDS).toBe(5000);
         expect(DEFAULT_DECK_STATE).toEqual({
-            columns: [],
-            watchedVideoIds: []
+            columns: []
         });
     });
 
@@ -118,18 +116,21 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
     describe('parseStoredDeckState & serializeDeckState', () => {
         it('returns empty fresh DeckState for invalid or unversioned entries', () => {
             const fromUndefined = parseStoredDeckState(undefined);
-            expect(fromUndefined).toEqual({ columns: [], watchedVideoIds: [] });
+            expect(fromUndefined).toEqual({ columns: [] });
             expect(fromUndefined.columns).not.toBe(DEFAULT_DECK_STATE.columns);
 
-            expect(parseStoredDeckState(null)).toEqual({ columns: [], watchedVideoIds: [] });
-            expect(parseStoredDeckState([])).toEqual({ columns: [], watchedVideoIds: [] });
+            expect(parseStoredDeckState(null)).toEqual({ columns: [] });
+            expect(parseStoredDeckState([])).toEqual({ columns: [] });
             expect(
                 parseStoredDeckState({
                     version: 99,
-                    columns: [{ id: 'UC1', channelId: 'UC1' }],
-                    watchedVideoIds: ['vid1']
+                    columns: [{ id: 'UC1', channelId: 'UC1' }]
                 })
-            ).toEqual({ columns: [], watchedVideoIds: [] });
+            ).toEqual({ columns: [] });
+
+            expect(isCanonicalDeckEnvelope(undefined)).toBe(false);
+            expect(isCanonicalDeckEnvelope({ version: 1 })).toBe(false);
+            expect(isCanonicalDeckEnvelope({ version: 1, columns: [] })).toBe(true);
         });
 
         it('validates column fields, drops invalid/duplicate columns, and normalizes order (0..N-1)', () => {
@@ -146,9 +147,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                         handle: '@second',
                         avatar: 'https://yt3.ggpht.com/second.jpg',
                         url: 'https://www.youtube.com/@second',
-                        order: 10,
-                        hideWatched: true,
-                        enabledTypes: ['videos', 'invalid-type', 'shorts', 'videos']
+                        order: 10
                     },
                     {
                         // Missing channelId -> falls back to id; lower order -> sorted first
@@ -157,9 +156,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                         handle: null,
                         avatar: 123,
                         url: undefined,
-                        order: 2,
-                        hideWatched: 'yes',
-                        enabledTypes: 'not-an-array'
+                        order: 2
                     },
                     {
                         // Duplicate by channelId -> discarded
@@ -179,8 +176,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                         avatar: '',
                         url: 'https://www.youtube.com/channel/UC_THIRD'
                     }
-                ],
-                watchedVideoIds: ['  v1  ', 'v2', 'v1', '', '   ', 42, null, 'v3']
+                ]
             });
 
             expect(parsed.columns).toEqual([
@@ -200,9 +196,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                     handle: '@second',
                     avatar: 'https://yt3.ggpht.com/second.jpg',
                     url: 'https://www.youtube.com/@second',
-                    order: 1,
-                    hideWatched: true,
-                    enabledTypes: ['videos', 'shorts']
+                    order: 1
                 },
                 {
                     id: 'UC_THIRD',
@@ -214,23 +208,6 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                     order: 2
                 }
             ]);
-
-            expect(parsed.watchedVideoIds).toEqual(['v1', 'v2', 'v3']);
-        });
-
-        it('caps watchedVideoIds to the most recent MAX_WATCHED_VIDEO_IDS entries', () => {
-            const total = MAX_WATCHED_VIDEO_IDS + 25;
-            const manyIds = Array.from({ length: total }, (_, idx) => `vid-${idx}`);
-
-            const parsed = parseStoredDeckState({
-                version: 1,
-                columns: [],
-                watchedVideoIds: manyIds
-            });
-
-            expect(parsed.watchedVideoIds).toHaveLength(MAX_WATCHED_VIDEO_IDS);
-            expect(parsed.watchedVideoIds[0]).toBe('vid-25');
-            expect(parsed.watchedVideoIds[MAX_WATCHED_VIDEO_IDS - 1]).toBe(`vid-${total - 1}`);
         });
 
         it('serializes DeckState into PersistedDeckStateV1 and roundtrips cleanly', () => {
@@ -243,12 +220,9 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                         handle: '@channel_a',
                         avatar: 'https://yt3.ggpht.com/a.jpg',
                         url: 'https://www.youtube.com/@channel_a',
-                        order: 5,
-                        hideWatched: false,
-                        enabledTypes: ['videos', 'streams']
+                        order: 5
                     }
-                ],
-                watchedVideoIds: ['abc', 'def', 'abc']
+                ]
             });
 
             expect(serialized).toEqual({
@@ -261,17 +235,13 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                         handle: '@channel_a',
                         avatar: 'https://yt3.ggpht.com/a.jpg',
                         url: 'https://www.youtube.com/@channel_a',
-                        order: 0,
-                        hideWatched: false,
-                        enabledTypes: ['videos', 'streams']
+                        order: 0
                     }
-                ],
-                watchedVideoIds: ['abc', 'def']
+                ]
             });
 
             expect(parseStoredDeckState(serialized)).toEqual({
-                columns: serialized.columns,
-                watchedVideoIds: serialized.watchedVideoIds
+                columns: serialized.columns
             });
         });
     });

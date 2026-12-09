@@ -7,6 +7,7 @@ import {
 import type { SubscriptionChannel } from '../../shared/types';
 import { fetchSubscriptions } from '../../youtube/subscriptions-service';
 import { filterSubscriptionChannels } from '../deck-store';
+import { createChannelAvatarElement } from './avatar';
 
 export interface SubscriptionsModalOptions {
     locale?: SupportedLocale;
@@ -51,26 +52,7 @@ function createChannelRow(
     li.className = 'channel-item';
     li.dataset.channelId = channel.channelId || channel.id;
 
-    const avatarWrap = document.createElement('div');
-    avatarWrap.className = 'avatar-wrap';
-
-    const initial = (channel.title || '?').trim().charAt(0).toUpperCase() || '?';
-    const fallbackLetter = document.createElement('span');
-    fallbackLetter.textContent = initial;
-    avatarWrap.appendChild(fallbackLetter);
-
-    if (channel.avatar) {
-        const img = document.createElement('img');
-        img.className = 'avatar-img';
-        img.src = channel.avatar;
-        img.alt = '';
-        img.loading = 'lazy';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => {
-            img.remove();
-        });
-        avatarWrap.appendChild(img);
-    }
+    const avatarWrap = createChannelAvatarElement(channel.title, channel.avatar);
 
     const info = document.createElement('div');
     info.className = 'channel-info';

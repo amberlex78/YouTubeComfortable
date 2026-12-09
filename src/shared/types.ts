@@ -46,21 +46,14 @@ export interface FetchSubscriptionsOptions {
     onProgress?: (channels: SubscriptionChannel[]) => void;
 }
 
-/** Базові заготовки типів для наступних етапів розвитку «Відеодеки» */
-export type DeckContentFilter = 'videos' | 'streams' | 'shorts';
-
 export interface DeckVideoItem {
     videoId: string;
-    channelId: string;
     title: string;
     url: string;
     thumbnail: string;
     durationText: string;
     viewCountText: string;
     publishedTimeText: string;
-    isLive?: boolean;
-    isUpcoming?: boolean;
-    isShort?: boolean;
 }
 
 export interface DeckColumnConfig {
@@ -71,11 +64,8 @@ export interface DeckColumnConfig {
     avatar: string;
     url: string;
     order: number;
-    hideWatched?: boolean;
-    enabledTypes?: DeckContentFilter[];
 }
 
 export interface DeckState {
     columns: DeckColumnConfig[];
-    watchedVideoIds: string[];
 }

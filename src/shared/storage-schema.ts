@@ -2,7 +2,6 @@ import { DEFAULT_LOCALE, isSupportedLocale } from './i18n';
 import { DEFAULT_SETTINGS, resolveSettings } from './settings';
 import type {
     DeckColumnConfig,
-    DeckContentFilter,
     DeckState,
     ExtensionSettings,
     SettingsState,
@@ -15,7 +14,6 @@ export const STORAGE_KEYS = Object.freeze({
 });
 
 export const CURRENT_SCHEMA_VERSION = 1;
-export const MAX_WATCHED_VIDEO_IDS = 5000;
 
 export interface PersistedSettingsV1 {
     version: typeof CURRENT_SCHEMA_VERSION;
@@ -26,26 +24,14 @@ export interface PersistedSettingsV1 {
 export interface PersistedDeckStateV1 {
     version: typeof CURRENT_SCHEMA_VERSION;
     columns: DeckColumnConfig[];
-    watchedVideoIds: string[];
 }
 
 export const DEFAULT_DECK_STATE: Readonly<DeckState> = Object.freeze({
-    columns: [],
-    watchedVideoIds: []
+    columns: []
 });
-
-const VALID_CONTENT_FILTERS: ReadonlySet<DeckContentFilter> = new Set<DeckContentFilter>([
-    'videos',
-    'streams',
-    'shorts'
-]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isDeckContentFilter(value: unknown): value is DeckContentFilter {
-    return typeof value === 'string' && VALID_CONTENT_FILTERS.has(value as DeckContentFilter);
 }
 
 export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV1 {
@@ -54,6 +40,14 @@ export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is Pers
         rawEntry.version === CURRENT_SCHEMA_VERSION &&
         isSupportedLocale(rawEntry.locale) &&
         isPlainObject(rawEntry.settings)
+    );
+}
+
+export function isCanonicalDeckEnvelope(rawEntry: unknown): rawEntry is PersistedDeckStateV1 {
+    return (
+        isPlainObject(rawEntry) &&
+        rawEntry.version === CURRENT_SCHEMA_VERSION &&
+        Array.isArray(rawEntry.columns)
     );
 }
 
@@ -125,32 +119,16 @@ function parseColumnCandidate(
             ? rawColumn.order
             : Number.MAX_SAFE_INTEGER;
 
-    const column: DeckColumnConfig = {
-        id,
-        channelId,
-        title,
-        handle,
-        avatar,
-        url,
-        order: 0
-    };
-
-    if (typeof rawColumn.hideWatched === 'boolean') {
-        column.hideWatched = rawColumn.hideWatched;
-    }
-
-    if (Array.isArray(rawColumn.enabledTypes)) {
-        const uniqueFilters = new Set<DeckContentFilter>();
-        for (const item of rawColumn.enabledTypes) {
-            if (isDeckContentFilter(item)) {
-                uniqueFilters.add(item);
-            }
-        }
-        column.enabledTypes = Array.from(uniqueFilters);
-    }
-
     return {
-        column,
+        column: {
+            id,
+            channelId,
+            title,
+            handle,
+            avatar,
+            url,
+            order: 0
+        },
         dedupeKey,
         rawOrder,
         initialIndex
@@ -189,51 +167,26 @@ function sanitizeColumns(rawColumns: unknown): DeckColumnConfig[] {
     return normalized;
 }
 
-function sanitizeWatchedVideoIds(rawIds: unknown): string[] {
-    if (!Array.isArray(rawIds)) {
-        return [];
-    }
-
-    const unique = new Set<string>();
-    for (const item of rawIds) {
-        if (typeof item === 'string') {
-            const trimmed = item.trim();
-            if (trimmed.length > 0) {
-                unique.add(trimmed);
-            }
-        }
-    }
-
-    const list = Array.from(unique);
-    return list.length > MAX_WATCHED_VIDEO_IDS
-        ? list.slice(-MAX_WATCHED_VIDEO_IDS)
-        : list;
-}
-
 export function parseStoredDeckState(rawEntry: unknown): DeckState {
     if (!isPlainObject(rawEntry) || rawEntry.version !== CURRENT_SCHEMA_VERSION) {
         return {
-            columns: [],
-            watchedVideoIds: []
+            columns: []
         };
     }
 
     return {
-        columns: sanitizeColumns(rawEntry.columns),
-        watchedVideoIds: sanitizeWatchedVideoIds(rawEntry.watchedVideoIds)
+        columns: sanitizeColumns(rawEntry.columns)
     };
 }
 
 export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
     const normalized = parseStoredDeckState({
         version: CURRENT_SCHEMA_VERSION,
-        columns: state.columns,
-        watchedVideoIds: state.watchedVideoIds
+        columns: state.columns
     });
 
     return {
         version: CURRENT_SCHEMA_VERSION,
-        columns: normalized.columns,
-        watchedVideoIds: normalized.watchedVideoIds
+        columns: normalized.columns
     };
 }

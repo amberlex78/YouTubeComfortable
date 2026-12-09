@@ -1,4 +1,3 @@
-import { MAX_WATCHED_VIDEO_IDS } from '../shared/storage-schema';
 import type {
     DeckColumnConfig,
     DeckState,
@@ -110,40 +109,32 @@ export function moveChannelColumn(
     };
 }
 
-export function markVideoWatched(state: DeckState, videoId: string): DeckState {
-    const cleanId = videoId.trim();
+export function shiftChannelColumn(
+    state: DeckState,
+    columnId: string,
+    direction: -1 | 1
+): DeckState {
+    const cleanId = columnId.trim();
     if (!cleanId) {
         return state;
     }
 
-    if (state.watchedVideoIds.includes(cleanId)) {
-        if (state.watchedVideoIds.length <= MAX_WATCHED_VIDEO_IDS) {
-            return state;
-        }
-        return {
-            ...state,
-            watchedVideoIds: state.watchedVideoIds.slice(-MAX_WATCHED_VIDEO_IDS)
-        };
-    }
-
-    const nextIds = [...state.watchedVideoIds, cleanId];
-    return {
-        ...state,
-        watchedVideoIds:
-            nextIds.length > MAX_WATCHED_VIDEO_IDS
-                ? nextIds.slice(-MAX_WATCHED_VIDEO_IDS)
-                : nextIds
-    };
-}
-
-export function unmarkVideoWatched(state: DeckState, videoId: string): DeckState {
-    const cleanId = videoId.trim();
-    if (!cleanId || !state.watchedVideoIds.includes(cleanId)) {
+    const fromIndex = state.columns.findIndex((col) => matchesColumnKey(col, cleanId));
+    if (fromIndex === -1) {
         return state;
     }
 
+    const toIndex = fromIndex + direction;
+    if (toIndex < 0 || toIndex >= state.columns.length) {
+        return state;
+    }
+
+    const nextColumns = [...state.columns];
+    const [moved] = nextColumns.splice(fromIndex, 1);
+    nextColumns.splice(toIndex, 0, moved);
+
     return {
         ...state,
-        watchedVideoIds: state.watchedVideoIds.filter((id) => id !== cleanId)
+        columns: reindexColumns(nextColumns)
     };
 }

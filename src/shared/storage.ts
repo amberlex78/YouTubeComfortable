@@ -1,5 +1,6 @@
 import { areSettingsEqual } from './settings';
 import {
+    isCanonicalDeckEnvelope,
     isCanonicalSettingsEnvelope,
     parseStoredDeckState,
     parseStoredSettings,
@@ -17,6 +18,7 @@ import type {
 } from './types';
 
 let settingsWriteChain: Promise<unknown> = Promise.resolve();
+let deckWriteChain: Promise<unknown> = Promise.resolve();
 
 function subscribeLocalKey(
     key: string,
@@ -122,10 +124,45 @@ export async function loadDeckState(): Promise<DeckState> {
     return parseStoredDeckState(result[STORAGE_KEYS.deck]);
 }
 
-export async function saveDeckState(state: DeckState): Promise<void> {
-    await chrome.storage.local.set({
-        [STORAGE_KEYS.deck]: serializeDeckState(state)
-    });
+export function saveDeckState(state: DeckState): Promise<void> {
+    const nextOperation = deckWriteChain
+        .catch(() => undefined)
+        .then(async () => {
+            await chrome.storage.local.set({
+                [STORAGE_KEYS.deck]: serializeDeckState(state)
+            });
+        });
+
+    deckWriteChain = nextOperation;
+    return nextOperation;
+}
+
+export function mutateDeckState(
+    mutator: (current: DeckState) => DeckState
+): Promise<DeckState> {
+    const nextOperation = deckWriteChain
+        .catch(() => undefined)
+        .then(async () => {
+            const result = await chrome.storage.local.get(STORAGE_KEYS.deck);
+            const rawEntry = result[STORAGE_KEYS.deck];
+            const current = parseStoredDeckState(rawEntry);
+            const next = mutator(current);
+
+            if (isCanonicalDeckEnvelope(rawEntry) && next === current) {
+                return current;
+            }
+
+            const serialized = serializeDeckState(next);
+            await chrome.storage.local.set({
+                [STORAGE_KEYS.deck]: serialized
+            });
+            return {
+                columns: serialized.columns
+            };
+        });
+
+    deckWriteChain = nextOperation;
+    return nextOperation;
 }
 
 export function subscribeDeckState(

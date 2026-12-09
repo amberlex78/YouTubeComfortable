@@ -3,12 +3,10 @@ import {
     addChannelColumn,
     filterSubscriptionChannels,
     hasChannelColumn,
-    markVideoWatched,
     moveChannelColumn,
     removeChannelColumn,
-    unmarkVideoWatched
+    shiftChannelColumn
 } from '../src/deck/deck-store';
-import { MAX_WATCHED_VIDEO_IDS } from '../src/shared/storage-schema';
 import type { DeckState, SubscriptionChannel } from '../src/shared/types';
 
 const SAMPLE_CHANNELS: readonly SubscriptionChannel[] = [
@@ -43,8 +41,7 @@ const SAMPLE_CHANNELS: readonly SubscriptionChannel[] = [
 
 function createEmptyState(): DeckState {
     return {
-        columns: [],
-        watchedVideoIds: []
+        columns: []
     };
 }
 
@@ -73,7 +70,7 @@ describe('deck/deck-store', () => {
         });
     });
 
-    describe('column management (hasChannelColumn, addChannelColumn, removeChannelColumn, moveChannelColumn)', () => {
+    describe('column management (hasChannelColumn, addChannelColumn, removeChannelColumn, moveChannelColumn, shiftChannelColumn)', () => {
         it('adds unique columns immutably with sequential order and detects duplicates', () => {
             const s0 = createEmptyState();
             expect(hasChannelColumn(s0, 'UC_ALPHA')).toBe(false);
@@ -152,41 +149,35 @@ describe('deck/deck-store', () => {
             expect(moveChannelColumn(state, 'UC_ALPHA', 'UC_ALPHA')).toBe(state);
             expect(moveChannelColumn(state, 'UC_ALPHA', 'NON_EXISTENT')).toBe(state);
         });
-    });
 
-    describe('watched videos (markVideoWatched, unmarkVideoWatched)', () => {
-        it('marks and unmarks video IDs immutably without duplicates', () => {
-            const s0 = createEmptyState();
-            const s1 = markVideoWatched(s0, '  vid_01  ');
-            const s2 = markVideoWatched(s1, 'vid_02');
-            const s2Dup = markVideoWatched(s2, 'vid_01');
-            const s2Empty = markVideoWatched(s2, '   ');
+        it('shifts columns left and right by one step and ignores out-of-bounds shifts', () => {
+            let state = createEmptyState();
+            for (const ch of SAMPLE_CHANNELS) {
+                state = addChannelColumn(state, ch);
+            }
 
-            expect(s0.watchedVideoIds).toEqual([]);
-            expect(s2.watchedVideoIds).toEqual(['vid_01', 'vid_02']);
-            expect(s2Dup).toBe(s2);
-            expect(s2Empty).toBe(s2);
+            // Boundary guards return exact same reference
+            expect(shiftChannelColumn(state, 'UC_ALPHA', -1)).toBe(state);
+            expect(shiftChannelColumn(state, 'UC_GAMMA', 1)).toBe(state);
+            expect(shiftChannelColumn(state, 'UNKNOWN', 1)).toBe(state);
+            expect(shiftChannelColumn(state, '   ', -1)).toBe(state);
 
-            const s3 = unmarkVideoWatched(s2, 'vid_01');
-            expect(s3.watchedVideoIds).toEqual(['vid_02']);
-            expect(unmarkVideoWatched(s3, 'missing_vid')).toBe(s3);
-            expect(unmarkVideoWatched(s3, '')).toBe(s3);
-        });
+            const shiftedRight = shiftChannelColumn(state, 'UC_ALPHA', 1);
+            expect(shiftedRight.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
+                { id: 'UC_BETA', order: 0 },
+                { id: 'UC_ALPHA', order: 1 },
+                { id: 'UC_GAMMA', order: 2 }
+            ]);
 
-        it('enforces MAX_WATCHED_VIDEO_IDS limit when marking new watched videos', () => {
-            const fullIds = Array.from(
-                { length: MAX_WATCHED_VIDEO_IDS },
-                (_, idx) => `v-${idx}`
-            );
-            const fullState: DeckState = {
-                columns: [],
-                watchedVideoIds: fullIds
-            };
+            const shiftedLeft = shiftChannelColumn(shiftedRight, 'UC_GAMMA', -1);
+            expect(shiftedLeft.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
+                { id: 'UC_BETA', order: 0 },
+                { id: 'UC_GAMMA', order: 1 },
+                { id: 'UC_ALPHA', order: 2 }
+            ]);
 
-            const next = markVideoWatched(fullState, 'v-newest');
-            expect(next.watchedVideoIds).toHaveLength(MAX_WATCHED_VIDEO_IDS);
-            expect(next.watchedVideoIds[0]).toBe('v-1');
-            expect(next.watchedVideoIds[MAX_WATCHED_VIDEO_IDS - 1]).toBe('v-newest');
+            // Original state remains untouched
+            expect(state.columns.map((c) => c.id)).toEqual(['UC_ALPHA', 'UC_BETA', 'UC_GAMMA']);
         });
     });
 });
