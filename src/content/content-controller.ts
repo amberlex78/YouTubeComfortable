@@ -7,7 +7,7 @@ import {
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
-import { getYtLanguage, observeYtLanguage, onYtNavigation } from '../youtube/spa';
+import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
@@ -190,14 +190,18 @@ function applySettings(settings: ExtensionSettings): void {
 }
 
 export function initContentController(): void {
-    const persistYtLanguage = (rawLang: string): void => {
+    const syncStoredLocale = (): void => {
+        const rawLang = getYtLanguage();
         if (rawLang) {
             void updateLocale(resolveLocale(rawLang));
         }
     };
 
-    persistYtLanguage(getYtLanguage());
-    observeYtLanguage(persistYtLanguage);
+    if (document.documentElement) {
+        syncStoredLocale();
+    } else {
+        document.addEventListener('DOMContentLoaded', syncStoredLocale, { once: true });
+    }
 
     onYtNavigation({
         onNavigateStart: () => {

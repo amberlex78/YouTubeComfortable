@@ -18,14 +18,10 @@ export interface SubscriptionsModal {
     isOpen: () => boolean;
     open: () => void;
     close: () => void;
-    setLocale: (locale: SupportedLocale) => void;
 }
-
-type EmptyErrorState = 'loggedOut' | 'unrecognizedFormat' | 'noSubscriptions' | 'loadError';
 
 interface ModalElements {
     backdrop: HTMLElement;
-    modalTitle: HTMLElement;
     subsCount: HTMLElement;
     btnRefreshSubs: HTMLButtonElement;
     btnCloseModal: HTMLButtonElement;
@@ -44,7 +40,7 @@ function queryRequired<T extends HTMLElement>(root: ParentNode, selector: string
     if (!el) {
         throw new Error(`Missing modal element: ${selector}`);
     }
-    return el as T;
+    return el;
 }
 
 function createChannelRow(
@@ -112,6 +108,8 @@ function createChannelRow(
 export function createSubscriptionsModal(
     options: SubscriptionsModalOptions = {}
 ): SubscriptionsModal {
+    const msg = getDeckMessages(options.locale ?? DEFAULT_LOCALE);
+
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
     backdrop.id = 'subs-modal';
@@ -120,12 +118,12 @@ export function createSubscriptionsModal(
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="subs-modal-title">
             <div class="modal-header">
                 <div class="modal-title-group">
-                    <h2 class="modal-title" id="subs-modal-title"></h2>
+                    <h2 class="modal-title" id="subs-modal-title">${msg.modalTitle}</h2>
                     <span class="modal-count" id="subs-count" hidden></span>
                 </div>
                 <div class="modal-header-actions">
-                    <button type="button" class="icon-btn" id="btn-refresh-subs">↻</button>
-                    <button type="button" class="icon-btn" id="btn-close-modal">✕</button>
+                    <button type="button" class="icon-btn" id="btn-refresh-subs" title="${msg.refreshSubsAria}" aria-label="${msg.refreshSubsAria}">↻</button>
+                    <button type="button" class="icon-btn" id="btn-close-modal" title="${msg.close}" aria-label="${msg.close}">✕</button>
                 </div>
             </div>
 
@@ -139,22 +137,23 @@ export function createSubscriptionsModal(
                         type="text"
                         class="search-input"
                         id="subs-search"
+                        placeholder="${msg.searchPlaceholder}"
                         autocomplete="off"
                         spellcheck="false"
                     >
-                    <button type="button" class="search-clear" id="btn-clear-search" hidden>✕</button>
+                    <button type="button" class="search-clear" id="btn-clear-search" title="${msg.clearSearchAria}" aria-label="${msg.clearSearchAria}" hidden>✕</button>
                 </div>
             </div>
 
             <div class="modal-body">
                 <div class="state-box" id="state-loading" hidden>
                     <div class="spinner" aria-hidden="true"></div>
-                    <div id="loading-label"></div>
+                    <div id="loading-label">${msg.loadingSubs}</div>
                 </div>
 
                 <div class="state-box" id="state-message" hidden>
                     <div id="message-text"></div>
-                    <button type="button" class="retry-btn" id="btn-retry" hidden></button>
+                    <button type="button" class="retry-btn" id="btn-retry" hidden>${msg.retry}</button>
                 </div>
 
                 <ul class="channel-list" id="channel-list" hidden></ul>
@@ -164,7 +163,6 @@ export function createSubscriptionsModal(
 
     const els: ModalElements = {
         backdrop,
-        modalTitle: queryRequired<HTMLElement>(backdrop, '#subs-modal-title'),
         subsCount: queryRequired<HTMLElement>(backdrop, '#subs-count'),
         btnRefreshSubs: queryRequired<HTMLButtonElement>(backdrop, '#btn-refresh-subs'),
         btnCloseModal: queryRequired<HTMLButtonElement>(backdrop, '#btn-close-modal'),
@@ -178,44 +176,17 @@ export function createSubscriptionsModal(
         channelList: queryRequired<HTMLUListElement>(backdrop, '#channel-list')
     };
 
-    let currentLocale: SupportedLocale = options.locale ?? DEFAULT_LOCALE;
     let modalOpen = false;
     let isLoading = false;
-    let loadingProgressCount: number | null = null;
-    let activeErrorState: EmptyErrorState | null = null;
     let allChannels: SubscriptionChannel[] = [];
     let isTruncated = false;
     let searchQuery = '';
-
-    function applyStaticTranslations(): void {
-        const msg = getDeckMessages(currentLocale);
-        els.modalTitle.textContent = msg.modalTitle;
-        els.btnRefreshSubs.title = msg.refreshSubsAria;
-        els.btnRefreshSubs.setAttribute('aria-label', msg.refreshSubsAria);
-        els.btnCloseModal.title = msg.close;
-        els.btnCloseModal.setAttribute('aria-label', msg.close);
-        els.searchInput.placeholder = msg.searchPlaceholder;
-        els.btnClearSearch.title = msg.clearSearchAria;
-        els.btnClearSearch.setAttribute('aria-label', msg.clearSearchAria);
-        els.btnRetry.textContent = msg.retry;
-    }
-
-    function updateLoadingLabel(): void {
-        const msg = getDeckMessages(currentLocale);
-        els.loadingLabel.textContent =
-            loadingProgressCount !== null
-                ? formatMessage(msg.loadingSubsProgress, { count: loadingProgressCount })
-                : msg.loadingSubs;
-    }
-
-    applyStaticTranslations();
 
     function renderChannelsView(): void {
         if (isLoading) {
             return;
         }
 
-        const msg = getDeckMessages(currentLocale);
         const total = allChannels.length;
         const trimmedQuery = searchQuery.trim();
         const filtered = filterSubscriptionChannels(allChannels, trimmedQuery);
@@ -259,20 +230,19 @@ export function createSubscriptionsModal(
         forceRefresh = false
     }: { forceRefresh?: boolean } = {}): Promise<void> {
         isLoading = true;
-        loadingProgressCount = null;
-        activeErrorState = null;
         els.channelList.hidden = true;
         els.stateMessage.hidden = true;
         els.stateLoading.hidden = false;
-        updateLoadingLabel();
+        els.loadingLabel.textContent = msg.loadingSubs;
 
         try {
             const result = await fetchSubscriptions({
                 forceRefresh,
                 onProgress: (partialChannels) => {
                     if (isLoading) {
-                        loadingProgressCount = partialChannels.length;
-                        updateLoadingLabel();
+                        els.loadingLabel.textContent = formatMessage(msg.loadingSubsProgress, {
+                            count: partialChannels.length
+                        });
                     }
                 }
             });
@@ -289,41 +259,23 @@ export function createSubscriptionsModal(
                 els.btnRetry.hidden = false;
 
                 if (result.loggedOut) {
-                    activeErrorState = 'loggedOut';
+                    els.messageText.textContent = msg.loggedOut;
                 } else if (result.unrecognizedFormat) {
-                    activeErrorState = 'unrecognizedFormat';
+                    els.messageText.textContent = msg.unrecognizedFormat;
                 } else {
-                    activeErrorState = 'noSubscriptions';
+                    els.messageText.textContent = msg.noSubscriptions;
                 }
-                els.messageText.textContent = getDeckMessages(currentLocale)[activeErrorState];
                 return;
             }
 
             renderChannelsView();
         } catch {
             isLoading = false;
-            activeErrorState = 'loadError';
             els.stateLoading.hidden = true;
             els.channelList.hidden = true;
             els.stateMessage.hidden = false;
             els.btnRetry.hidden = false;
-            els.messageText.textContent = getDeckMessages(currentLocale).loadError;
-        }
-    }
-
-    function setLocale(nextLocale: SupportedLocale): void {
-        if (nextLocale === currentLocale) {
-            return;
-        }
-        currentLocale = nextLocale;
-        applyStaticTranslations();
-
-        if (isLoading) {
-            updateLoadingLabel();
-        } else if (activeErrorState !== null) {
-            els.messageText.textContent = getDeckMessages(currentLocale)[activeErrorState];
-        } else if (allChannels.length > 0 || !els.stateMessage.hidden) {
-            renderChannelsView();
+            els.messageText.textContent = msg.loadError;
         }
     }
 
@@ -404,7 +356,6 @@ export function createSubscriptionsModal(
         element: backdrop,
         isOpen: () => modalOpen,
         open,
-        close,
-        setLocale
+        close
     };
 }

@@ -26,7 +26,6 @@ export interface DeckHostBridge {
     openDeckPage: (options?: { updateHistory?: boolean }) => void;
     closeDeckPage: (options?: { restoreScroll?: boolean; clearHash?: boolean }) => void;
     ensureSidebarEntries: () => void;
-    setNavLabel: (label: string) => void;
     start: () => void;
 }
 
@@ -98,25 +97,6 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let previousScrollY = 0;
     let rafPending = false;
     let started = false;
-    let navLabel = options.navLabel;
-
-    function setNavLabel(nextLabel: string): void {
-        if (nextLabel === navLabel) {
-            return;
-        }
-        navLabel = nextLabel;
-        for (const id of [GUIDE_ENTRY_ID, MINI_GUIDE_ENTRY_ID]) {
-            const entry = document.getElementById(id);
-            if (!entry) {
-                continue;
-            }
-            entry.setAttribute('title', navLabel);
-            const labelEl = entry.querySelector<HTMLElement>('.ytc-nav-label');
-            if (labelEl) {
-                labelEl.textContent = navLabel;
-            }
-        }
-    }
 
     function isPageOpen(): boolean {
         return document.documentElement.dataset.ytcDeckPage === 'open';
@@ -148,12 +128,12 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         el.dataset.active = String(isPageOpen());
         el.setAttribute('role', 'button');
         el.setAttribute('tabindex', '0');
-        el.setAttribute('title', navLabel);
+        el.setAttribute('title', options.navLabel);
 
         const icon = createNavIconElement();
         const label = document.createElement('span');
         label.className = 'ytc-nav-label';
-        label.textContent = navLabel;
+        label.textContent = options.navLabel;
 
         el.append(icon, label);
 
@@ -376,7 +356,6 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         openDeckPage,
         closeDeckPage,
         ensureSidebarEntries,
-        setNavLabel,
         start
     };
 }

@@ -96,44 +96,6 @@ export function getYtLanguage(): string {
     return document.documentElement?.getAttribute('lang')?.trim() ?? '';
 }
 
-export function observeYtLanguage(onChange: (lang: string) => void): () => void {
-    let observer: MutationObserver | null = null;
-    let lastLang = getYtLanguage();
-
-    const emitIfChanged = (): void => {
-        const nextLang = getYtLanguage();
-        if (nextLang && nextLang !== lastLang) {
-            lastLang = nextLang;
-            onChange(nextLang);
-        }
-    };
-
-    const attach = (): void => {
-        const root = document.documentElement;
-        if (!root || observer) {
-            return;
-        }
-        emitIfChanged();
-        observer = new MutationObserver(emitIfChanged);
-        observer.observe(root, {
-            attributes: true,
-            attributeFilter: ['lang']
-        });
-    };
-
-    if (document.documentElement) {
-        attach();
-    } else {
-        document.addEventListener('DOMContentLoaded', attach, { once: true });
-    }
-
-    return () => {
-        document.removeEventListener('DOMContentLoaded', attach);
-        observer?.disconnect();
-        observer = null;
-    };
-}
-
 export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions): () => void {
     const { isEntryMissing, onShouldSync, debounceMs = 200 } = options;
     const observeRoot = document.body || document.documentElement;

@@ -117,14 +117,6 @@ export function subscribeSettings(
     });
 }
 
-export function subscribeSettingsState(
-    onChange: (state: SettingsState) => void
-): () => void {
-    return subscribeLocalKey(STORAGE_KEYS.settings, (change) => {
-        onChange(parseStoredSettingsState(change.newValue));
-    });
-}
-
 export async function loadDeckState(): Promise<DeckState> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.deck);
     return parseStoredDeckState(result[STORAGE_KEYS.deck]);
