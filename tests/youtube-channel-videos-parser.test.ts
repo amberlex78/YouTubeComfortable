@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+    buildChannelVideosUrl,
     isUnrecognizedChannelVideosPayload,
     parseChannelVideosResponse
 } from '../src/youtube/channel-videos-parser';
@@ -12,6 +13,48 @@ function loadJsonFixture(name: string): unknown {
 }
 
 describe('channel-videos-parser', () => {
+    it('normalizes channel URLs into canonical /videos endpoints', () => {
+        expect(
+            buildChannelVideosUrl({
+                channelId: 'UC123',
+                handle: '@serhii',
+                url: 'https://www.youtube.com/@serhii/featured?sub_confirmation=1'
+            })
+        ).toBe('https://www.youtube.com/@serhii/videos');
+
+        expect(
+            buildChannelVideosUrl({
+                channelId: 'UC123',
+                handle: '@serhii',
+                url: 'https://www.youtube.com/@serhii/videos/'
+            })
+        ).toBe('https://www.youtube.com/@serhii/videos');
+
+        expect(
+            buildChannelVideosUrl({
+                channelId: 'UC123',
+                handle: 'serhii',
+                url: ''
+            })
+        ).toBe('https://www.youtube.com/@serhii/videos');
+
+        expect(
+            buildChannelVideosUrl({
+                channelId: 'UC_FALLBACK',
+                handle: '',
+                url: ''
+            })
+        ).toBe('https://www.youtube.com/channel/UC_FALLBACK/videos');
+
+        expect(
+            buildChannelVideosUrl({
+                channelId: '',
+                handle: '',
+                url: ''
+            })
+        ).toBe('');
+    });
+
     it('parses classic Polymer channel videos, filters duplicates/shorts, and extracts continuation', () => {
         const payload = loadJsonFixture('channel-videos-polymer.json');
         const result = parseChannelVideosResponse(payload);

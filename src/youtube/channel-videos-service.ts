@@ -1,16 +1,14 @@
 import type { DeckColumnConfig, DeckVideoItem } from '../shared/types';
 import {
+    buildChannelVideosUrl,
     isUnrecognizedChannelVideosPayload,
     parseChannelVideosResponse
 } from './channel-videos-parser';
-import { postInnerTubeBrowse } from './innertube-client';
+import { fetchYouTubeInitialPage, postInnerTubeBrowse } from './innertube-client';
 import {
     DEFAULT_YOUTUBE_ORIGIN,
     type YtCfgData,
-    extractYtCfg,
-    extractYtInitialData,
-    isLoggedOutResponse,
-    normalizeChannelUrl
+    isLoggedOutResponse
 } from './json-utils';
 
 export type ChannelVideosFetchStatus =
@@ -39,7 +37,6 @@ interface ChannelFeedCacheEntry {
 }
 
 const MAX_CONCURRENT_REQUESTS = 4;
-const TRAILING_TAB_RE = /\/(?:featured|videos|shorts|streams|playlists|community|posts|about)$/i;
 
 const feedCache = new Map<string, ChannelFeedCacheEntry>();
 let activeRequests = 0;
@@ -70,38 +67,9 @@ async function withRequestSlot<T>(task: () => Promise<T>): Promise<T> {
     }
 }
 
-export function buildChannelVideosUrl(
-    channel: Pick<DeckColumnConfig, 'channelId' | 'handle' | 'url'>,
-    origin: string = getOrigin()
-): string {
-    const rawCandidate =
-        channel.url.trim() ||
-        (channel.handle.trim()
-            ? channel.handle.startsWith('@')
-                ? `/${channel.handle.trim()}`
-                : `/@${channel.handle.trim()}`
-            : '') ||
-        (channel.channelId.trim() ? `/channel/${channel.channelId.trim()}` : '');
-
-    if (!rawCandidate) {
-        return '';
-    }
-
-    const normalized = normalizeChannelUrl(rawCandidate, origin)
-        .split(/[?#]/)[0]
-        .replace(/\/+$/, '')
-        .replace(TRAILING_TAB_RE, '');
-
-    return normalized ? `${normalized}/videos` : '';
-}
-
-function getChannelKey(channel: Pick<DeckColumnConfig, 'id' | 'channelId'>): string {
-    return channel.channelId || channel.id;
-}
-
-export function clearChannelVideosCache(channelKey?: string): void {
-    if (channelKey) {
-        feedCache.delete(channelKey);
+export function clearChannelVideosCache(channelId?: string): void {
+    if (channelId) {
+        feedCache.delete(channelId);
         return;
     }
     feedCache.clear();
@@ -111,9 +79,9 @@ export async function fetchChannelVideosInitial(
     channel: DeckColumnConfig,
     options: FetchChannelVideosOptions = {}
 ): Promise<ChannelVideosResult> {
-    const channelKey = getChannelKey(channel);
+    const { channelId } = channel;
     if (!options.forceRefresh) {
-        const cached = feedCache.get(channelKey);
+        const cached = feedCache.get(channelId);
         if (cached) {
             return {
                 status: cached.videos.length > 0 ? 'ok' : 'empty',
@@ -122,7 +90,7 @@ export async function fetchChannelVideosInitial(
             };
         }
     } else {
-        feedCache.delete(channelKey);
+        feedCache.delete(channelId);
     }
 
     const origin = getOrigin();
@@ -132,31 +100,17 @@ export async function fetchChannelVideosInitial(
     }
 
     return withRequestSlot(async () => {
-        let response: Response;
-        try {
-            response = await fetch(targetUrl, { credentials: 'include' });
-        } catch (err) {
+        const page = await fetchYouTubeInitialPage(targetUrl);
+        if (!page.ok) {
             return {
                 status: 'error',
                 videos: [],
                 hasMore: false,
-                errorMessage: err instanceof Error ? err.message : undefined
+                errorMessage: page.errorMessage
             };
         }
 
-        if (!response.ok) {
-            return {
-                status: 'error',
-                videos: [],
-                hasMore: false,
-                errorMessage: `HTTP ${response.status}`
-            };
-        }
-
-        const html = await response.text();
-        const initialData = extractYtInitialData(html);
-        const ytcfg = extractYtCfg(html);
-
+        const { initialData, ytcfg } = page;
         if (!initialData) {
             if (isLoggedOutResponse({}, ytcfg)) {
                 return { status: 'loggedOut', videos: [], hasMore: false };
@@ -172,7 +126,7 @@ export async function fetchChannelVideosInitial(
             if (isUnrecognizedChannelVideosPayload(initialData, parsed)) {
                 return { status: 'unrecognizedFormat', videos: [], hasMore: false };
             }
-            feedCache.set(channelKey, {
+            feedCache.set(channelId, {
                 videos: [],
                 continuationToken: '',
                 ytcfg,
@@ -181,12 +135,11 @@ export async function fetchChannelVideosInitial(
             return { status: 'empty', videos: [], hasMore: false };
         }
 
-        const seenVideoIds = new Set(parsed.videos.map((video) => video.videoId));
-        feedCache.set(channelKey, {
+        feedCache.set(channelId, {
             videos: [...parsed.videos],
             continuationToken: parsed.continuationToken,
             ytcfg,
-            seenVideoIds
+            seenVideoIds: new Set(parsed.videos.map((video) => video.videoId))
         });
 
         return {
@@ -198,9 +151,9 @@ export async function fetchChannelVideosInitial(
 }
 
 export async function fetchChannelVideosMore(
-    channelKey: string
+    channelId: string
 ): Promise<ChannelVideosResult> {
-    const entry = feedCache.get(channelKey);
+    const entry = feedCache.get(channelId);
     if (!entry) {
         return { status: 'error', videos: [], hasMore: false };
     }
@@ -226,7 +179,7 @@ export async function fetchChannelVideosMore(
             };
         }
 
-        const currentEntry = feedCache.get(channelKey);
+        const currentEntry = feedCache.get(channelId);
         if (!currentEntry || currentEntry !== entry) {
             return {
                 status: 'ok',

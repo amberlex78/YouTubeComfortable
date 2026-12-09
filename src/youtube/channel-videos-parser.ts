@@ -1,10 +1,11 @@
-import type { DeckVideoItem } from '../shared/types';
+import type { DeckColumnConfig, DeckVideoItem } from '../shared/types';
 import {
     DEFAULT_YOUTUBE_ORIGIN,
     extractContinuationToken,
     getNestedRecord,
     getNestedString,
     isRecord,
+    normalizeChannelUrl,
     normalizeThumbnailUrl,
     readText
 } from './json-utils';
@@ -12,6 +13,31 @@ import {
 export interface ParsedChannelVideosPage {
     videos: DeckVideoItem[];
     continuationToken: string;
+}
+
+const TRAILING_CHANNEL_TAB_RE =
+    /\/(?:featured|videos|shorts|streams|playlists|community|posts|about)$/i;
+
+export function buildChannelVideosUrl(
+    channel: Pick<DeckColumnConfig, 'channelId' | 'handle' | 'url'>,
+    origin: string = DEFAULT_YOUTUBE_ORIGIN
+): string {
+    const rawHandle = channel.handle.trim();
+    const rawCandidate =
+        channel.url.trim() ||
+        (rawHandle ? (rawHandle.startsWith('@') ? `/${rawHandle}` : `/@${rawHandle}`) : '') ||
+        (channel.channelId.trim() ? `/channel/${channel.channelId.trim()}` : '');
+
+    if (!rawCandidate) {
+        return '';
+    }
+
+    const normalized = normalizeChannelUrl(rawCandidate, origin)
+        .split(/[?#]/)[0]
+        .replace(/\/+$/, '')
+        .replace(TRAILING_CHANNEL_TAB_RE, '');
+
+    return normalized ? `${normalized}/videos` : '';
 }
 
 const SKIP_CONTAINER_KEYS = new Set([

@@ -24,7 +24,6 @@ export const en: LocaleMessages = Object.freeze({
         navLabel: 'Video Deck',
         tabLabel: 'Channel feeds',
         addChannel: '+ Add channel',
-        refreshAll: 'Refresh all',
         refreshAllAria: 'Refresh all columns',
         close: 'Close',
         emptyHint: 'Choose a channel to see a feed of new videos.',

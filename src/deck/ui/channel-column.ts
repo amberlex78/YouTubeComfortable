@@ -163,7 +163,7 @@ export function createChannelColumn(
 ): ChannelColumnComponent {
     const { column } = options;
     const msg = getDeckMessages(options.locale ?? DEFAULT_LOCALE);
-    const columnId = column.channelId || column.id;
+    const { channelId: columnId } = column;
 
     const section = document.createElement('section');
     section.className = 'deck-column';

@@ -22,7 +22,6 @@ export const uk = Object.freeze({
         navLabel: 'Відеодека',
         tabLabel: 'Стрічки каналів',
         addChannel: '+ Додати канал',
-        refreshAll: 'Оновити все',
         refreshAllAria: 'Оновити всі колонки',
         close: 'Закрити',
         emptyHint: 'Оберіть канал, щоб бачити стрічку нових відео.',

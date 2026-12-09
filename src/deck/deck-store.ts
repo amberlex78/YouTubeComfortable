@@ -4,6 +4,12 @@ import type {
     SubscriptionChannel
 } from '../shared/types';
 
+export function resolveSubscriptionChannelId(
+    channel: Pick<SubscriptionChannel, 'id' | 'channelId'>
+): string {
+    return (channel.channelId || channel.id).trim();
+}
+
 export function filterSubscriptionChannels(
     channels: readonly SubscriptionChannel[],
     query: string
@@ -20,15 +26,15 @@ export function filterSubscriptionChannels(
     });
 }
 
-function matchesColumnKey(column: DeckColumnConfig, targetId: string): boolean {
-    return column.channelId === targetId || column.id === targetId;
-}
-
-function reindexColumns(columns: readonly DeckColumnConfig[]): DeckColumnConfig[] {
-    return columns.map((col, index) => ({
-        ...col,
-        order: index
-    }));
+function reorderColumnAt(
+    columns: readonly DeckColumnConfig[],
+    fromIndex: number,
+    toIndex: number
+): DeckColumnConfig[] {
+    const nextColumns = [...columns];
+    const [moved] = nextColumns.splice(fromIndex, 1);
+    nextColumns.splice(toIndex, 0, moved);
+    return nextColumns;
 }
 
 export function hasChannelColumn(state: DeckState, channelId: string): boolean {
@@ -36,90 +42,84 @@ export function hasChannelColumn(state: DeckState, channelId: string): boolean {
     if (!cleanId) {
         return false;
     }
-    return state.columns.some((col) => matchesColumnKey(col, cleanId));
+    return state.columns.some((col) => col.channelId === cleanId);
 }
 
 export function addChannelColumn(
     state: DeckState,
     channel: SubscriptionChannel
 ): DeckState {
-    const effectiveId = (channel.channelId || channel.id).trim();
-    if (!effectiveId || hasChannelColumn(state, effectiveId)) {
+    const channelId = resolveSubscriptionChannelId(channel);
+    if (!channelId || hasChannelColumn(state, channelId)) {
         return state;
     }
 
     const nextColumn: DeckColumnConfig = {
-        id: effectiveId,
-        channelId: effectiveId,
+        channelId,
         title: channel.title,
         handle: channel.handle,
         avatar: channel.avatar,
-        url: channel.url,
-        order: state.columns.length
+        url: channel.url
     };
 
     return {
         ...state,
-        columns: reindexColumns([...state.columns, nextColumn])
+        columns: [...state.columns, nextColumn]
     };
 }
 
-export function removeChannelColumn(state: DeckState, columnId: string): DeckState {
-    const cleanId = columnId.trim();
+export function removeChannelColumn(state: DeckState, channelId: string): DeckState {
+    const cleanId = channelId.trim();
     if (!cleanId) {
         return state;
     }
 
-    const remaining = state.columns.filter((col) => !matchesColumnKey(col, cleanId));
+    const remaining = state.columns.filter((col) => col.channelId !== cleanId);
     if (remaining.length === state.columns.length) {
         return state;
     }
 
     return {
         ...state,
-        columns: reindexColumns(remaining)
+        columns: remaining
     };
 }
 
 export function moveChannelColumn(
     state: DeckState,
-    fromColumnId: string,
-    toColumnId: string
+    fromChannelId: string,
+    toChannelId: string
 ): DeckState {
-    const cleanFrom = fromColumnId.trim();
-    const cleanTo = toColumnId.trim();
+    const cleanFrom = fromChannelId.trim();
+    const cleanTo = toChannelId.trim();
     if (!cleanFrom || !cleanTo || cleanFrom === cleanTo) {
         return state;
     }
 
-    const fromIndex = state.columns.findIndex((col) => matchesColumnKey(col, cleanFrom));
-    const toIndex = state.columns.findIndex((col) => matchesColumnKey(col, cleanTo));
+    const fromIndex = state.columns.findIndex((col) => col.channelId === cleanFrom);
+    const toIndex = state.columns.findIndex((col) => col.channelId === cleanTo);
 
     if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
         return state;
     }
 
-    const nextColumns = [...state.columns];
-    const [moved] = nextColumns.splice(fromIndex, 1);
-    nextColumns.splice(toIndex, 0, moved);
-
     return {
         ...state,
-        columns: reindexColumns(nextColumns)
+        columns: reorderColumnAt(state.columns, fromIndex, toIndex)
     };
 }
 
 export function shiftChannelColumn(
     state: DeckState,
-    columnId: string,
+    channelId: string,
     direction: -1 | 1
 ): DeckState {
-    const cleanId = columnId.trim();
+    const cleanId = channelId.trim();
     if (!cleanId) {
         return state;
     }
 
-    const fromIndex = state.columns.findIndex((col) => matchesColumnKey(col, cleanId));
+    const fromIndex = state.columns.findIndex((col) => col.channelId === cleanId);
     if (fromIndex === -1) {
         return state;
     }
@@ -129,12 +129,8 @@ export function shiftChannelColumn(
         return state;
     }
 
-    const nextColumns = [...state.columns];
-    const [moved] = nextColumns.splice(fromIndex, 1);
-    nextColumns.splice(toIndex, 0, moved);
-
     return {
         ...state,
-        columns: reindexColumns(nextColumns)
+        columns: reorderColumnAt(state.columns, fromIndex, toIndex)
     };
 }

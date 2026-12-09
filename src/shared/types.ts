@@ -57,13 +57,11 @@ export interface DeckVideoItem {
 }
 
 export interface DeckColumnConfig {
-    id: string;
     channelId: string;
     title: string;
     handle: string;
     avatar: string;
     url: string;
-    order: number;
 }
 
 export interface DeckState {

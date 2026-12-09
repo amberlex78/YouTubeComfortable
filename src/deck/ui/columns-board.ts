@@ -161,7 +161,7 @@ export function createColumnsBoard(options: ColumnsBoardOptions): ColumnsBoard {
     });
 
     function syncColumns(columns: readonly DeckColumnConfig[]): void {
-        const nextIds = columns.map((col) => col.channelId || col.id);
+        const nextIds = columns.map((col) => col.channelId);
         const nextIdSet = new Set(nextIds);
 
         for (const [colId, comp] of columnMap.entries()) {
@@ -177,7 +177,7 @@ export function createColumnsBoard(options: ColumnsBoardOptions): ColumnsBoard {
 
         for (let i = 0; i < columns.length; i++) {
             const col = columns[i];
-            const colId = col.channelId || col.id;
+            const colId = col.channelId;
             let comp = columnMap.get(colId);
 
             if (!comp) {

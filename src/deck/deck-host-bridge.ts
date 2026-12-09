@@ -1,4 +1,3 @@
-import { syncGuideSections } from '../content/content-controller';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
 import {
     isYtDarkTheme,
@@ -18,6 +17,7 @@ export interface DeckHostBridgeOptions {
     navLabel: string;
     onMountShadowRoot: (shadowRoot: ShadowRoot) => void;
     onBeforeClose?: () => void;
+    onSidebarSynced?: () => void;
 }
 
 export interface DeckHostBridge {
@@ -246,7 +246,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             miniEntry.dataset.active = String(isPageOpen());
         }
 
-        syncGuideSections();
+        options.onSidebarSynced?.();
 
         if (window.location.hash === DECK_HASH && !isPageOpen()) {
             openDeckPage({ updateHistory: false });

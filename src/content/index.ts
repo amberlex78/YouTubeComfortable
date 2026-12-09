@@ -1,5 +1,5 @@
-import { initContentController } from './content-controller';
 import { initDeck } from '../deck/deck';
+import { initContentController, syncGuideSections } from './content-controller';
 
 initContentController();
-initDeck();
+initDeck({ onSidebarSynced: syncGuideSections });

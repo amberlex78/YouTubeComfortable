@@ -26,10 +26,6 @@ export interface PersistedDeckStateV1 {
     columns: DeckColumnConfig[];
 }
 
-export const DEFAULT_DECK_STATE: Readonly<DeckState> = Object.freeze({
-    columns: []
-});
-
 function isPlainObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -69,10 +65,6 @@ export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
     return parseStoredSettingsState(rawEntry).settings;
 }
 
-export function parseStoredLocale(rawEntry: unknown): SupportedLocale {
-    return parseStoredSettingsState(rawEntry).locale;
-}
-
 export function serializeSettings(
     settings: ExtensionSettings,
     locale: SupportedLocale = DEFAULT_LOCALE
@@ -84,54 +76,22 @@ export function serializeSettings(
     };
 }
 
-interface ParsedColumnCandidate {
-    column: DeckColumnConfig;
-    dedupeKey: string;
-    rawOrder: number;
-    initialIndex: number;
-}
-
-function parseColumnCandidate(
-    rawColumn: unknown,
-    initialIndex: number
-): ParsedColumnCandidate | null {
+function parseColumn(rawColumn: unknown): DeckColumnConfig | null {
     if (!isPlainObject(rawColumn)) {
         return null;
     }
 
-    const rawChannelId = typeof rawColumn.channelId === 'string' ? rawColumn.channelId.trim() : '';
-    const rawId = typeof rawColumn.id === 'string' ? rawColumn.id.trim() : '';
-
-    if (!rawChannelId && !rawId) {
+    const channelId = typeof rawColumn.channelId === 'string' ? rawColumn.channelId.trim() : '';
+    if (!channelId) {
         return null;
     }
 
-    const channelId = rawChannelId || rawId;
-    const id = rawId || rawChannelId;
-    const dedupeKey = channelId || id;
-
-    const title = typeof rawColumn.title === 'string' ? rawColumn.title : '';
-    const handle = typeof rawColumn.handle === 'string' ? rawColumn.handle : '';
-    const avatar = typeof rawColumn.avatar === 'string' ? rawColumn.avatar : '';
-    const url = typeof rawColumn.url === 'string' ? rawColumn.url : '';
-    const rawOrder =
-        typeof rawColumn.order === 'number' && Number.isFinite(rawColumn.order)
-            ? rawColumn.order
-            : Number.MAX_SAFE_INTEGER;
-
     return {
-        column: {
-            id,
-            channelId,
-            title,
-            handle,
-            avatar,
-            url,
-            order: 0
-        },
-        dedupeKey,
-        rawOrder,
-        initialIndex
+        channelId,
+        title: typeof rawColumn.title === 'string' ? rawColumn.title : '',
+        handle: typeof rawColumn.handle === 'string' ? rawColumn.handle : '',
+        avatar: typeof rawColumn.avatar === 'string' ? rawColumn.avatar : '',
+        url: typeof rawColumn.url === 'string' ? rawColumn.url : ''
     };
 }
 
@@ -140,28 +100,16 @@ function sanitizeColumns(rawColumns: unknown): DeckColumnConfig[] {
         return [];
     }
 
-    const candidates: ParsedColumnCandidate[] = [];
-    for (let i = 0; i < rawColumns.length; i++) {
-        const parsed = parseColumnCandidate(rawColumns[i], i);
-        if (parsed) {
-            candidates.push(parsed);
-        }
-    }
-
-    candidates.sort((a, b) => a.rawOrder - b.rawOrder || a.initialIndex - b.initialIndex);
-
-    const seenKeys = new Set<string>();
+    const seenIds = new Set<string>();
     const normalized: DeckColumnConfig[] = [];
 
-    for (const candidate of candidates) {
-        if (seenKeys.has(candidate.dedupeKey)) {
+    for (const item of rawColumns) {
+        const column = parseColumn(item);
+        if (!column || seenIds.has(column.channelId)) {
             continue;
         }
-        seenKeys.add(candidate.dedupeKey);
-        normalized.push({
-            ...candidate.column,
-            order: normalized.length
-        });
+        seenIds.add(column.channelId);
+        normalized.push(column);
     }
 
     return normalized;
@@ -180,13 +128,8 @@ export function parseStoredDeckState(rawEntry: unknown): DeckState {
 }
 
 export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
-    const normalized = parseStoredDeckState({
-        version: CURRENT_SCHEMA_VERSION,
-        columns: state.columns
-    });
-
     return {
         version: CURRENT_SCHEMA_VERSION,
-        columns: normalized.columns
+        columns: sanitizeColumns(state.columns)
     };
 }

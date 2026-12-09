@@ -3,12 +3,8 @@ import type {
     FetchSubscriptionsResult,
     SubscriptionChannel
 } from '../shared/types';
-import { postInnerTubeBrowse } from './innertube-client';
-import {
-    extractYtCfg,
-    extractYtInitialData,
-    isLoggedOutResponse
-} from './json-utils';
+import { fetchYouTubeInitialPage, postInnerTubeBrowse } from './innertube-client';
+import { isLoggedOutResponse } from './json-utils';
 import {
     collectFromTree,
     isUnrecognizedSubscriptionsPayload
@@ -23,23 +19,12 @@ async function loadSubscriptionsInternal(
     onProgress?: (channels: SubscriptionChannel[]) => void
 ): Promise<FetchSubscriptionsResult> {
     const origin = window.location.origin;
-    const feedUrl = `${origin}/feed/channels`;
-    const response = await fetch(feedUrl, {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-            Accept: 'text/html,application/xhtml+xml'
-        }
-    });
-
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+    const page = await fetchYouTubeInitialPage(`${origin}/feed/channels`);
+    if (!page.ok) {
+        throw new Error(page.errorMessage);
     }
 
-    const html = await response.text();
-    const initialData = extractYtInitialData(html);
-    const ytcfg = extractYtCfg(html);
-
+    const { initialData, ytcfg } = page;
     if (!initialData) {
         throw new Error('Не вдалося розпізнати дані сторінки YouTube.');
     }
@@ -65,32 +50,27 @@ async function loadSubscriptionsInternal(
         visitedTokens.add(nextToken);
         pagesLoaded++;
 
-        try {
-            const contData = await postInnerTubeBrowse({ continuation: nextToken }, ytcfg);
-            if (!contData) {
-                break;
-            }
-            const newTokens: string[] = [];
-            collectFromTree(
-                contData.onResponseReceivedActions ??
-                    contData.onResponseReceivedEndpoints ??
-                    contData.continuationContents ??
-                    contData,
-                channelsMap,
-                newTokens,
-                origin
-            );
-            for (const t of newTokens) {
-                if (!visitedTokens.has(t)) {
-                    pendingTokens.push(t);
-                }
-            }
-            if (typeof onProgress === 'function') {
-                onProgress(Array.from(channelsMap.values()));
-            }
-        } catch {
-            // Якщо дозавантаження наступної порції не вдалося — повертаємо вже зібрані канали
+        const contData = await postInnerTubeBrowse({ continuation: nextToken }, ytcfg);
+        if (!contData) {
             break;
+        }
+        const newTokens: string[] = [];
+        collectFromTree(
+            contData.onResponseReceivedActions ??
+                contData.onResponseReceivedEndpoints ??
+                contData.continuationContents ??
+                contData,
+            channelsMap,
+            newTokens,
+            origin
+        );
+        for (const t of newTokens) {
+            if (!visitedTokens.has(t)) {
+                pendingTokens.push(t);
+            }
+        }
+        if (typeof onProgress === 'function') {
+            onProgress(Array.from(channelsMap.values()));
         }
     }
 
@@ -137,8 +117,4 @@ export async function fetchSubscriptions({
         });
 
     return inFlightPromise;
-}
-
-export function clearSubscriptionsCache(): void {
-    cachedResult = null;
 }

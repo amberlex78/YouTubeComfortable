@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import {
     CURRENT_SCHEMA_VERSION,
-    DEFAULT_DECK_STATE,
     isCanonicalDeckEnvelope,
     isCanonicalSettingsEnvelope,
     parseStoredDeckState,
-    parseStoredLocale,
     parseStoredSettings,
     parseStoredSettingsState,
     serializeDeckState,
@@ -21,9 +19,6 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             deck: 'ytc_deck'
         });
         expect(CURRENT_SCHEMA_VERSION).toBe(1);
-        expect(DEFAULT_DECK_STATE).toEqual({
-            columns: []
-        });
     });
 
     describe('parseStoredSettings & serializeSettings', () => {
@@ -46,7 +41,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                     hideShorts: false,
                     hideFooterInfo: false,
                     showYouDownloads: 'invalid',
-                    extraLegacyField: true
+                    extraUnknownField: true
                 }
             });
 
@@ -88,11 +83,10 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                 locale: 'en'
             });
             expect(parseStoredSettings(persistedEn)).toEqual(custom);
-            expect(parseStoredLocale(persistedEn)).toBe('en');
         });
 
         it('normalizes missing or invalid locale in PersistedSettingsV1 to default uk', () => {
-            expect(parseStoredLocale(undefined)).toBe('uk');
+            expect(parseStoredSettingsState(undefined).locale).toBe('uk');
             expect(isCanonicalSettingsEnvelope(undefined)).toBe(false);
             expect(
                 isCanonicalSettingsEnvelope({ version: 1, settings: DEFAULT_SETTINGS })
@@ -115,16 +109,13 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
 
     describe('parseStoredDeckState & serializeDeckState', () => {
         it('returns empty fresh DeckState for invalid or unversioned entries', () => {
-            const fromUndefined = parseStoredDeckState(undefined);
-            expect(fromUndefined).toEqual({ columns: [] });
-            expect(fromUndefined.columns).not.toBe(DEFAULT_DECK_STATE.columns);
-
+            expect(parseStoredDeckState(undefined)).toEqual({ columns: [] });
             expect(parseStoredDeckState(null)).toEqual({ columns: [] });
             expect(parseStoredDeckState([])).toEqual({ columns: [] });
             expect(
                 parseStoredDeckState({
                     version: 99,
-                    columns: [{ id: 'UC1', channelId: 'UC1' }]
+                    columns: [{ channelId: 'UC1' }]
                 })
             ).toEqual({ columns: [] });
 
@@ -133,43 +124,35 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             expect(isCanonicalDeckEnvelope({ version: 1, columns: [] })).toBe(true);
         });
 
-        it('validates column fields, drops invalid/duplicate columns, and normalizes order (0..N-1)', () => {
+        it('validates column fields, drops invalid/duplicate columns, and preserves array order', () => {
             const parsed = parseStoredDeckState({
                 version: 1,
                 columns: [
                     null,
                     'not-an-object',
-                    { id: '   ', channelId: '' }, // invalid: empty id and channelId
+                    { channelId: '   ' },
                     {
-                        id: 'col-second',
+                        channelId: ' UC_FIRST ',
+                        title: 'Перший канал',
+                        handle: null,
+                        avatar: 123,
+                        url: undefined
+                    },
+                    {
                         channelId: 'UC_SECOND',
                         title: 'Другий канал',
                         handle: '@second',
                         avatar: 'https://yt3.ggpht.com/second.jpg',
-                        url: 'https://www.youtube.com/@second',
-                        order: 10
+                        url: 'https://www.youtube.com/@second'
                     },
                     {
-                        // Missing channelId -> falls back to id; lower order -> sorted first
-                        id: 'UC_FIRST',
-                        title: 'Перший канал',
-                        handle: null,
-                        avatar: 123,
-                        url: undefined,
-                        order: 2
-                    },
-                    {
-                        // Duplicate by channelId -> discarded
-                        id: 'col-dup',
                         channelId: 'UC_SECOND',
                         title: 'Дублікат другого каналу',
                         handle: '@dup',
                         avatar: '',
-                        url: '',
-                        order: 99
+                        url: ''
                     },
                     {
-                        // Missing id -> falls back to channelId; missing order -> placed at end
                         channelId: 'UC_THIRD',
                         title: 'Третій канал',
                         handle: '@third',
@@ -181,31 +164,25 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
 
             expect(parsed.columns).toEqual([
                 {
-                    id: 'UC_FIRST',
                     channelId: 'UC_FIRST',
                     title: 'Перший канал',
                     handle: '',
                     avatar: '',
-                    url: '',
-                    order: 0
+                    url: ''
                 },
                 {
-                    id: 'col-second',
                     channelId: 'UC_SECOND',
                     title: 'Другий канал',
                     handle: '@second',
                     avatar: 'https://yt3.ggpht.com/second.jpg',
-                    url: 'https://www.youtube.com/@second',
-                    order: 1
+                    url: 'https://www.youtube.com/@second'
                 },
                 {
-                    id: 'UC_THIRD',
                     channelId: 'UC_THIRD',
                     title: 'Третій канал',
                     handle: '@third',
                     avatar: '',
-                    url: 'https://www.youtube.com/channel/UC_THIRD',
-                    order: 2
+                    url: 'https://www.youtube.com/channel/UC_THIRD'
                 }
             ]);
         });
@@ -214,13 +191,11 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             const serialized = serializeDeckState({
                 columns: [
                     {
-                        id: 'UC_A',
                         channelId: 'UC_A',
                         title: 'Канал А',
                         handle: '@channel_a',
                         avatar: 'https://yt3.ggpht.com/a.jpg',
-                        url: 'https://www.youtube.com/@channel_a',
-                        order: 5
+                        url: 'https://www.youtube.com/@channel_a'
                     }
                 ]
             });
@@ -229,13 +204,11 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                 version: 1,
                 columns: [
                     {
-                        id: 'UC_A',
                         channelId: 'UC_A',
                         title: 'Канал А',
                         handle: '@channel_a',
                         avatar: 'https://yt3.ggpht.com/a.jpg',
-                        url: 'https://www.youtube.com/@channel_a',
-                        order: 0
+                        url: 'https://www.youtube.com/@channel_a'
                     }
                 ]
             });

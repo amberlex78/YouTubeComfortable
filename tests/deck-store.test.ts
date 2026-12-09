@@ -5,6 +5,7 @@ import {
     hasChannelColumn,
     moveChannelColumn,
     removeChannelColumn,
+    resolveSubscriptionChannelId,
     shiftChannelColumn
 } from '../src/deck/deck-store';
 import type { DeckState, SubscriptionChannel } from '../src/shared/types';
@@ -29,13 +30,13 @@ const SAMPLE_CHANNELS: readonly SubscriptionChannel[] = [
         url: 'https://www.youtube.com/@beta_ua'
     },
     {
-        id: 'UC_GAMMA',
-        channelId: 'UC_GAMMA',
+        id: '/@gammalive',
+        channelId: '',
         title: 'Gamma Live',
         handle: '@gammalive',
         subscribers: '10 тис. підписників',
         avatar: '',
-        url: 'https://www.youtube.com/channel/UC_GAMMA'
+        url: 'https://www.youtube.com/@gammalive'
     }
 ];
 
@@ -46,6 +47,13 @@ function createEmptyState(): DeckState {
 }
 
 describe('deck/deck-store', () => {
+    describe('resolveSubscriptionChannelId', () => {
+        it('prefers channelId and falls back to id cleanly', () => {
+            expect(resolveSubscriptionChannelId(SAMPLE_CHANNELS[0])).toBe('UC_ALPHA');
+            expect(resolveSubscriptionChannelId(SAMPLE_CHANNELS[2])).toBe('/@gammalive');
+        });
+    });
+
     describe('filterSubscriptionChannels', () => {
         it('returns a shallow copy of all channels when query is empty or whitespace', () => {
             const all = filterSubscriptionChannels(SAMPLE_CHANNELS, '   ');
@@ -71,7 +79,7 @@ describe('deck/deck-store', () => {
     });
 
     describe('column management (hasChannelColumn, addChannelColumn, removeChannelColumn, moveChannelColumn, shiftChannelColumn)', () => {
-        it('adds unique columns immutably with sequential order and detects duplicates', () => {
+        it('adds unique columns immutably in insertion order and detects duplicates', () => {
             const s0 = createEmptyState();
             expect(hasChannelColumn(s0, 'UC_ALPHA')).toBe(false);
             expect(hasChannelColumn(s0, '   ')).toBe(false);
@@ -84,31 +92,27 @@ describe('deck/deck-store', () => {
             expect(s2Dup).toBe(s2);
             expect(hasChannelColumn(s2, 'UC_ALPHA')).toBe(true);
             expect(hasChannelColumn(s2, 'UC_BETA')).toBe(true);
-            expect(hasChannelColumn(s2, 'UC_GAMMA')).toBe(false);
+            expect(hasChannelColumn(s2, '/@gammalive')).toBe(false);
 
             expect(s2.columns).toEqual([
                 {
-                    id: 'UC_ALPHA',
                     channelId: 'UC_ALPHA',
                     title: 'Alpha Tech',
                     handle: '@alphatech',
                     avatar: 'https://yt3.ggpht.com/alpha.jpg',
-                    url: 'https://www.youtube.com/@alphatech',
-                    order: 0
+                    url: 'https://www.youtube.com/@alphatech'
                 },
                 {
-                    id: 'UC_BETA',
                     channelId: 'UC_BETA',
                     title: 'Бета Медіа',
                     handle: '@beta_ua',
                     avatar: 'https://yt3.ggpht.com/beta.jpg',
-                    url: 'https://www.youtube.com/@beta_ua',
-                    order: 1
+                    url: 'https://www.youtube.com/@beta_ua'
                 }
             ]);
         });
 
-        it('removes columns and reindexes remaining column orders to 0..N-1', () => {
+        it('removes columns immutably', () => {
             let state = createEmptyState();
             for (const ch of SAMPLE_CHANNELS) {
                 state = addChannelColumn(state, ch);
@@ -118,32 +122,31 @@ describe('deck/deck-store', () => {
             expect(removeChannelColumn(state, '')).toBe(state);
 
             const afterRemove = removeChannelColumn(state, 'UC_ALPHA');
-            expect(afterRemove.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
-                { id: 'UC_BETA', order: 0 },
-                { id: 'UC_GAMMA', order: 1 }
+            expect(afterRemove.columns.map((c) => c.channelId)).toEqual([
+                'UC_BETA',
+                '/@gammalive'
             ]);
-            // Original state remains untouched
             expect(state.columns).toHaveLength(3);
         });
 
-        it('moves columns forward and backward while reindexing order', () => {
+        it('moves columns forward and backward by channelId', () => {
             let state = createEmptyState();
             for (const ch of SAMPLE_CHANNELS) {
                 state = addChannelColumn(state, ch);
             }
 
-            const movedForward = moveChannelColumn(state, 'UC_ALPHA', 'UC_GAMMA');
-            expect(movedForward.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
-                { id: 'UC_BETA', order: 0 },
-                { id: 'UC_GAMMA', order: 1 },
-                { id: 'UC_ALPHA', order: 2 }
+            const movedForward = moveChannelColumn(state, 'UC_ALPHA', '/@gammalive');
+            expect(movedForward.columns.map((c) => c.channelId)).toEqual([
+                'UC_BETA',
+                '/@gammalive',
+                'UC_ALPHA'
             ]);
 
             const movedBackward = moveChannelColumn(movedForward, 'UC_ALPHA', 'UC_BETA');
-            expect(movedBackward.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
-                { id: 'UC_ALPHA', order: 0 },
-                { id: 'UC_BETA', order: 1 },
-                { id: 'UC_GAMMA', order: 2 }
+            expect(movedBackward.columns.map((c) => c.channelId)).toEqual([
+                'UC_ALPHA',
+                'UC_BETA',
+                '/@gammalive'
             ]);
 
             expect(moveChannelColumn(state, 'UC_ALPHA', 'UC_ALPHA')).toBe(state);
@@ -156,28 +159,30 @@ describe('deck/deck-store', () => {
                 state = addChannelColumn(state, ch);
             }
 
-            // Boundary guards return exact same reference
             expect(shiftChannelColumn(state, 'UC_ALPHA', -1)).toBe(state);
-            expect(shiftChannelColumn(state, 'UC_GAMMA', 1)).toBe(state);
+            expect(shiftChannelColumn(state, '/@gammalive', 1)).toBe(state);
             expect(shiftChannelColumn(state, 'UNKNOWN', 1)).toBe(state);
             expect(shiftChannelColumn(state, '   ', -1)).toBe(state);
 
             const shiftedRight = shiftChannelColumn(state, 'UC_ALPHA', 1);
-            expect(shiftedRight.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
-                { id: 'UC_BETA', order: 0 },
-                { id: 'UC_ALPHA', order: 1 },
-                { id: 'UC_GAMMA', order: 2 }
+            expect(shiftedRight.columns.map((c) => c.channelId)).toEqual([
+                'UC_BETA',
+                'UC_ALPHA',
+                '/@gammalive'
             ]);
 
-            const shiftedLeft = shiftChannelColumn(shiftedRight, 'UC_GAMMA', -1);
-            expect(shiftedLeft.columns.map((c) => ({ id: c.id, order: c.order }))).toEqual([
-                { id: 'UC_BETA', order: 0 },
-                { id: 'UC_GAMMA', order: 1 },
-                { id: 'UC_ALPHA', order: 2 }
+            const shiftedLeft = shiftChannelColumn(shiftedRight, '/@gammalive', -1);
+            expect(shiftedLeft.columns.map((c) => c.channelId)).toEqual([
+                'UC_BETA',
+                '/@gammalive',
+                'UC_ALPHA'
             ]);
 
-            // Original state remains untouched
-            expect(state.columns.map((c) => c.id)).toEqual(['UC_ALPHA', 'UC_BETA', 'UC_GAMMA']);
+            expect(state.columns.map((c) => c.channelId)).toEqual([
+                'UC_ALPHA',
+                'UC_BETA',
+                '/@gammalive'
+            ]);
         });
     });
 });

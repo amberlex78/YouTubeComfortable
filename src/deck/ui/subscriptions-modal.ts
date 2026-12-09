@@ -4,13 +4,20 @@ import {
     getDeckMessages,
     type SupportedLocale
 } from '../../shared/i18n';
-import type { SubscriptionChannel } from '../../shared/types';
-import { fetchSubscriptions } from '../../youtube/subscriptions-service';
-import { filterSubscriptionChannels } from '../deck-store';
+import type {
+    FetchSubscriptionsOptions,
+    FetchSubscriptionsResult,
+    SubscriptionChannel
+} from '../../shared/types';
+import {
+    filterSubscriptionChannels,
+    resolveSubscriptionChannelId
+} from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
 
 export interface SubscriptionsModalOptions {
     locale?: SupportedLocale;
+    loadSubscriptions: (options?: FetchSubscriptionsOptions) => Promise<FetchSubscriptionsResult>;
     onSelectChannel?: (channel: SubscriptionChannel) => void;
 }
 
@@ -50,7 +57,7 @@ function createChannelRow(
 ): HTMLLIElement {
     const li = document.createElement('li');
     li.className = 'channel-item';
-    li.dataset.channelId = channel.channelId || channel.id;
+    li.dataset.channelId = resolveSubscriptionChannelId(channel);
 
     const avatarWrap = createChannelAvatarElement(channel.title, channel.avatar);
 
@@ -88,7 +95,7 @@ function createChannelRow(
 }
 
 export function createSubscriptionsModal(
-    options: SubscriptionsModalOptions = {}
+    options: SubscriptionsModalOptions
 ): SubscriptionsModal {
     const msg = getDeckMessages(options.locale ?? DEFAULT_LOCALE);
 
@@ -218,7 +225,7 @@ export function createSubscriptionsModal(
         els.loadingLabel.textContent = msg.loadingSubs;
 
         try {
-            const result = await fetchSubscriptions({
+            const result = await options.loadSubscriptions({
                 forceRefresh,
                 onProgress: (partialChannels) => {
                     if (isLoading) {

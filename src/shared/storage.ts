@@ -124,19 +124,6 @@ export async function loadDeckState(): Promise<DeckState> {
     return parseStoredDeckState(result[STORAGE_KEYS.deck]);
 }
 
-export function saveDeckState(state: DeckState): Promise<void> {
-    const nextOperation = deckWriteChain
-        .catch(() => undefined)
-        .then(async () => {
-            await chrome.storage.local.set({
-                [STORAGE_KEYS.deck]: serializeDeckState(state)
-            });
-        });
-
-    deckWriteChain = nextOperation;
-    return nextOperation;
-}
-
 export function mutateDeckState(
     mutator: (current: DeckState) => DeckState
 ): Promise<DeckState> {

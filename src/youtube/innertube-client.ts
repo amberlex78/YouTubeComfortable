@@ -1,5 +1,21 @@
-import { isRecord, type YtCfgData } from './json-utils';
+import {
+    extractYtCfg,
+    extractYtInitialData,
+    isRecord,
+    type YtCfgData
+} from './json-utils';
 import { buildSapisidAuthorizationHeader, type SapisidCookies } from './sapisid';
+
+export type InitialPageFetchResult =
+    | {
+          ok: true;
+          initialData: Record<string, unknown> | null;
+          ytcfg: YtCfgData;
+      }
+    | {
+          ok: false;
+          errorMessage: string;
+      };
 
 function readCookie(name: string): string {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,6 +46,38 @@ async function sha1HexWebCrypto(input: string): Promise<string> {
     return Array.from(new Uint8Array(digest))
         .map((byte) => byte.toString(16).padStart(2, '0'))
         .join('');
+}
+
+export async function fetchYouTubeInitialPage(url: string): Promise<InitialPageFetchResult> {
+    let response: Response;
+    try {
+        response = await fetch(url, {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                Accept: 'text/html,application/xhtml+xml'
+            }
+        });
+    } catch (err) {
+        return {
+            ok: false,
+            errorMessage: err instanceof Error ? err.message : 'Network error'
+        };
+    }
+
+    if (!response.ok) {
+        return {
+            ok: false,
+            errorMessage: `HTTP ${response.status}`
+        };
+    }
+
+    const html = await response.text();
+    return {
+        ok: true,
+        initialData: extractYtInitialData(html),
+        ytcfg: extractYtCfg(html)
+    };
 }
 
 export async function buildInnerTubeHeaders(
@@ -85,15 +133,20 @@ export async function postInnerTubeBrowse(
     const headers = await buildInnerTubeHeaders(ytcfg);
     const url = `${window.location.origin}/youtubei/v1/browse?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
 
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'include',
-        headers,
-        body: JSON.stringify({
-            context,
-            ...body
-        })
-    });
+    let response: Response;
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            credentials: 'include',
+            headers,
+            body: JSON.stringify({
+                context,
+                ...body
+            })
+        });
+    } catch {
+        return null;
+    }
 
     if (!response.ok) {
         return null;
