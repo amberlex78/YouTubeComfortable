@@ -1383,7 +1383,7 @@ button.deck-control {
 }
 
 .channels-filter-btn span,
-.group-chip,
+.group-chip > span,
 .popover-item > span:first-of-type,
 .modal-title {
     white-space: nowrap;
@@ -1439,12 +1439,37 @@ button.deck-control {
 }
 
 .group-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     max-width: min(12rem, 100%);
     border-radius: 999px;
     padding: 3px 8px;
     background: var(--ytc-accent-soft);
     color: var(--ytc-text);
     font-size: 12px;
+}
+
+.group-chip > span {
+    min-width: 0;
+}
+
+.group-chip-remove {
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.group-chip-remove:hover {
+    background: var(--ytc-hover);
 }
 
 .channel-groups-assign {
@@ -1492,7 +1517,8 @@ button.deck-control {
 }
 
 .deck-popover[hidden],
-.popover-empty[hidden] {
+.popover-empty[hidden],
+.popover-empty button[hidden] {
     display: none;
 }
 
@@ -1539,13 +1565,13 @@ button.deck-control {
     border-top: 1px solid var(--ytc-border);
 }
 
-.popover-item input,
 .channel-item input {
     accent-color: var(--ytc-accent);
     flex: none;
 }
 
 .group-row-main:focus-visible,
+.group-chip-remove:focus-visible,
 .channel-groups-assign:focus-visible,
 .popover-item:focus-visible,
 .channel-item:focus-visible {

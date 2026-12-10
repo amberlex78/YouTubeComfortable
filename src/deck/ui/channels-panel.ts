@@ -13,6 +13,7 @@ import {
     getCanonicalChannelId,
     resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
+    sortChannelGroups,
     sortSubscriptionChannels
 } from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
@@ -20,6 +21,7 @@ import { createAnchoredPopover } from './anchored-popover';
 import { createChannelGroupsPicker } from './channel-groups-picker';
 import { createGroupFilterMenu } from './group-filter-menu';
 import { iconMarkup } from './icons';
+import { getFocusedElement } from './modal-focus';
 import { createSearchField } from './search-field';
 import { createSortHeader } from './sort-header';
 
@@ -151,7 +153,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const filterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter');
     const clearFilterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter-clear');
     const filterLabel = queryRequired<HTMLElement>(filterButton, 'span');
-    const popover = createAnchoredPopover();
+    const popover = createAnchoredPopover(panel);
     panel.append(popover.element);
     const groupButtons = new Map<string, HTMLButtonElement>();
     let picker: ReturnType<typeof createChannelGroupsPicker> | undefined;
@@ -179,31 +181,55 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }
         popover.close();
         openPickerId = channelId;
+        const getCell = () => groupButtons.get(channelId)?.parentElement;
         picker = createChannelGroupsPicker({
             locale,
-            channelId,
-            isPending: (groupId) => pendingMembership.get(channelId)?.get(groupId)?.member,
+            isMember: (group) => isGroupMember(channelId, group),
             onCreateGroup: options.onRequestCreateGroup,
-            onSelect: (groupId, member) => {
-                const changes = pendingMembership.get(channelId) ?? new Map<string, { member: boolean }>();
-                const change = { member };
-                changes.set(groupId, change);
-                pendingMembership.set(channelId, changes);
-                picker?.update(groups);
-                void options.onSetChannelGroup(channel, groupId, member).finally(() => {
-                    if (changes.get(groupId) !== change) return;
-                    changes.delete(groupId);
-                    if (!changes.size) pendingMembership.delete(channelId);
-                    if (openPickerId === channelId) picker?.update(groups);
-                });
-            }
+            onAdd: (groupId) => setMembership(channel, channelId, groupId, true)
         });
         picker.update(groups);
+        const cell = getCell();
+        if (cell) renderGroupChips(cell, channel, channelId);
         popover.open({
             getAnchor: () => groupButtons.get(channelId),
+            getCompanion: getCell,
             content: picker.element,
-            onClose: () => { picker = undefined; openPickerId = undefined; }
+            focus: picker.focus,
+            onClose: () => {
+                picker = undefined;
+                openPickerId = undefined;
+                const cell = getCell();
+                if (cell) renderGroupChips(cell, channel, channelId);
+            }
         });
+    }
+
+    function isGroupMember(channelId: string, group: DeckChannelGroup): boolean {
+        return pendingMembership.get(channelId)?.get(group.id)?.member ?? group.channelIds.includes(channelId);
+    }
+
+    function setMembership(channel: SubscriptionChannel, channelId: string, groupId: string, member: boolean): void {
+        const changes = pendingMembership.get(channelId) ?? new Map<string, { member: boolean }>();
+        const change = { member };
+        changes.set(groupId, change);
+        pendingMembership.set(channelId, changes);
+        updateEditor(member ? undefined : groupId);
+        void options.onSetChannelGroup(channel, groupId, member).finally(() => {
+            if (changes.get(groupId) !== change) return;
+            changes.delete(groupId);
+            if (!changes.size) pendingMembership.delete(channelId);
+            updateEditor();
+        });
+
+        function updateEditor(focusGroupId?: string): void {
+            if (openPickerId !== channelId || !picker) return;
+            const cell = groupButtons.get(channelId)?.parentElement;
+            if (cell) renderGroupChips(cell, channel, channelId);
+            picker.update(groups);
+            if (focusGroupId) picker.focus(focusGroupId);
+            popover.reposition();
+        }
     }
 
     function setGroups(next: readonly DeckChannelGroup[]): void {
@@ -212,7 +238,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         groupIndex = buildChannelGroupIndex(groups, locale);
         groupFilter = resolveChannelGroupFilter(groupFilter, groups);
         render();
-        picker?.update(groups);
         if (filterOpen) {
             filterMenu.update(groups, groupFilter);
             popover.reposition();
@@ -222,6 +247,43 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     let currentState: ChannelsPanelViewState = { status: 'loading' };
     const pendingChannelIds = new Set<string>();
 
+    function renderGroupChips(content: HTMLElement, channel: SubscriptionChannel, channelId: string): void {
+        const editing = openPickerId === channelId;
+        const memberships = editing
+            ? sortChannelGroups(groups.filter((group) => isGroupMember(channelId, group)), locale)
+            : groupIndex.get(channelId) ?? [];
+        const chips = document.createDocumentFragment();
+        for (const group of memberships) {
+            const chip = document.createElement('span');
+            chip.className = 'group-chip';
+            const name = document.createElement('span');
+            name.textContent = group.name;
+            chip.title = group.name;
+            chip.append(name);
+            if (editing) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'group-chip-remove';
+                remove.textContent = '×';
+                const title = channel.title || channel.handle || channelId;
+                const label = formatMessage(msg.channelRemoveGroupAria, { title, group: group.name });
+                remove.setAttribute('aria-label', label);
+                remove.title = label;
+                remove.addEventListener('click', () => setMembership(channel, channelId, group.id, false));
+                chip.append(remove);
+            }
+            chips.append(chip);
+        }
+        const focused = getFocusedElement(content);
+        const focusedChipIndex = Array.from(content.querySelectorAll('.group-chip-remove')).findIndex((button) => button === focused);
+        for (const chip of content.querySelectorAll('.group-chip')) chip.remove();
+        content.prepend(chips);
+        if (focusedChipIndex !== -1) {
+            (content.querySelectorAll<HTMLButtonElement>('.group-chip-remove')[focusedChipIndex]
+                ?? content.querySelector<HTMLButtonElement>('.channel-groups-assign'))?.focus({ preventScroll: true });
+        }
+    }
+
     function createGroupsCell(channel: SubscriptionChannel, title: string): HTMLTableCellElement {
         const cell = document.createElement('td');
         cell.className = 'channels-td-groups';
@@ -229,13 +291,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         content.className = 'channel-groups-cell';
         const channelId = getCanonicalChannelId(channel);
         const memberships = groupIndex.get(channelId) ?? [];
-        for (const group of memberships) {
-            const chip = document.createElement('span');
-            chip.className = 'group-chip';
-            chip.textContent = group.name;
-            chip.title = group.name;
-            content.append(chip);
-        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'channel-groups-assign';
@@ -253,6 +308,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         if (channelId) groupButtons.set(channelId, button);
         button.addEventListener('click', () => openPicker(channel));
         content.append(button);
+        if (channelId) renderGroupChips(content, channel, channelId);
         cell.append(content);
         return cell;
     }
@@ -424,6 +480,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         tableWrap.hidden = false;
 
         const pickerId = openPickerId;
+        const editingCell = pickerId ? groupButtons.get(pickerId)?.parentElement : undefined;
+        const hadRowFocus = editingCell?.contains(getFocusedElement(panel));
         groupButtons.clear();
         const sorted = sortSubscriptionChannels(filtered, sort.direction, locale);
         const fragment = document.createDocumentFragment();
@@ -431,8 +489,24 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             fragment.appendChild(createChannelTableRow(ch));
         }
         tbody.replaceChildren(fragment);
-        if (pickerId && !popover.reposition()) filterButton.focus({ preventScroll: true });
+        if (pickerId) {
+            picker?.update(groups);
+            if (!popover.reposition()) filterButton.focus({ preventScroll: true });
+            else if (hadRowFocus) picker?.focus();
+        }
     }
+
+    panel.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab' || !openPickerId || !picker) return;
+        const anchor = groupButtons.get(openPickerId);
+        if (!event.shiftKey && event.target === anchor) {
+            event.preventDefault();
+            picker.focus();
+        } else if (event.shiftKey && event.target === picker.focusTarget()) {
+            event.preventDefault();
+            anchor?.focus();
+        }
+    }, true);
 
     clearFilterButton.addEventListener('click', () => {
         applyGroupFilter({ kind: 'all' });

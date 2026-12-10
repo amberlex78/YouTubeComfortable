@@ -1,14 +1,16 @@
-import { isolateKeyEvents } from './modal-focus';
+import { getFocusedElement, isolateKeyEvents } from './modal-focus';
 
 type CloseReason = 'escape' | 'outside' | 'focusout' | 'programmatic';
 
 interface PopoverOptions {
     getAnchor: () => HTMLElement | undefined;
     content: HTMLElement;
+    getCompanion?: () => HTMLElement | null | undefined;
+    focus?: () => void;
     onClose?: (reason: CloseReason) => void;
 }
 
-export function createAnchoredPopover() {
+export function createAnchoredPopover(scope: HTMLElement) {
     const element = document.createElement('div');
     element.className = 'deck-popover';
     element.hidden = true;
@@ -31,10 +33,11 @@ export function createAnchoredPopover() {
     function onPointerDown(event: PointerEvent): void {
         const path = event.composedPath();
         const anchor = active?.getAnchor();
+        const companion = active?.getCompanion?.();
         if (anchor && path.includes(anchor)) {
             // Keep focus in the popover until the anchor's click toggles it closed.
             event.preventDefault();
-        } else if (!path.includes(element)) {
+        } else if (!path.includes(element) && !(companion && path.includes(companion))) {
             close('outside');
         }
     }
@@ -51,14 +54,15 @@ export function createAnchoredPopover() {
         }
         anchor.setAttribute('aria-expanded', 'true');
         const rect = anchor.getBoundingClientRect();
+        const verticalBounds = active?.getCompanion?.()?.getBoundingClientRect() ?? rect;
         const margin = 8;
         const gap = 4;
-        const below = Math.max(0, window.innerHeight - rect.bottom - margin - gap);
-        const above = Math.max(0, rect.top - margin - gap);
+        const below = Math.max(0, window.innerHeight - verticalBounds.bottom - margin - gap);
+        const above = Math.max(0, verticalBounds.top - margin - gap);
         element.style.maxHeight = 'min(22rem, calc(100vh - 16px))';
         const up = below < element.offsetHeight && above > below;
         element.style.maxHeight = `min(22rem, ${up ? above : below}px)`;
-        element.style.top = `${Math.max(margin, up ? rect.top - gap - element.offsetHeight : rect.bottom + gap)}px`;
+        element.style.top = `${Math.max(margin, up ? verticalBounds.top - gap - element.offsetHeight : verticalBounds.bottom + gap)}px`;
         const left = Math.min(rect.right - element.offsetWidth, window.innerWidth - element.offsetWidth - margin);
         element.style.left = `${Math.max(margin, left)}px`;
         return true;
@@ -72,8 +76,12 @@ export function createAnchoredPopover() {
         if (reposition()) {
             window.addEventListener('pointerdown', onPointerDown, true);
             window.addEventListener('resize', onResize);
-            const first = element.querySelector<HTMLElement>('[tabindex="0"], input:not(:disabled), button:not([tabindex="-1"])');
-            first?.focus({ preventScroll: true });
+            if (options.focus) {
+                options.focus();
+            } else {
+                element.querySelector<HTMLElement>('[tabindex="0"], button:not([tabindex="-1"])')
+                    ?.focus({ preventScroll: true });
+            }
         }
     }
 
@@ -83,13 +91,24 @@ export function createAnchoredPopover() {
             close('escape');
         }
     });
-    element.addEventListener('focusout', (event) => {
-        const target = event.relatedTarget;
-        if (!(target instanceof Node) || !element.contains(target)) {
+    function containsFocus(target: EventTarget | null): boolean {
+        return target instanceof Node
+            && (element.contains(target) || active?.getCompanion?.()?.contains(target) === true);
+    }
+
+    scope.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && containsFocus(event.target)) {
+            event.preventDefault();
+            event.stopPropagation();
+            close('escape');
+        }
+    });
+    scope.addEventListener('focusout', (event) => {
+        if (active && containsFocus(event.target) && !containsFocus(event.relatedTarget)) {
             // A render can move or remove the focused node before restoring focus.
             const opened = active;
             queueMicrotask(() => {
-                if (opened === active && !element.matches(':focus-within')) close('focusout');
+                if (opened === active && !containsFocus(getFocusedElement(element))) close('focusout');
             });
         }
     });

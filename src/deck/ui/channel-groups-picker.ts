@@ -5,9 +5,8 @@ import { getFocusedElement } from './modal-focus';
 
 interface PickerOptions {
     locale: SupportedLocale;
-    channelId: string;
-    isPending: (groupId: string) => boolean | undefined;
-    onSelect: (groupId: string, member: boolean) => void;
+    isMember: (group: DeckChannelGroup) => boolean;
+    onAdd: (groupId: string) => void;
     onCreateGroup: () => void;
 }
 
@@ -25,7 +24,8 @@ export function createChannelGroupsPicker(options: PickerOptions) {
     const empty = document.createElement('div');
     empty.className = 'popover-empty';
     const hint = document.createElement('p');
-    hint.textContent = msg.channelGroupsPopoverEmpty;
+    hint.tabIndex = -1;
+    hint.setAttribute('role', 'status');
     const create = document.createElement('button');
     create.type = 'button';
     create.className = 'deck-control btn-add';
@@ -34,48 +34,58 @@ export function createChannelGroupsPicker(options: PickerOptions) {
     empty.append(hint, create);
     element.append(title, list, empty);
 
-    const rows = new Map<string, { label: HTMLLabelElement; input: HTMLInputElement; name: HTMLSpanElement }>();
+    const buttons = new Map<string, HTMLButtonElement>();
+
+    function focusTarget(): HTMLElement {
+        return list.querySelector('button') ?? (create.hidden ? hint : create);
+    }
+
+    function focus(groupId?: string): void {
+        (groupId ? buttons.get(groupId) ?? focusTarget() : focusTarget()).focus();
+    }
 
     function update(groups: readonly DeckChannelGroup[]): void {
         const focused = getFocusedElement(element);
         const hadFocus = element.contains(focused);
-        const ids = new Set(groups.map(({ id }) => id));
-        for (const [id, row] of rows) {
+        const neighbors = focused instanceof HTMLButtonElement && list.contains(focused)
+            ? [focused.nextElementSibling, focused.previousElementSibling] : [];
+        const available = sortChannelGroups(groups.filter((group) => !options.isMember(group)), options.locale);
+        const ids = new Set(available.map(({ id }) => id));
+        for (const [id, button] of buttons) {
             if (ids.has(id)) continue;
-            row.label.remove();
-            rows.delete(id);
+            button.remove();
+            buttons.delete(id);
         }
+
         let position = list.firstElementChild;
-        for (const { id, name, channelIds } of sortChannelGroups(groups, options.locale)) {
-            let row = rows.get(id);
-            if (!row) {
-                const label = document.createElement('label');
-                label.className = 'popover-item';
-                const input = document.createElement('input');
-                input.type = 'checkbox';
-                input.addEventListener('change', () => options.onSelect(id, input.checked));
-                label.addEventListener('mousedown', (event) => {
-                    // Keep focus inside the popover until the label activates the checkbox on click.
-                    if (event.button === 0 && event.target !== input) event.preventDefault();
-                });
-                const name = document.createElement('span');
-                label.append(input, name);
-                row = { label, input, name };
-                rows.set(id, row);
+        for (const { id, name } of available) {
+            let button = buttons.get(id);
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'popover-item';
+                button.append(document.createElement('span'));
+                button.addEventListener('click', () => options.onAdd(id));
+                buttons.set(id, button);
             }
-            row.name.textContent = name;
-            row.name.title = name;
-            row.input.checked = options.isPending(id) ?? channelIds.includes(options.channelId);
-            if (row.label !== position) list.insertBefore(row.label, position);
-            position = row.label.nextElementSibling;
+            button.firstElementChild!.textContent = name;
+            button.title = name;
+            if (button !== position) list.insertBefore(button, position);
+            position = button.nextElementSibling;
         }
-        empty.hidden = groups.length !== 0;
-        if (hadFocus && !element.matches(':focus-within')) {
-            const next = focused instanceof HTMLElement && list.contains(focused)
-                ? focused : list.querySelector('input') ?? create;
-            next.focus({ preventScroll: true });
+
+        empty.hidden = available.length > 0;
+        create.hidden = groups.length > 0;
+        hint.textContent = groups.length ? msg.channelGroupsPopoverAllAssigned : msg.channelGroupsPopoverEmpty;
+
+        if (hadFocus && !(focused === create && !create.hidden)
+            && !(focused === hint && !empty.hidden) && !list.contains(focused)) {
+            const next = neighbors.find((item): item is HTMLElement => item instanceof HTMLElement && list.contains(item));
+            (next ?? focusTarget()).focus();
+        } else if (hadFocus && focused instanceof HTMLElement && !element.matches(':focus-within')) {
+            focused.focus({ preventScroll: true });
         }
     }
 
-    return { element, update };
+    return { element, update, focus, focusTarget };
 }
