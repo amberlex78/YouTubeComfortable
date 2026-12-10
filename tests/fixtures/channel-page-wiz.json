@@ -1,0 +1,25 @@
+{
+  "header": {
+    "pageHeaderRenderer": {
+      "content": {
+        "pageHeaderViewModel": {
+          "actions": {
+            "flexibleActionsViewModel": {
+              "actionsRows": [
+                { "actions": [{ "buttonViewModel": { "title": "Підписатися" } }, { "buttonViewModel": { "targetId": "sponsorships-button" } }] },
+                { "actions": [{ "buttonViewModel": { "accessibilityId": "eml.header_community_button" } }] }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "metadata": {
+    "channelMetadataRenderer": {
+      "title": "TubeGuruji",
+      "externalId": "UC33Tc4FCgd_to314_b2hNTg",
+      "vanityChannelUrl": "http://www.youtube.com/@tubeguruji"
+    }
+  }
+}

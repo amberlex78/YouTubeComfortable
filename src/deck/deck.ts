@@ -25,6 +25,7 @@ import {
     subscribeSubscriptions,
     unsubscribeFromChannel
 } from '../youtube/subscriptions-service';
+import { initChannelPageGroups } from './channel-page-groups';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import deckShadowStyles from './deck-shadow.css';
 import {
@@ -53,7 +54,8 @@ import {
     type SubscriptionsModal
 } from './ui/subscriptions-modal';
 import { createDeckToast } from './ui/toast';
-import { createGroupsPanel, type SaveGroupOutcome } from './ui/groups-panel';
+import { createGroupsPanel } from './ui/groups-panel';
+import type { SaveGroupOutcome } from './ui/group-form';
 import { iconMarkup } from './ui/icons';
 
 export interface InitDeckOptions {
@@ -678,6 +680,7 @@ function mountDeckShadowUi(
 
 function startDeck(options: InitDeckOptions): void {
     if (!hostBridge) {
+        initChannelPageGroups();
         const locale = resolveLocale(getYtLanguage());
         const bridge = createDeckHostBridge({
             navLabel: getDeckMessages(locale).navLabel,

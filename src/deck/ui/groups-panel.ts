@@ -1,15 +1,11 @@
 import { formatGroupChannelCount, formatMessage, getDeckMessages, type SupportedLocale } from '../../shared/i18n';
-import { MAX_GROUP_NAME_LENGTH } from '../../shared/storage-schema';
-import type { ChannelGroupNameError, DeckChannelGroup } from '../../shared/types';
-import { filterChannelGroups, sortChannelGroups, validateChannelGroupName } from '../deck-store';
+import type { DeckChannelGroup } from '../../shared/types';
+import { filterChannelGroups, sortChannelGroups } from '../deck-store';
 import { iconMarkup } from './icons';
-import { getFocusedElement, isolateKeyEvents } from './modal-focus';
+import { getFocusedElement } from './modal-focus';
 import { createSearchField } from './search-field';
 import { createSortHeader } from './sort-header';
-
-export type SaveGroupOutcome =
-    | { ok: true; groupId: string }
-    | { ok: false; reason: ChannelGroupNameError | 'saveFailed' };
+import { createGroupForm, type SaveGroupOutcome } from './group-form';
 
 interface GroupsPanelOptions {
     locale: SupportedLocale;
@@ -45,15 +41,6 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
                 </div>
             </div>
             <div class="deck-card">
-                <form class="group-form" id="groups-form" hidden novalidate>
-                    <label for="groups-name">${msg.groupNameLabel}</label>
-                    <div class="group-form-controls">
-                        <input class="search-input" id="groups-name" type="text" maxlength="${MAX_GROUP_NAME_LENGTH}" autocomplete="off" aria-describedby="groups-error">
-                        <button class="deck-control btn-add" type="submit">${msg.groupCreateSubmit}</button>
-                        <button class="deck-control confirm-btn-cancel" type="button" id="groups-cancel">${msg.cancel}</button>
-                    </div>
-                    <div class="group-form-error" id="groups-error" role="alert"></div>
-                </form>
                 <div class="state-box deck-card-state groups-empty" id="groups-empty">
                     ${iconMarkup('folder')}
                     <strong>${msg.groupsEmptyTitle}</strong>
@@ -85,14 +72,8 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     const table = element.querySelector<HTMLElement>('#groups-table')!;
     const noResults = element.querySelector<HTMLElement>('#groups-no-results')!;
     const noResultsText = noResults.querySelector<HTMLElement>('[role="status"]')!;
-    const form = element.querySelector<HTMLFormElement>('#groups-form')!;
-    const input = element.querySelector<HTMLInputElement>('#groups-name')!;
-    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-    const error = element.querySelector<HTMLElement>('#groups-error')!;
     const rows = new Map<string, GroupRow>();
     let groups: readonly DeckChannelGroup[] = [];
-    let saving = false;
-    let formSession = 0;
     let editingGroupId: string | undefined;
 
     const search = createSearchField({
@@ -107,33 +88,37 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     element.querySelector('thead tr')!.prepend(sort.element);
     noResults.querySelector('button')!.addEventListener('click', search.clear);
 
-    function showError(reason?: ChannelGroupNameError | 'saveFailed', name = input.value): void {
-        const errors = {
-            empty: msg.groupNameErrorEmpty,
-            duplicate: formatMessage(msg.groupNameErrorDuplicate, { name: name.trim() }),
-            tooLong: formatMessage(msg.groupNameErrorTooLong, { max: MAX_GROUP_NAME_LENGTH }),
-            saveFailed: msg.groupSaveError
-        };
-        error.textContent = reason ? errors[reason] : '';
-        input.setAttribute('aria-invalid', String(Boolean(reason && reason !== 'saveFailed')));
-    }
+    const groupForm = createGroupForm({
+        id: 'groups-form',
+        locale,
+        getGroups: () => groups,
+        onSave: options.onSaveGroup,
+        onCancel: () => closeForm(true),
+        onSaved: (groupId, editingId) => {
+            if (editingId) {
+                closeForm(true);
+                return;
+            }
+            closeForm();
+            if (rows.get(groupId)?.element.hidden) {
+                search.reset();
+                render();
+            }
+            focusGroup(groupId);
+        }
+    });
+    const form = groupForm.element;
+    element.querySelector('.deck-card')!.prepend(form);
 
     function formTrigger(): HTMLButtonElement {
         return (editingGroupId && rows.get(editingGroupId)?.edit) || add;
     }
 
     function openForm(group?: DeckChannelGroup): void {
-        if (form.hidden || editingGroupId !== group?.id) {
-            formSession++;
-            formTrigger().setAttribute('aria-expanded', 'false');
-            editingGroupId = group?.id;
-            input.value = group?.name ?? '';
-            submit.textContent = group ? msg.groupRenameSubmit : msg.groupCreateSubmit;
-            showError();
-        }
-        form.hidden = false;
+        formTrigger().setAttribute('aria-expanded', 'false');
+        editingGroupId = group?.id;
         formTrigger().setAttribute('aria-expanded', 'true');
-        input.focus();
+        groupForm.open(group);
     }
 
     function openCreateForm(): void {
@@ -143,12 +128,9 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     function closeForm(restoreFocus = false): void {
         if (form.hidden) return;
         const trigger = formTrigger();
-        formSession++;
-        form.hidden = true;
+        groupForm.close();
         trigger.setAttribute('aria-expanded', 'false');
         editingGroupId = undefined;
-        input.value = '';
-        showError();
         if (restoreFocus) {
             (trigger.getClientRects().length ? trigger : search.input).focus();
         }
@@ -257,57 +239,8 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         render();
     }
 
-    async function save(): Promise<void> {
-        if (saving) return;
-        const name = input.value;
-        const groupId = editingGroupId;
-        const validation = validateChannelGroupName(groups, name, groupId);
-        if (!validation.ok) {
-            showError(validation.reason);
-            input.focus();
-            return;
-        }
-
-        const session = formSession;
-        saving = true;
-        submit.disabled = true;
-        const result = await options.onSaveGroup(name, groupId);
-        saving = false;
-        submit.disabled = false;
-        if (session !== formSession) return;
-        if (!result.ok) {
-            showError(result.reason, name);
-            input.focus();
-            return;
-        }
-        if (groupId) {
-            closeForm(true);
-            return;
-        }
-        closeForm();
-        if (rows.get(result.groupId)?.element.hidden) {
-            search.reset();
-            render();
-        }
-        focusGroup(result.groupId);
-    }
-
-    form.addEventListener('submit', (event) => { event.preventDefault(); void save(); });
-    input.addEventListener('input', () => {
-        const result = validateChannelGroupName(groups, input.value, editingGroupId);
-        showError(result.ok || result.reason === 'empty' ? undefined : result.reason);
-    });
-    form.addEventListener('keydown', (event) => {
-        event.stopPropagation();
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeForm(true);
-        }
-    });
-    isolateKeyEvents(form);
     add.addEventListener('click', openCreateForm);
     empty.querySelector('button')!.addEventListener('click', openCreateForm);
-    element.querySelector('#groups-cancel')!.addEventListener('click', () => closeForm(true));
     setGroups([]);
 
     return { element, setGroups, openCreateForm, closeForm, focusGroup };

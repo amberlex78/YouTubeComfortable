@@ -59,6 +59,22 @@ export const YT_SELECTORS = Object.freeze({
         '#page-manager',
         '#content'
     ],
+    channelBrowse: ['ytd-browse[page-subtype="channels"]:not([hidden])'],
+    channelActions: [
+        'ytd-page-header-renderer yt-flexible-actions-view-model',
+        'yt-page-header-view-model yt-flexible-actions-view-model',
+        'ytd-c4-tabbed-header-renderer #buttons'
+    ],
+    channelActionRow: [
+        '.yt-flexible-actions-view-model-wiz__action-row',
+        '.ytFlexibleActionsViewModelActionRow',
+        'div:has(> :is(.yt-flexible-actions-view-model-wiz__action, .ytFlexibleActionsViewModelAction))'
+    ],
+    channelSubscribed: [
+        'ytd-subscribe-button-renderer[subscribed]',
+        ':is(yt-subscribe-plus-button-view-model, yt-subscribe-button-view-model, subscribe-plus-button-view-model, subscribe-button-view-model) :is(yt-notification-bell-button-view-model, notification-bell-button-view-model, .ytSpecButtonShapeNextSecondaryIcon, .yt-spec-button-shape-next__secondary-icon)',
+        '#notification-preference-button button'
+    ],
     activeWatchVideos: [
         'ytd-watch-flexy video',
         'ytd-shorts video',

@@ -167,3 +167,7 @@ html[data-ytc-deck-page="open"] {
         min-height: calc(100vh - var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)));
     }
 }
+
+[data-ytc-channel-actions] {
+    flex-wrap: wrap;
+}

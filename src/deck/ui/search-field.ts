@@ -5,6 +5,7 @@ interface SearchFieldOptions {
     placeholder: string;
     clearLabel: string;
     onChange: () => void;
+    onEscapeEmpty?: () => void;
 }
 
 export function createSearchField(options: SearchFieldOptions) {
@@ -45,6 +46,9 @@ export function createSearchField(options: SearchFieldOptions) {
         if (event.key === 'Escape' && input.value) {
             event.preventDefault();
             clear();
+        } else if (event.key === 'Escape' && options.onEscapeEmpty) {
+            event.preventDefault();
+            options.onEscapeEmpty();
         }
     });
     clearButton.addEventListener('click', clear);

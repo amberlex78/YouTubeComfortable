@@ -7,6 +7,8 @@ interface PopoverOptions {
     content: HTMLElement;
     getCompanion?: () => HTMLElement | null | undefined;
     focus?: () => void;
+    followAnchor?: boolean;
+    onPositioned?: (maxContentHeight: number) => void;
     onClose?: (reason: CloseReason) => void;
 }
 
@@ -26,6 +28,7 @@ export function createAnchoredPopover(scope: HTMLElement) {
         element.replaceChildren();
         window.removeEventListener('pointerdown', onPointerDown, true);
         window.removeEventListener('resize', onResize);
+        if (previous.followAnchor) window.removeEventListener('scroll', onScroll, true);
         if (reason === 'escape') anchor?.focus();
         previous.onClose?.(reason);
     }
@@ -43,7 +46,12 @@ export function createAnchoredPopover(scope: HTMLElement) {
     }
 
     function onResize(): void {
-        close('escape');
+        if (active?.followAnchor) refresh();
+        else close('escape');
+    }
+
+    function onScroll(event: Event): void {
+        if (!event.composedPath().includes(element)) refresh();
     }
 
     function reposition() {
@@ -53,37 +61,49 @@ export function createAnchoredPopover(scope: HTMLElement) {
             return;
         }
         anchor.setAttribute('aria-expanded', 'true');
-        const bounds = (active?.getCompanion?.() ?? anchor).getBoundingClientRect();
+        const bounds = (active?.followAnchor ? anchor : active?.getCompanion?.() ?? anchor).getBoundingClientRect();
         element.style.setProperty('--popover-anchor-top', `${bounds.top}px`);
         element.style.setProperty('--popover-anchor-bottom', `${bounds.bottom}px`);
         return { anchor, bounds };
     }
 
+    function refresh(): boolean {
+        const position = reposition();
+        if (!position) return false;
+        const { anchor, bounds } = position;
+        element.removeAttribute('data-placement');
+        element.style.setProperty('--popover-anchor-right', `${anchor.getBoundingClientRect().right}px`);
+        const preferredHeight = element.getBoundingClientRect().height;
+        element.style.setProperty('--popover-preferred-height', `${preferredHeight}px`);
+        element.dataset.placement = 'below';
+        if (element.getBoundingClientRect().height < preferredHeight
+            && bounds.top > window.innerHeight - bounds.bottom) {
+            element.dataset.placement = 'above';
+        }
+        if (active?.onPositioned) {
+            const style = getComputedStyle(element);
+            const maxContentHeight = parseFloat(style.maxHeight)
+                - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+                - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+            active.onPositioned(maxContentHeight);
+        }
+        return true;
+    }
+
     function open(options: PopoverOptions): void {
         close();
         active = options;
-        element.removeAttribute('data-placement');
         element.replaceChildren(options.content);
         element.hidden = false;
-        const position = reposition();
-        if (position) {
-            const { anchor, bounds } = position;
-            const preferredHeight = element.getBoundingClientRect().height;
-            element.style.setProperty('--popover-anchor-right', `${anchor.getBoundingClientRect().right}px`);
-            element.style.setProperty('--popover-preferred-height', `${preferredHeight}px`);
-            element.dataset.placement = 'below';
-            if (element.getBoundingClientRect().height < preferredHeight
-                && bounds.top > window.innerHeight - bounds.bottom) {
-                element.dataset.placement = 'above';
-            }
-            window.addEventListener('pointerdown', onPointerDown, true);
-            window.addEventListener('resize', onResize);
-            if (options.focus) {
-                options.focus();
-            } else {
-                element.querySelector<HTMLElement>('[tabindex="0"], button:not([tabindex="-1"])')
-                    ?.focus({ preventScroll: true });
-            }
+        if (!refresh()) return;
+
+        window.addEventListener('pointerdown', onPointerDown, true);
+        window.addEventListener('resize', onResize);
+        if (options.followAnchor) window.addEventListener('scroll', onScroll, true);
+        if (options.focus) options.focus();
+        else {
+            element.querySelector<HTMLElement>('[tabindex="0"], button:not([tabindex="-1"])')
+                ?.focus({ preventScroll: true });
         }
     }
 
@@ -116,5 +136,5 @@ export function createAnchoredPopover(scope: HTMLElement) {
     });
     isolateKeyEvents(element);
 
-    return { element, open, close, reposition };
+    return { element, open, close, reposition, refresh };
 }

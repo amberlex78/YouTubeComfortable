@@ -27,7 +27,8 @@
     background: var(--ytc-bg);
 }
 
-:host([data-dark]) {
+:host([data-dark]),
+:host([data-ytc-dark]) {
     --ytc-bg: var(--yt-spec-base-background, #0f0f0f);
     --ytc-surface: #181818;
     --ytc-surface-elevated: #212121;
@@ -1618,4 +1619,115 @@ button.deck-control {
     .deck-row-actions {
         padding-inline: 8px;
     }
+}
+
+:host([data-ytc-channel-groups]) {
+    display: inline-flex;
+    flex: none;
+    align-self: center;
+    margin-inline-start: 8px;
+    background: transparent;
+}
+
+.channel-page-groups-button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--yt-spec-badge-chip-background, var(--ytc-hover));
+    color: var(--ytc-text);
+    cursor: pointer;
+}
+
+.channel-page-groups-button:hover,
+.channel-page-groups-button[aria-expanded="true"] {
+    background: var(--yt-spec-button-chip-background-hover, var(--ytc-accent-soft));
+}
+
+.channel-page-groups-button:focus-visible {
+    outline: 2px solid var(--ytc-accent);
+    outline-offset: 2px;
+}
+
+.channel-page-groups-button.is-assigned {
+    color: var(--ytc-accent);
+}
+
+.channel-page-groups-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+:host([data-ytc-channel-groups-popup]) {
+    position: fixed;
+    inset: 0;
+    z-index: 2020;
+    background: transparent;
+    pointer-events: none;
+}
+
+:host([data-ytc-channel-groups-popup]) .deck-popover {
+    --popover-max-height: calc(28em - 72px);
+    pointer-events: auto;
+}
+
+.channel-page-groups .popover-empty {
+    margin: 0;
+}
+
+.channel-page-groups .popover-item > .channel-page-group-check {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ytc-text-muted);
+    border-radius: 3px;
+}
+
+.channel-page-groups [aria-checked="true"] .channel-page-group-check {
+    border-color: var(--ytc-accent);
+    background: var(--ytc-accent);
+}
+
+.channel-page-groups [aria-checked="true"] .channel-page-group-check::after {
+    content: "";
+    width: 7px;
+    height: 4px;
+    border: solid var(--ytc-surface);
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+}
+
+.channel-page-groups .popover-item > .channel-page-group-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.channel-page-groups-footer {
+    flex: none;
+    display: grid;
+    gap: 6px;
+    padding: 10px 6px 6px;
+    font-size: 13px;
+}
+
+.channel-page-groups-footer > [hidden] {
+    display: none;
+}
+
+.channel-page-groups .popover-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.channel-page-groups .popover-item[role="checkbox"] {
+    height: 36px;
+    padding-block: 9px;
 }
