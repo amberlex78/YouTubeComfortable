@@ -1354,7 +1354,6 @@ button.deck-control {
 }
 
 .group-row-main,
-.channel-groups-assign,
 .popover-item,
 .channel-item {
     border: 0;
@@ -1375,7 +1374,6 @@ button.deck-control {
 }
 
 .group-row-main svg,
-.channel-groups-assign svg,
 .channels-filter-btn svg {
     width: 17px;
     height: 17px;
@@ -1445,7 +1443,9 @@ button.deck-control {
 .channel-group-chips {
     display: flex;
     flex-wrap: wrap;
+    align-self: stretch;
     align-items: center;
+    align-content: center;
     gap: 4px;
 }
 
@@ -1468,30 +1468,6 @@ button.deck-control {
 
 .group-chip-remove {
     flex: none;
-    border: 0;
-    border-radius: 50%;
-    min-width: 1.375em;
-    min-height: 1.375em;
-    padding: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.group-chip-remove:hover {
-    background: var(--ytc-hover);
-}
-
-.channel-groups-assign {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: var(--group-control-height);
-    padding: 4px;
-    border-radius: 6px;
-    cursor: pointer;
 }
 
 .channel-groups-assign:disabled {
@@ -1499,19 +1475,6 @@ button.deck-control {
     cursor: default;
 }
 
-.channel-groups-assign span {
-    display: none;
-    order: -1;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-.channels-row:hover .channel-groups-assign:not(:disabled) span,
-.channels-row:focus-within .channel-groups-assign:not(:disabled) span {
-    display: inline;
-}
-
-.channel-groups-assign:hover:not(:disabled),
 .popover-item:hover,
 .popover-item:focus-visible {
     background: var(--ytc-hover);
@@ -1629,8 +1592,6 @@ button.deck-control {
 }
 
 .group-row-main:focus-visible,
-.group-chip-remove:focus-visible,
-.channel-groups-assign:focus-visible,
 .popover-item:focus-visible,
 .channel-item:focus-visible {
     outline: 2px solid var(--ytc-accent);
@@ -1646,11 +1607,6 @@ button.deck-control {
 }
 
 @media (max-width: 639px) {
-    .channels-row:hover .channel-groups-assign:not(:disabled) span,
-    .channels-row:focus-within .channel-groups-assign:not(:disabled) span {
-        display: none;
-    }
-
     .channels-th-action {
         width: 120px;
     }

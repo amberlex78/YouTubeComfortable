@@ -264,8 +264,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             if (editing) {
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = 'group-chip-remove';
-                remove.textContent = '×';
+                remove.className = 'deck-control deck-control-compact deck-control-icon deck-control-danger group-chip-remove';
+                remove.textContent = '✕';
                 const title = channel.title || channel.handle || channelId;
                 const label = formatMessage(msg.channelRemoveGroupAria, { title, group: group.name });
                 remove.setAttribute('aria-label', label);
@@ -295,18 +295,13 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const memberships = groupIndex.get(channelId) ?? [];
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'channel-groups-assign';
+        button.className = 'deck-control deck-control-row deck-control-icon channel-groups-assign';
         button.disabled = !channelId;
         button.setAttribute('aria-expanded', 'false');
         const label = formatMessage(memberships.length ? msg.channelEditGroupsAria : msg.channelAssignGroupAria, { title });
         button.setAttribute('aria-label', label);
         button.title = label;
         button.innerHTML = iconMarkup(memberships.length ? 'pencil' : 'tag');
-        if (!memberships.length) {
-            const caption = document.createElement('span');
-            caption.textContent = msg.channelAssignGroup;
-            button.append(caption);
-        }
         if (channelId) groupButtons.set(channelId, button);
         button.addEventListener('click', () => openPicker(channel));
         content.append(tagList, button);
