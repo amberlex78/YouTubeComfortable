@@ -51,6 +51,7 @@ export const uk = Object.freeze({
         groupFilterActiveLabel: 'Групи: {name}',
         groupFilterAll: 'Усі канали',
         groupFilterUngrouped: 'Без групи',
+        groupFilterGrouped: 'В групах',
         channelAssignGroup: 'Задати групу',
         channelAssignGroupAria: 'Задати групу для каналу «{title}»',
         channelEditGroupsAria: 'Змінити групи каналу «{title}»',

@@ -293,8 +293,9 @@ export function filterChannelsByGroup(
     if (filter.kind === 'all') return channels;
     return channels.filter((channel) => {
         const groups = index.get(getCanonicalChannelId(channel)) ?? [];
-        return filter.kind === 'ungrouped' ? groups.length === 0
-            : groups.some((group) => group.id === filter.groupId);
+        if (filter.kind === 'ungrouped') return groups.length === 0;
+        if (filter.kind === 'grouped') return groups.length > 0;
+        return groups.some((group) => group.id === filter.groupId);
     });
 }
 

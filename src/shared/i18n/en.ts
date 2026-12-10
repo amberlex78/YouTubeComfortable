@@ -53,6 +53,7 @@ export const en: LocaleMessages = Object.freeze({
         groupFilterActiveLabel: 'Groups: {name}',
         groupFilterAll: 'All channels',
         groupFilterUngrouped: 'Ungrouped',
+        groupFilterGrouped: 'In groups',
         channelAssignGroup: 'Assign group',
         channelAssignGroupAria: 'Assign a group to “{title}”',
         channelEditGroupsAria: 'Edit groups for “{title}”',

@@ -364,8 +364,12 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const selectedFilter = groupFilter;
         const selectedGroup = selectedFilter.kind === 'group'
             ? groups.find(({ id }) => id === selectedFilter.groupId) : undefined;
-        const filterName = selectedGroup?.name
-            ?? (selectedFilter.kind === 'ungrouped' ? msg.groupFilterUngrouped : '');
+        const filterName = {
+            all: '',
+            ungrouped: msg.groupFilterUngrouped,
+            grouped: msg.groupFilterGrouped,
+            group: selectedGroup?.name ?? ''
+        }[selectedFilter.kind];
         const byGroup = filterChannelsByGroup(allChannels, groupIndex, selectedFilter);
         const filtered = filterSubscriptionChannelsByTitle(byGroup, trimmedQuery);
         filterButton.classList.toggle('is-active', Boolean(filterName));

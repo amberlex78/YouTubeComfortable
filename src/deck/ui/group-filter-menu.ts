@@ -54,6 +54,7 @@ export function createGroupFilterMenu(
 
         append({ kind: 'all' }, msg.groupFilterAll);
         append({ kind: 'ungrouped' }, msg.groupFilterUngrouped);
+        append({ kind: 'grouped' }, msg.groupFilterGrouped);
         if (groups.length) {
             const divider = document.createElement('hr');
             divider.className = 'popover-separator';

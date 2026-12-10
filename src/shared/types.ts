@@ -95,6 +95,7 @@ export type ChannelGroupNameError = 'empty' | 'duplicate' | 'tooLong';
 export type ChannelGroupFilter =
     | { kind: 'all' }
     | { kind: 'ungrouped' }
+    | { kind: 'grouped' }
     | { kind: 'group'; groupId: string };
 
 export interface DeckState {

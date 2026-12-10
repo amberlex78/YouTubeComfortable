@@ -340,6 +340,10 @@ describe('channel groups', () => {
         expect(index.get('UC_ALPHA')?.map(({ id }) => id)).toEqual(['two', 'ten']);
         expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, { kind: 'all' })).toBe(SAMPLE_CHANNELS);
         expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, { kind: 'ungrouped' })).toEqual([SAMPLE_CHANNELS[2]]);
+        const groupedFilter = { kind: 'grouped' } as const;
+        expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, groupedFilter)).toEqual(SAMPLE_CHANNELS.slice(0, 2));
+        expect(filterChannelsByGroup(SAMPLE_CHANNELS, buildChannelGroupIndex([], locale), groupedFilter)).toEqual([]);
+        expect(resolveChannelGroupFilter(groupedFilter, [])).toBe(groupedFilter);
         const filter = { kind: 'group', groupId: 'ten' } as const;
         expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, filter)).toEqual([SAMPLE_CHANNELS[0]]);
         expect(resolveChannelGroupFilter(filter, groups)).toBe(filter);
