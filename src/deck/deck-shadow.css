@@ -1629,8 +1629,10 @@ button.deck-control {
 :host([data-ytc-channel-groups]) {
     display: inline-flex;
     flex: none;
+    /* Important host rules take precedence over YouTube's rules for the injected span. */
+    order: 99 !important;
     align-self: center;
-    margin-inline-start: 8px;
+    margin-inline-start: 8px !important;
     background: transparent;
 }
 

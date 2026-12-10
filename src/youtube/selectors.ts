@@ -60,6 +60,22 @@ export const YT_SELECTORS = Object.freeze({
         '#content'
     ],
     channelBrowse: ['ytd-browse[page-subtype="channels"]:not([hidden])'],
+    watchOwner: [
+        'ytd-watch-flexy:not([hidden]) ytd-video-owner-renderer',
+        'ytd-watch-grid:not([hidden]) ytd-video-owner-renderer',
+        'ytd-watch-flexy:not([hidden]) yt-video-owner-view-model',
+        'ytd-watch-grid:not([hidden]) yt-video-owner-view-model'
+    ],
+    watchOwnerChannelLink: [
+        '#channel-name a[href]',
+        'a[href^="/channel/"]',
+        'a[href^="/@"]',
+        'a[href^="/c/"]',
+        'a[href^="/user/"]'
+    ],
+    watchOwnerActions: [
+        '#owner:has(> #subscribe-button)'
+    ],
     channelActions: [
         'ytd-page-header-renderer yt-flexible-actions-view-model',
         'yt-page-header-view-model yt-flexible-actions-view-model',

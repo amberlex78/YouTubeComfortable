@@ -1,6 +1,6 @@
 import { getChannelPagePath, parseChannelPageId } from './channel-page-parser';
 import { fetchYouTubeInitialPage } from './innertube-client';
-import { queryAll, YT_SELECTORS } from './selectors';
+import { closestAny, queryAll, YT_SELECTORS } from './selectors';
 import { onYtNavigation } from './spa';
 
 export interface YouTubeChannelPage {
@@ -20,14 +20,22 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
 
     function sync(): void {
         if (navigating) return;
-        const currentPath = getChannelPagePath(location.pathname);
+        const watch = location.pathname === '/watch';
+        const owner = watch ? queryAll(document, YT_SELECTORS.watchOwner)
+            .find((element) => element.getClientRects().length > 0) : undefined;
+        const ownerLink = owner && queryAll(owner, YT_SELECTORS.watchOwnerChannelLink)
+            .find((element): element is HTMLAnchorElement => element instanceof HTMLAnchorElement);
+        const currentPath = watch
+            ? ownerLink && ownerLink.origin === location.origin ? getChannelPagePath(ownerLink.pathname) : null
+            : getChannelPagePath(location.pathname);
         if (path !== currentPath) {
             path = currentPath;
             identity = undefined;
         }
         const browse = path ? queryAll(document, YT_SELECTORS.channelBrowse)
             .find((element) => element.getClientRects().length > 0) : undefined;
-        const actions = browse && queryAll(browse, YT_SELECTORS.channelActions)
+        const actions = watch ? owner && (closestAny(owner, YT_SELECTORS.watchOwnerActions) ?? owner)
+            : browse && queryAll(browse, YT_SELECTORS.channelActions)
             .find((element) => element.getClientRects().length > 0 && element.children.length > 0);
 
         if (!currentPath || !actions) {
@@ -51,10 +59,10 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
             }
         }
 
-        const row = queryAll(actions, YT_SELECTORS.channelActionRow)
+        const row = watch ? actions : queryAll(actions, YT_SELECTORS.channelActionRow)
             .filter((element) => element.getClientRects().length > 0).at(-1) ?? actions;
         const subscribed = queryAll(actions, YT_SELECTORS.channelSubscribed)
-            .some((element) => element.getClientRects().length > 0);
+            .some((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible');
         onChange({ row, actions, subscribed, ...identity });
     }
 
@@ -66,13 +74,17 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
         }, 60);
     }
 
-    // The header can hydrate after navigation or replace its controls after a subscription.
+    // Channel headers and video owners can hydrate after navigation or replace subscription controls.
     const channelBrowse = YT_SELECTORS.channelBrowse.join(',');
+    const watchOwner = YT_SELECTORS.watchOwner.join(',');
+    const watchActions = YT_SELECTORS.watchOwnerActions.join(',');
     const pageManager = YT_SELECTORS.pageManagerContainer.join(',');
     const observer = new MutationObserver((changes) => {
-        if (changes.some(({ target }) =>
+        if (changes.some(({ target, addedNodes }) =>
             target instanceof Element && (
-                target.matches(`:root, body, ${pageManager}`) || target.closest(channelBrowse)
+                target.matches(`:root, body, ${pageManager}`) || target.closest(`${channelBrowse}, ${watchOwner}, ${watchActions}`)
+                || Array.from(addedNodes).some((node) =>
+                    node instanceof Element && (node.matches(watchOwner) || node.querySelector(watchOwner)))
             )
         )) schedule();
     });
@@ -80,10 +92,10 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
     function watchPage(): void {
         navigating = false;
         observer.disconnect();
-        if (getChannelPagePath(location.pathname)) {
+        if (getChannelPagePath(location.pathname) || location.pathname === '/watch') {
             observer.observe(document.documentElement, {
                 childList: true, subtree: true, attributes: true,
-                attributeFilter: ['hidden', 'class', 'style', 'subscribed', 'page-subtype', 'lang', 'data-ytc-deck-page']
+                attributeFilter: ['hidden', 'class', 'style', 'href', 'subscribed', 'page-subtype', 'lang', 'data-ytc-deck-page']
             });
         }
         schedule();

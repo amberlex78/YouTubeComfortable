@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dark>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { margin: 0; background: #181818; color: white; font: 16px Arial; }
+        ytd-watch-flexy { display: block; padding: 30px; }
+        #top-row, #owner, ytd-video-owner-renderer { display: flex; align-items: center; }
+        #top-row { justify-content: space-between; }
+        #upload-info { margin-right: 24px; }
+        #owner > span { order: 0; margin: 0; }
+        #sponsor-button { margin-right: 8px; }
+        #notification-preference-button[invisible] { visibility: hidden; position: absolute; }
+        a { color: white; }
+        button { height: 40px; border-radius: 24px; border: 0; padding: 0 20px; }
+    </style>
+</head>
+<body>
+<!-- Reduced from the live watch DOM: subscription is a sibling of the owner renderer. -->
+<ytd-page-manager id="page-manager">
+    <ytd-watch-flexy>
+        <h2>Video title</h2>
+        <div id="top-row">
+            <div id="owner" class="item style-scope ytd-watch-metadata">
+                <ytd-video-owner-renderer class="style-scope ytd-watch-metadata">
+                    <div id="upload-info">
+                        <div id="channel-name"><a href="/channel/UC33Tc4FCgd_to314_b2hNTg">Channel author</a></div>
+                    </div>
+                    <div id="sponsor-button"><button>Join</button></div>
+                </ytd-video-owner-renderer>
+                <div id="subscribe-button" class="style-scope ytd-watch-metadata">
+                    <ytd-subscribe-button-renderer subscribed>
+                        <button id="subscribe">Subscribe</button>
+                        <div id="notification-preference-button"><button>Subscribed</button></div>
+                    </ytd-subscribe-button-renderer>
+                </div>
+            </div>
+            <div><button>Like</button><button>Share</button></div>
+        </div>
+    </ytd-watch-flexy>
+</ytd-page-manager>
+</body>
+</html>
