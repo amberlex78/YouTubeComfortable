@@ -6,6 +6,7 @@ interface PopoverOptions {
     getAnchor: () => HTMLElement | undefined;
     content: HTMLElement;
     getCompanion?: () => HTMLElement | null | undefined;
+    lockPlacement?: boolean;
     focus?: () => void;
     onClose?: (reason: CloseReason) => void;
 }
@@ -15,6 +16,7 @@ export function createAnchoredPopover(scope: HTMLElement) {
     element.className = 'deck-popover';
     element.hidden = true;
     let active: PopoverOptions | undefined;
+    let lockedPlacement: { up: boolean; height: number } | undefined;
 
     function close(reason: CloseReason = 'programmatic'): void {
         if (!active) return;
@@ -59,18 +61,36 @@ export function createAnchoredPopover(scope: HTMLElement) {
         const gap = 4;
         const below = Math.max(0, window.innerHeight - verticalBounds.bottom - margin - gap);
         const above = Math.max(0, verticalBounds.top - margin - gap);
+        if (lockedPlacement) {
+            const height = Math.min(lockedPlacement.height, above);
+            element.style.maxHeight = lockedPlacement.up ? `${height}px` : `min(22rem, ${below}px)`;
+            const top = lockedPlacement.up ? verticalBounds.top - gap - height : verticalBounds.bottom + gap;
+            element.style.top = `${Math.max(margin, top)}px`;
+            return true;
+        }
         element.style.maxHeight = 'min(22rem, calc(100vh - 16px))';
         const up = below < element.offsetHeight && above > below;
         element.style.maxHeight = `min(22rem, ${up ? above : below}px)`;
-        element.style.top = `${Math.max(margin, up ? verticalBounds.top - gap - element.offsetHeight : verticalBounds.bottom + gap)}px`;
-        const left = Math.min(rect.right - element.offsetWidth, window.innerWidth - element.offsetWidth - margin);
+        const bounds = element.getBoundingClientRect();
+        element.style.top = `${Math.max(margin, up ? verticalBounds.top - gap - bounds.height : verticalBounds.bottom + gap)}px`;
+        const left = Math.min(rect.right - bounds.width, window.innerWidth - bounds.width - margin);
         element.style.left = `${Math.max(margin, left)}px`;
+        if (active?.lockPlacement) {
+            lockedPlacement = { up, height: bounds.height };
+            element.style.width = `${bounds.width}px`;
+            // A menu opened above the row can scroll within its original space as options return.
+            if (up) element.style.maxHeight = `${bounds.height}px`;
+        }
         return true;
     }
 
     function open(options: PopoverOptions): void {
         close();
         active = options;
+        lockedPlacement = undefined;
+        element.style.left = '0px';
+        element.style.width = '';
+        element.classList.toggle('deck-popover-locked', options.lockPlacement === true);
         element.replaceChildren(options.content);
         element.hidden = false;
         if (reposition()) {

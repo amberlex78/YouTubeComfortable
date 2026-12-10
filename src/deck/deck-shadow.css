@@ -1411,6 +1411,7 @@ button.deck-control {
 
 .channels-td-groups {
     padding: 8px 16px;
+    vertical-align: middle;
 }
 
 .channels-filter-controls {
@@ -1432,6 +1433,15 @@ button.deck-control {
 }
 
 .channel-groups-cell {
+    --group-control-height: 28px;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px;
+}
+
+.channel-group-chips {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1442,6 +1452,7 @@ button.deck-control {
     display: inline-flex;
     align-items: center;
     gap: 3px;
+    min-height: var(--group-control-height);
     max-width: min(12rem, 100%);
     border-radius: 999px;
     padding: 3px 8px;
@@ -1476,6 +1487,7 @@ button.deck-control {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    min-height: var(--group-control-height);
     padding: 4px;
     border-radius: 6px;
     cursor: pointer;
@@ -1488,6 +1500,7 @@ button.deck-control {
 
 .channel-groups-assign span {
     display: none;
+    order: -1;
     font-size: 12px;
     white-space: nowrap;
 }
@@ -1514,6 +1527,27 @@ button.deck-control {
     border-radius: 10px;
     background: var(--ytc-surface-elevated);
     box-shadow: 0 8px 32px rgba(0, 0, 0, .23);
+}
+
+.deck-popover-locked {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.channel-groups-picker {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.channel-groups-picker > .popover-title {
+    flex: none;
+}
+
+.channel-groups-picker-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .deck-popover[hidden],

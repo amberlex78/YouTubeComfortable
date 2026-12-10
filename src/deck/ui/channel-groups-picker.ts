@@ -13,6 +13,7 @@ interface PickerOptions {
 export function createChannelGroupsPicker(options: PickerOptions) {
     const msg = getDeckMessages(options.locale);
     const element = document.createElement('section');
+    element.className = 'channel-groups-picker';
     const title = document.createElement('h3');
     title.className = 'popover-title';
     title.id = 'channel-groups-picker-title';
@@ -32,7 +33,10 @@ export function createChannelGroupsPicker(options: PickerOptions) {
     create.textContent = msg.channelGroupsPopoverCreate;
     create.addEventListener('click', options.onCreateGroup);
     empty.append(hint, create);
-    element.append(title, list, empty);
+    const body = document.createElement('div');
+    body.className = 'channel-groups-picker-body';
+    body.append(list, empty);
+    element.append(title, body);
 
     const buttons = new Map<string, HTMLButtonElement>();
 

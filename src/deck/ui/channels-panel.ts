@@ -194,6 +194,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         popover.open({
             getAnchor: () => groupButtons.get(channelId),
             getCompanion: getCell,
+            lockPlacement: true,
             content: picker.element,
             focus: picker.focus,
             onClose: () => {
@@ -227,8 +228,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             const cell = groupButtons.get(channelId)?.parentElement;
             if (cell) renderGroupChips(cell, channel, channelId);
             picker.update(groups);
-            if (focusGroupId) picker.focus(focusGroupId);
             popover.reposition();
+            if (focusGroupId) picker.focus(focusGroupId);
         }
     }
 
@@ -253,6 +254,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             ? sortChannelGroups(groups.filter((group) => isGroupMember(channelId, group)), locale)
             : groupIndex.get(channelId) ?? [];
         const chips = document.createDocumentFragment();
+        const tagList = queryRequired(content, '.channel-group-chips');
         for (const group of memberships) {
             const chip = document.createElement('span');
             chip.className = 'group-chip';
@@ -275,11 +277,10 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             chips.append(chip);
         }
         const focused = getFocusedElement(content);
-        const focusedChipIndex = Array.from(content.querySelectorAll('.group-chip-remove')).findIndex((button) => button === focused);
-        for (const chip of content.querySelectorAll('.group-chip')) chip.remove();
-        content.prepend(chips);
+        const focusedChipIndex = Array.from(tagList.querySelectorAll('.group-chip-remove')).findIndex((button) => button === focused);
+        tagList.replaceChildren(chips);
         if (focusedChipIndex !== -1) {
-            (content.querySelectorAll<HTMLButtonElement>('.group-chip-remove')[focusedChipIndex]
+            (tagList.querySelectorAll<HTMLButtonElement>('.group-chip-remove')[focusedChipIndex]
                 ?? content.querySelector<HTMLButtonElement>('.channel-groups-assign'))?.focus({ preventScroll: true });
         }
     }
@@ -289,6 +290,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         cell.className = 'channels-td-groups';
         const content = document.createElement('div');
         content.className = 'channel-groups-cell';
+        const tagList = document.createElement('div');
+        tagList.className = 'channel-group-chips';
         const channelId = getCanonicalChannelId(channel);
         const memberships = groupIndex.get(channelId) ?? [];
         const button = document.createElement('button');
@@ -307,7 +310,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }
         if (channelId) groupButtons.set(channelId, button);
         button.addEventListener('click', () => openPicker(channel));
-        content.append(button);
+        content.append(tagList, button);
         if (channelId) renderGroupChips(content, channel, channelId);
         cell.append(content);
         return cell;
