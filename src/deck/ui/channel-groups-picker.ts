@@ -28,7 +28,7 @@ export function createChannelGroupsPicker(options: PickerOptions) {
     hint.textContent = msg.channelGroupsPopoverEmpty;
     const create = document.createElement('button');
     create.type = 'button';
-    create.className = 'btn-add';
+    create.className = 'deck-control btn-add';
     create.textContent = msg.channelGroupsPopoverCreate;
     create.addEventListener('click', options.onCreateGroup);
     empty.append(hint, create);

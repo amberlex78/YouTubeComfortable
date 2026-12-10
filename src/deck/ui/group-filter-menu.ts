@@ -43,7 +43,7 @@ export function createGroupFilterMenu(
             button.append(name);
             if (count !== undefined) {
                 const badge = document.createElement('span');
-                badge.className = 'deck-count-badge group-count-badge';
+                badge.className = 'deck-control deck-control-compact deck-count-badge';
                 badge.textContent = count;
                 button.append(badge);
             }

@@ -17,6 +17,7 @@ import {
 } from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
 import { holdModalFocus, isolateKeyEvents } from './modal-focus';
+import { createSearchField } from './search-field';
 
 type SubscriptionsModalRequest = { mode: 'addColumn' } | { mode: 'groupMembers'; group: DeckChannelGroup };
 
@@ -40,8 +41,6 @@ interface ModalElements {
     subsCount: HTMLElement;
     btnRefreshSubs: HTMLButtonElement;
     btnCloseModal: HTMLButtonElement;
-    searchInput: HTMLInputElement;
-    btnClearSearch: HTMLButtonElement;
     stateLoading: HTMLElement;
     loadingLabel: HTMLElement;
     stateMessage: HTMLElement;
@@ -127,23 +126,7 @@ export function createSubscriptionsModal(
                 </div>
             </div>
 
-            <div class="modal-search-bar">
-                <div class="search-input-wrap">
-                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7"></circle>
-                        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-                    </svg>
-                    <input
-                        type="text"
-                        class="search-input"
-                        id="subs-search"
-                        placeholder="${msg.searchPlaceholder}"
-                        autocomplete="off"
-                        spellcheck="false"
-                    >
-                    <button type="button" class="search-clear" id="btn-clear-search" title="${msg.clearSearchAria}" aria-label="${msg.clearSearchAria}" hidden>✕</button>
-                </div>
-            </div>
+            <div class="modal-search-bar"></div>
 
             <div class="modal-body">
                 <div class="state-box" id="state-loading" hidden>
@@ -166,8 +149,6 @@ export function createSubscriptionsModal(
         subsCount: queryRequired<HTMLElement>(backdrop, '#subs-count'),
         btnRefreshSubs: queryRequired<HTMLButtonElement>(backdrop, '#btn-refresh-subs'),
         btnCloseModal: queryRequired<HTMLButtonElement>(backdrop, '#btn-close-modal'),
-        searchInput: queryRequired<HTMLInputElement>(backdrop, '#subs-search'),
-        btnClearSearch: queryRequired<HTMLButtonElement>(backdrop, '#btn-clear-search'),
         stateLoading: queryRequired<HTMLElement>(backdrop, '#state-loading'),
         loadingLabel: queryRequired<HTMLElement>(backdrop, '#loading-label'),
         stateMessage: queryRequired<HTMLElement>(backdrop, '#state-message'),
@@ -180,7 +161,6 @@ export function createSubscriptionsModal(
     let isLoading = false;
     let allChannels: SubscriptionChannel[] = [];
     let isTruncated = false;
-    let searchQuery = '';
     let group: DeckChannelGroup | undefined;
     let releaseFocus: (() => void) | undefined;
     let loadToken = 0;
@@ -188,6 +168,14 @@ export function createSubscriptionsModal(
     const title = queryRequired<HTMLElement>(backdrop, '#subs-modal-title');
     const checkboxes = new Map<string, HTMLInputElement>();
     const pending = new Map<string, { checked: boolean }>();
+
+    const search = createSearchField({
+        id: 'subs-search',
+        placeholder: msg.searchPlaceholder,
+        clearLabel: msg.clearSearchAria,
+        onChange: renderChannelsView
+    });
+    queryRequired(backdrop, '.modal-search-bar').append(search.element);
 
     function syncSelection(): void {
         if (!group) return;
@@ -243,7 +231,7 @@ export function createSubscriptionsModal(
         }
 
         const total = allChannels.length;
-        const trimmedQuery = searchQuery.trim();
+        const trimmedQuery = search.input.value.trim();
         const filtered = filterSubscriptionChannels(allChannels, trimmedQuery);
 
         if (group) {
@@ -359,13 +347,11 @@ export function createSubscriptionsModal(
         els.subsCount.hidden = true;
         syncSelection();
 
-        searchQuery = '';
-        els.searchInput.value = '';
-        els.btnClearSearch.hidden = true;
+        search.reset();
         els.backdrop.hidden = false;
         releaseFocus = holdModalFocus(backdrop);
         window.addEventListener('keydown', handleGlobalKeydown, true);
-        els.searchInput.focus();
+        search.input.focus();
         void loadSubscriptions();
     }
 
@@ -399,21 +385,7 @@ export function createSubscriptionsModal(
         void loadSubscriptions({ forceRefresh: true });
     });
 
-    els.searchInput.addEventListener('input', () => {
-        searchQuery = els.searchInput.value;
-        els.btnClearSearch.hidden = searchQuery.length === 0;
-        renderChannelsView();
-    });
-
     isolateKeyEvents(backdrop);
-
-    els.btnClearSearch.addEventListener('click', () => {
-        searchQuery = '';
-        els.searchInput.value = '';
-        els.btnClearSearch.hidden = true;
-        renderChannelsView();
-        els.searchInput.focus();
-    });
 
     return {
         element: backdrop,

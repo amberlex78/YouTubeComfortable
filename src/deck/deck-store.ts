@@ -247,9 +247,21 @@ export function removeChannelFromDeck(state: DeckState, channelId: string): Deck
     return removeChannelFromGroups(removeChannelColumn(state, channelId), channelId);
 }
 
-export function sortChannelGroups(groups: readonly DeckChannelGroup[], locale: string): DeckChannelGroup[] {
+export function filterChannelGroups(
+    groups: readonly DeckChannelGroup[], query: string
+): readonly DeckChannelGroup[] {
+    const key = getGroupNameKey(query);
+    return key ? groups.filter((group) => getGroupNameKey(group.name).includes(key)) : groups;
+}
+
+export function sortChannelGroups(
+    groups: readonly DeckChannelGroup[], locale: string, direction: ChannelSortDirection = 'asc'
+): DeckChannelGroup[] {
     const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
-    return [...groups].sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+    const multiplier = direction === 'asc' ? 1 : -1;
+    return [...groups].sort((a, b) =>
+        (collator.compare(a.name, b.name) || a.id.localeCompare(b.id)) * multiplier
+    );
 }
 
 export function buildChannelGroupIndex(

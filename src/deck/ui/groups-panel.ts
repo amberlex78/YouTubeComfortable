@@ -1,8 +1,11 @@
 import { formatGroupChannelCount, formatMessage, getDeckMessages, type SupportedLocale } from '../../shared/i18n';
 import { MAX_GROUP_NAME_LENGTH } from '../../shared/storage-schema';
 import type { ChannelGroupNameError, DeckChannelGroup } from '../../shared/types';
-import { sortChannelGroups, validateChannelGroupName } from '../deck-store';
+import { filterChannelGroups, sortChannelGroups, validateChannelGroupName } from '../deck-store';
 import { iconMarkup } from './icons';
+import { getFocusedElement, isolateKeyEvents } from './modal-focus';
+import { createSearchField } from './search-field';
+import { createSortHeader } from './sort-header';
 
 export type CreateGroupOutcome =
     | { ok: true; groupId: string }
@@ -16,7 +19,7 @@ interface GroupsPanelOptions {
 }
 
 interface GroupRow {
-    element: HTMLLIElement;
+    element: HTMLTableRowElement;
     open: HTMLButtonElement;
     name: HTMLElement;
     count: HTMLElement;
@@ -35,16 +38,18 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     element.innerHTML = `
         <div class="deck-page-container">
             <div class="deck-page-toolbar">
-                <button class="btn-add" type="button" id="groups-add" aria-expanded="false" aria-controls="groups-form">${msg.groupsAddButton}</button>
-                <span class="deck-count-badge" id="groups-count"></span>
+                <div class="deck-page-toolbar-meta">
+                    <span class="deck-control deck-count-badge" id="groups-count"></span>
+                    <button class="deck-control btn-add" type="button" id="groups-add" aria-expanded="false" aria-controls="groups-form">${msg.groupsAddButton}</button>
+                </div>
             </div>
             <div class="deck-card">
                 <form class="group-create-form" id="groups-form" hidden novalidate>
                     <label for="groups-name">${msg.groupNameLabel}</label>
                     <div class="group-form-controls">
                         <input class="search-input" id="groups-name" type="text" maxlength="${MAX_GROUP_NAME_LENGTH}" autocomplete="off" aria-describedby="groups-error">
-                        <button class="btn-add" type="submit">${msg.groupCreateSubmit}</button>
-                        <button class="confirm-btn confirm-btn-cancel" type="button" id="groups-cancel">${msg.cancel}</button>
+                        <button class="deck-control btn-add" type="submit">${msg.groupCreateSubmit}</button>
+                        <button class="deck-control confirm-btn-cancel" type="button" id="groups-cancel">${msg.cancel}</button>
                     </div>
                     <div class="group-form-error" id="groups-error" role="alert"></div>
                 </form>
@@ -52,9 +57,22 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
                     ${iconMarkup('folder')}
                     <strong>${msg.groupsEmptyTitle}</strong>
                     <div>${msg.groupsEmptyHint}</div>
-                    <button class="btn-add" type="button">${msg.groupsCreateFirst}</button>
+                    <button class="deck-control btn-add" type="button">${msg.groupsCreateFirst}</button>
                 </div>
-                <ul class="groups-list" id="groups-list"></ul>
+                <div class="deck-table-wrap" id="groups-table" hidden>
+                    <table class="deck-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="groups-th-action"><span class="sr-only">${msg.columnActionsHeader}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="groups-list"></tbody>
+                    </table>
+                    <div class="state-box" id="groups-no-results" hidden>
+                        <div role="status"></div>
+                        <button class="retry-btn" type="button">${msg.clearSearchAria}</button>
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -62,7 +80,10 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     const add = element.querySelector<HTMLButtonElement>('#groups-add')!;
     const count = element.querySelector<HTMLElement>('#groups-count')!;
     const empty = element.querySelector<HTMLElement>('#groups-empty')!;
-    const list = element.querySelector<HTMLUListElement>('#groups-list')!;
+    const list = element.querySelector<HTMLTableSectionElement>('#groups-list')!;
+    const table = element.querySelector<HTMLElement>('#groups-table')!;
+    const noResults = element.querySelector<HTMLElement>('#groups-no-results')!;
+    const noResultsText = noResults.querySelector<HTMLElement>('[role="status"]')!;
     const form = element.querySelector<HTMLFormElement>('#groups-form')!;
     const input = element.querySelector<HTMLInputElement>('#groups-name')!;
     const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
@@ -71,6 +92,18 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     let groups: readonly DeckChannelGroup[] = [];
     let saving = false;
     let formSession = 0;
+
+    const search = createSearchField({
+        id: 'groups-search-input',
+        placeholder: msg.groupsSearchPlaceholder,
+        clearLabel: msg.clearSearchAria,
+        onChange: render
+    });
+    element.querySelector('.deck-page-toolbar')!.prepend(search.element);
+
+    const sort = createSortHeader(msg.columnTitleHeader, render);
+    element.querySelector('thead tr')!.prepend(sort.element);
+    noResults.querySelector('button')!.addEventListener('click', search.clear);
 
     function showError(reason?: ChannelGroupNameError | 'saveFailed', name = input.value): void {
         const errors = {
@@ -100,17 +133,20 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     }
 
     function focusGroup(groupId?: string): void {
-        (groupId ? rows.get(groupId)?.open ?? add : add).focus();
+        const row = groupId ? rows.get(groupId) : undefined;
+        (row && !row.element.hidden ? row.open : add).focus();
     }
 
     function createRow(id: string): GroupRow {
-        const row = document.createElement('li');
+        const row = document.createElement('tr');
         row.className = 'group-row';
         row.innerHTML = `
-            <button class="group-row-main" type="button" aria-haspopup="dialog">
-                ${iconMarkup('folder')}<span class="group-row-name"></span><span class="deck-count-badge group-count-badge"></span>
-            </button>
-            <button type="button" class="icon-btn group-delete-btn">✕</button>
+            <td>
+                <button class="group-row-main" type="button" aria-haspopup="dialog">
+                    ${iconMarkup('folder')}<span class="deck-list-name group-row-name"></span><span class="deck-control deck-control-row deck-count-badge group-count-badge"></span>
+                </button>
+            </td>
+            <td class="deck-row-actions"><button type="button" class="deck-control deck-control-row deck-control-icon deck-control-danger group-delete-btn">✕</button></td>
         `;
         const open = row.querySelector<HTMLButtonElement>('.group-row-main')!;
         const remove = row.querySelector<HTMLButtonElement>('.group-delete-btn')!;
@@ -123,10 +159,23 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         };
     }
 
-    function setGroups(next: readonly DeckChannelGroup[]): void {
-        groups = next;
-        count.textContent = formatMessage(msg.groupsCountTotal, { count: groups.length });
+    function render(): void {
+        const query = search.input.value.trim();
+        const filtered = filterChannelGroups(groups, query);
+        const visibleIds = new Set(filtered.map(({ id }) => id));
+        const focused = getFocusedElement(element);
+        const previousRows = Array.from(list.rows).filter((row) => !row.hidden);
+        const focusedIndex = previousRows.findIndex((row) => row.contains(focused));
+
+        count.textContent = query && groups.length
+            ? formatMessage(msg.listCountFiltered, { shown: filtered.length, total: groups.length })
+            : formatMessage(msg.groupsCountTotal, { count: groups.length });
         empty.hidden = groups.length > 0;
+        table.hidden = groups.length === 0;
+        noResults.hidden = !groups.length || !!filtered.length;
+        if (!noResults.hidden) {
+            noResultsText.textContent = formatMessage(msg.groupsNoSearchResults, { query });
+        }
         const ids = new Set(groups.map(({ id }) => id));
         for (const [id, row] of rows) {
             if (ids.has(id)) continue;
@@ -135,9 +184,10 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         }
 
         let position = list.firstElementChild;
-        for (const { id, name, channelIds } of sortChannelGroups(groups, locale)) {
+        for (const { id, name, channelIds } of sortChannelGroups(groups, locale, sort.direction)) {
             const row = rows.get(id) ?? createRow(id);
             rows.set(id, row);
+            row.element.hidden = !visibleIds.has(id);
             const label = formatGroupChannelCount(locale, channelIds.length);
             row.name.textContent = name;
             row.name.title = name;
@@ -148,6 +198,24 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
             if (row.element !== position) list.insertBefore(row.element, position);
             position = row.element.nextElementSibling;
         }
+
+        if (focusedIndex !== -1 && focused instanceof HTMLElement) {
+            if (!focused.isConnected) {
+                const neighbors = [
+                    ...previousRows.slice(focusedIndex + 1),
+                    ...previousRows.slice(0, focusedIndex).reverse()
+                ];
+                const neighbor = neighbors.find((row) => row.isConnected && !row.hidden);
+                (neighbor?.querySelector<HTMLButtonElement>('.group-row-main') ?? add).focus();
+            } else if (getFocusedElement(element) !== focused && focused.getClientRects().length) {
+                focused.focus({ preventScroll: true });
+            }
+        }
+    }
+
+    function setGroups(next: readonly DeckChannelGroup[]): void {
+        groups = next;
+        render();
     }
 
     async function create(): Promise<void> {
@@ -173,6 +241,10 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
             return;
         }
         closeCreateForm();
+        if (rows.get(result.groupId)?.element.hidden) {
+            search.reset();
+            render();
+        }
         focusGroup(result.groupId);
     }
 
@@ -188,9 +260,7 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
             closeCreateForm(true);
         }
     });
-    for (const type of ['keyup', 'keypress']) {
-        form.addEventListener(type, (event) => event.stopPropagation());
-    }
+    isolateKeyEvents(form);
     add.addEventListener('click', openCreateForm);
     empty.querySelector('button')!.addEventListener('click', openCreateForm);
     element.querySelector('#groups-cancel')!.addEventListener('click', () => closeCreateForm(true));

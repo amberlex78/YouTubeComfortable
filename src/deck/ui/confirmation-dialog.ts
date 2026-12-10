@@ -40,11 +40,11 @@ export function createConfirmationDialog(): ConfirmationDialog {
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
-    cancelBtn.className = 'confirm-btn confirm-btn-cancel';
+    cancelBtn.className = 'deck-control confirm-btn-cancel';
 
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
-    confirmBtn.className = 'confirm-btn confirm-btn-primary';
+    confirmBtn.className = 'deck-control confirm-btn-primary';
 
     actionsEl.append(cancelBtn, confirmBtn);
     card.append(titleEl, messageEl, actionsEl);

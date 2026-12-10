@@ -39,7 +39,6 @@ import {
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
     shiftChannelColumn,
-    sortChannelGroups,
     validateChannelGroupName
 } from './deck-store';
 import { createChannelsPanel } from './ui/channels-panel';
@@ -55,7 +54,6 @@ import {
 import { createDeckToast } from './ui/toast';
 import { createGroupsPanel, type CreateGroupOutcome } from './ui/groups-panel';
 import { iconMarkup } from './ui/icons';
-import { getFocusedElement } from './ui/modal-focus';
 
 export interface InitDeckOptions {
     onSidebarSynced?: () => void;
@@ -116,7 +114,7 @@ function mountDeckShadowUi(
             </div>
             <div class="deck-actions">
                 <button type="button" class="icon-btn" id="btn-refresh-all" title="${msg.refreshAllAria}" aria-label="${msg.refreshAllAria}" hidden>↻</button>
-                <button type="button" class="btn-add" id="btn-add-top">${msg.addChannel}</button>
+                <button type="button" class="deck-control btn-add" id="btn-add-top">${msg.addChannel}</button>
                 <button type="button" class="icon-btn" id="btn-close-page" title="${msg.close}" aria-label="${msg.close}">✕</button>
             </div>
         </header>
@@ -124,7 +122,7 @@ function mountDeckShadowUi(
         <div class="deck-body" id="deck-body">
             <section class="deck-panel" id="panel-feeds" role="tabpanel" aria-labelledby="tab-feeds">
                 <div class="empty-state" id="deck-empty-state">
-                    <button type="button" class="btn-add btn-add-hero" id="btn-add-center">${msg.addChannel}</button>
+                    <button type="button" class="deck-control btn-add btn-add-hero" id="btn-add-center">${msg.addChannel}</button>
                     <p class="empty-hint">${msg.emptyHint}</p>
                 </div>
             </section>
@@ -390,14 +388,7 @@ function mountDeckShadowUi(
             cancelLabel: msg.cancel,
             tone: 'danger'
         })) return;
-        const sorted = sortChannelGroups(currentState.groups, locale);
-        const index = sorted.findIndex((item) => item.id === id);
-        const neighbor = sorted[index + 1] ?? sorted[index - 1];
-        const before = getFocusedElement(wrapper);
-        const updated = await updateDeck((state) => deleteChannelGroup(state, id), msg.groupSaveError);
-        if (updated && activeTab === 'groups' && before && !before.isConnected) {
-            groupsPanel.focusGroup(neighbor?.id);
-        }
+        await updateDeck((state) => deleteChannelGroup(state, id), msg.groupSaveError);
     }
 
     async function handleSetMembership(groupId: string, channel: SubscriptionChannel, member: boolean): Promise<void> {

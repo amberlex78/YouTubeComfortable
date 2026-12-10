@@ -5,6 +5,7 @@ import {
     buildChannelGroupIndex,
     createChannelGroup,
     deleteChannelGroup,
+    filterChannelGroups,
     filterChannelsByGroup,
     getCanonicalChannelId,
     filterSubscriptionChannels,
@@ -314,6 +315,17 @@ describe('channel groups', () => {
         });
     });
 
+    it('searches group names case-insensitively with normalized whitespace', () => {
+        const groups = [
+            { id: 'ai', name: 'AI Tools', channelIds: [] },
+            { id: 'frontend', name: 'Фронт енд', channelIds: [] }
+        ];
+        expect(filterChannelGroups(groups, '  фРОНТ   енд ')).toEqual([groups[1]]);
+        expect(filterChannelGroups(groups, 'tools')).toEqual([groups[0]]);
+        expect(filterChannelGroups(groups, 'Backend')).toEqual([]);
+        expect(filterChannelGroups(groups, '  ')).toBe(groups);
+    });
+
     it.each(['uk', 'en'])('sorts groups and filters channels using canonical ids (%s)', (locale) => {
         const groups = [
             { id: 'ten', name: 'AI 10', channelIds: ['UC_ALPHA'] },
@@ -322,6 +334,7 @@ describe('channel groups', () => {
         expect(getCanonicalChannelId(SAMPLE_CHANNELS[2])).toBe('');
         expect(getCanonicalChannelId({ channelId: ' UC_ALPHA ' })).toBe('UC_ALPHA');
         expect(sortChannelGroups(groups, locale).map(({ id }) => id)).toEqual(['two', 'ten']);
+        expect(sortChannelGroups(groups, locale, 'desc').map(({ id }) => id)).toEqual(['ten', 'two']);
         expect(sortChannelGroups([groups[0], { ...groups[0], id: 'a' }], locale).map(({ id }) => id)).toEqual(['a', 'ten']);
         const index = buildChannelGroupIndex(groups, locale);
         expect(index.get('UC_ALPHA')?.map(({ id }) => id)).toEqual(['two', 'ten']);

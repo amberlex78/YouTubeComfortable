@@ -4,7 +4,7 @@ import {
     getDeckMessages,
     type SupportedLocale
 } from '../../shared/i18n';
-import type { ChannelGroupFilter, ChannelSortDirection, DeckChannelGroup, SubscriptionChannel } from '../../shared/types';
+import type { ChannelGroupFilter, DeckChannelGroup, SubscriptionChannel } from '../../shared/types';
 import {
     areChannelGroupsEqual,
     buildChannelGroupIndex,
@@ -13,14 +13,15 @@ import {
     getCanonicalChannelId,
     resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
-    sortSubscriptionChannels,
-    toggleChannelSortDirection
+    sortSubscriptionChannels
 } from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
 import { createAnchoredPopover } from './anchored-popover';
 import { createChannelGroupsPicker } from './channel-groups-picker';
 import { createGroupFilterMenu } from './group-filter-menu';
 import { iconMarkup } from './icons';
+import { createSearchField } from './search-field';
+import { createSortHeader } from './sort-header';
 
 export type ChannelsPanelViewState =
     | {
@@ -76,26 +77,9 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     panel.innerHTML = `
         <div class="deck-page-container">
             <div class="deck-page-toolbar">
-                <div class="search-input-wrap channels-search-wrap">
-                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7"></circle>
-                        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-                    </svg>
-                    <input
-                        type="text"
-                        class="search-input"
-                        id="channels-search-input"
-                        placeholder="${msg.searchPlaceholder}"
-                        aria-label="${msg.searchPlaceholder}"
-                        autocomplete="off"
-                        spellcheck="false"
-                    >
-                    <button type="button" class="search-clear" id="channels-clear-search" title="${msg.clearSearchAria}" aria-label="${msg.clearSearchAria}" hidden>✕</button>
-                </div>
-
                 <div class="deck-page-toolbar-meta">
-                    <span class="deck-count-badge" id="deck-count-badge" hidden></span>
-                    <button type="button" class="channels-refresh-btn" id="channels-refresh-btn" title="${msg.refreshSubsAria}" aria-label="${msg.refreshSubsAria}">
+                    <span class="deck-control deck-count-badge" id="deck-count-badge" hidden></span>
+                    <button type="button" class="deck-control channels-refresh-btn" id="channels-refresh-btn" title="${msg.refreshSubsAria}" aria-label="${msg.refreshSubsAria}">
                         <span class="channels-refresh-icon" id="channels-refresh-icon" aria-hidden="true">↻</span>
                         <span>${msg.refreshSubsButton}</span>
                     </button>
@@ -113,18 +97,12 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                     <button type="button" class="retry-btn" id="channels-state-action-btn" hidden>${msg.retry}</button>
                 </div>
 
-                <div class="channels-table-wrap" id="channels-table-wrap" hidden>
-                    <table class="channels-table">
+                <div class="deck-table-wrap" id="channels-table-wrap" hidden>
+                    <table class="deck-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="channels-th-title" id="channels-th-title" aria-sort="ascending">
-                                    <button type="button" class="channels-sort-btn" id="channels-sort-btn">
-                                        <span>${msg.columnTitleHeader}</span>
-                                        <span class="channels-sort-arrow" id="channels-sort-arrow" aria-hidden="true">↑</span>
-                                    </button>
-                                </th>
                                 <th scope="col" class="channels-th-groups">
-                                    <button type="button" class="channels-sort-btn channels-filter-btn" id="channels-group-filter" aria-haspopup="menu" aria-expanded="false" aria-label="${msg.groupFilterAria}">
+                                    <button type="button" class="deck-header-button channels-filter-btn" id="channels-group-filter" aria-haspopup="menu" aria-expanded="false" aria-label="${msg.groupFilterAria}">
                                         ${iconMarkup('filter')}<span>${msg.columnGroupsHeader}</span>
                                     </button>
                                 </th>
@@ -140,8 +118,16 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         </div>
     `;
 
-    const searchInput = queryRequired<HTMLInputElement>(panel, '#channels-search-input');
-    const btnClearSearch = queryRequired<HTMLButtonElement>(panel, '#channels-clear-search');
+    const search = createSearchField({
+        id: 'channels-search-input',
+        placeholder: msg.searchPlaceholder,
+        clearLabel: msg.clearSearchAria,
+        onChange: render
+    });
+    queryRequired(panel, '.deck-page-toolbar').prepend(search.element);
+
+    const sort = createSortHeader(msg.columnTitleHeader, render);
+    queryRequired(panel, 'thead tr').prepend(sort.element);
     const countBadge = queryRequired<HTMLElement>(panel, '#deck-count-badge');
     const btnRefresh = queryRequired<HTMLButtonElement>(panel, '#channels-refresh-btn');
     const refreshIcon = queryRequired<HTMLElement>(panel, '#channels-refresh-icon');
@@ -151,9 +137,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const messageText = queryRequired<HTMLElement>(panel, '#channels-message-text');
     const btnStateAction = queryRequired<HTMLButtonElement>(panel, '#channels-state-action-btn');
     const tableWrap = queryRequired<HTMLElement>(panel, '#channels-table-wrap');
-    const thTitle = queryRequired<HTMLTableCellElement>(panel, '#channels-th-title');
-    const btnSort = queryRequired<HTMLButtonElement>(panel, '#channels-sort-btn');
-    const sortArrow = queryRequired<HTMLElement>(panel, '#channels-sort-arrow');
     const tbody = queryRequired<HTMLTableSectionElement>(panel, '#channels-tbody');
 
     const filterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter');
@@ -225,18 +208,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     }
 
     let currentState: ChannelsPanelViewState = { status: 'loading' };
-    let sortDirection: ChannelSortDirection = 'asc';
-    let searchQuery = '';
     let stateActionMode: 'retry' | 'clearFilters' = 'retry';
     const pendingChannelIds = new Set<string>();
-
-    function syncSortHeader(): void {
-        thTitle.setAttribute(
-            'aria-sort',
-            sortDirection === 'asc' ? 'ascending' : 'descending'
-        );
-        sortArrow.textContent = sortDirection === 'asc' ? '↑' : '↓';
-    }
 
     function createGroupsCell(channel: SubscriptionChannel, title: string): HTMLTableCellElement {
         const cell = document.createElement('td');
@@ -301,7 +274,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         let titleNode: HTMLElement;
         if (channel.url) {
             const link = document.createElement('a');
-            link.className = 'channels-name-link';
+            link.className = 'deck-list-name channels-name-link';
             link.href = channel.url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
@@ -310,7 +283,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             titleNode = link;
         } else {
             const span = document.createElement('span');
-            span.className = 'channels-name-text';
+            span.className = 'deck-list-name';
             span.textContent = displayTitle;
             span.title = displayTitle;
             titleNode = span;
@@ -320,11 +293,11 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         tdMain.appendChild(identity);
 
         const tdAction = document.createElement('td');
-        tdAction.className = 'channels-td-action';
+        tdAction.className = 'deck-row-actions';
 
         const unsubscribeBtn = document.createElement('button');
         unsubscribeBtn.type = 'button';
-        unsubscribeBtn.className = 'btn-unsubscribe';
+        unsubscribeBtn.className = 'deck-control deck-control-row deck-control-danger btn-unsubscribe';
         unsubscribeBtn.disabled = isPending;
         unsubscribeBtn.setAttribute(
             'aria-label',
@@ -387,7 +360,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const allChannels = currentState.channels;
         const total = allChannels.length;
         const totalLabel = currentState.truncated && total > 0 ? `${total}+` : String(total);
-        const trimmedQuery = searchQuery.trim();
+        const trimmedQuery = search.input.value.trim();
         const selectedFilter = groupFilter;
         const selectedGroup = selectedFilter.kind === 'group'
             ? groups.find(({ id }) => id === selectedFilter.groupId) : undefined;
@@ -405,7 +378,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         countBadge.hidden = false;
         countBadge.textContent =
             (trimmedQuery.length > 0 || selectedFilter.kind !== 'all') && total > 0
-                ? formatMessage(msg.subscriptionsCountFiltered, {
+                ? formatMessage(msg.listCountFiltered, {
                       shown: filtered.length,
                       total: totalLabel
                   })
@@ -439,25 +412,16 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }
 
         tableWrap.hidden = false;
-        syncSortHeader();
 
         const pickerId = openPickerId;
         groupButtons.clear();
-        const sorted = sortSubscriptionChannels(filtered, sortDirection, locale);
+        const sorted = sortSubscriptionChannels(filtered, sort.direction, locale);
         const fragment = document.createDocumentFragment();
         for (const ch of sorted) {
             fragment.appendChild(createChannelTableRow(ch));
         }
         tbody.replaceChildren(fragment);
         if (pickerId && !popover.reposition()) filterButton.focus({ preventScroll: true });
-    }
-
-    function clearSearch(): void {
-        searchQuery = '';
-        searchInput.value = '';
-        btnClearSearch.hidden = true;
-        render();
-        searchInput.focus();
     }
 
     filterButton.addEventListener('click', () => {
@@ -476,11 +440,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     });
     tableWrap.addEventListener('scroll', () => popover.close('escape'));
 
-    btnSort.addEventListener('click', () => {
-        sortDirection = toggleChannelSortDirection(sortDirection);
-        render();
-    });
-
     btnRefresh.addEventListener('click', () => {
         options.onRefresh();
     });
@@ -488,37 +447,10 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     btnStateAction.addEventListener('click', () => {
         if (stateActionMode === 'clearFilters') {
             groupFilter = { kind: 'all' };
-            clearSearch();
+            search.clear();
         } else {
             options.onRefresh();
         }
-    });
-
-    searchInput.addEventListener('input', () => {
-        searchQuery = searchInput.value;
-        btnClearSearch.hidden = searchQuery.length === 0;
-        render();
-    });
-
-    // Ізолюємо ввід у полі пошуку від глобальних гарячих клавіш плеєра YouTube (/, f, k, m, пробіл)
-    searchInput.addEventListener('keydown', (event: KeyboardEvent) => {
-        if (event.key === 'Escape' && searchInput.value.length > 0) {
-            event.preventDefault();
-            event.stopPropagation();
-            clearSearch();
-            return;
-        }
-        event.stopPropagation();
-    });
-    searchInput.addEventListener('keyup', (event: KeyboardEvent) => {
-        event.stopPropagation();
-    });
-    searchInput.addEventListener('keypress', (event: KeyboardEvent) => {
-        event.stopPropagation();
-    });
-
-    btnClearSearch.addEventListener('click', () => {
-        clearSearch();
     });
 
     function setState(state: ChannelsPanelViewState): void {
@@ -548,7 +480,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     function focusSearch(): void {
         requestAnimationFrame(() => {
             if (!panel.hidden) {
-                searchInput.focus();
+                search.input.focus();
             }
         });
     }
