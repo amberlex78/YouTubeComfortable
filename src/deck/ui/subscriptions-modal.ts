@@ -5,26 +5,33 @@ import {
     type SupportedLocale
 } from '../../shared/i18n';
 import type {
+    DeckChannelGroup,
     FetchSubscriptionsOptions,
     FetchSubscriptionsResult,
     SubscriptionChannel
 } from '../../shared/types';
 import {
     filterSubscriptionChannels,
+    getCanonicalChannelId,
     resolveSubscriptionChannelId
 } from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
+import { holdModalFocus, isolateKeyEvents } from './modal-focus';
+
+type SubscriptionsModalRequest = { mode: 'addColumn' } | { mode: 'groupMembers'; group: DeckChannelGroup };
 
 export interface SubscriptionsModalOptions {
     locale?: SupportedLocale;
     loadSubscriptions: (options?: FetchSubscriptionsOptions) => Promise<FetchSubscriptionsResult>;
-    onSelectChannel?: (channel: SubscriptionChannel) => void;
+    onSelectChannel: (channel: SubscriptionChannel) => void;
+    onToggleGroupChannel: (groupId: string, channel: SubscriptionChannel, selected: boolean) => Promise<void>;
 }
 
 export interface SubscriptionsModal {
     readonly element: HTMLElement;
     isOpen: () => boolean;
-    open: () => void;
+    open: (request: SubscriptionsModalRequest) => void;
+    syncGroups: (groups: readonly DeckChannelGroup[]) => boolean;
     close: () => void;
 }
 
@@ -53,18 +60,22 @@ function queryRequired<T extends HTMLElement>(root: ParentNode, selector: string
 
 function createChannelRow(
     channel: SubscriptionChannel,
-    onSelect?: (channel: SubscriptionChannel) => void
+    onSelect: (channel: SubscriptionChannel) => void,
+    checkbox?: HTMLInputElement
 ): HTMLLIElement {
     const li = document.createElement('li');
-    li.className = 'channel-item';
+    li.className = 'channel-list-row';
+    const row = document.createElement(checkbox ? 'label' : 'button');
+    if (row instanceof HTMLButtonElement) row.type = 'button';
+    row.className = 'channel-item';
     li.dataset.channelId = resolveSubscriptionChannelId(channel);
 
     const avatarWrap = createChannelAvatarElement(channel.title, channel.avatar);
 
-    const info = document.createElement('div');
+    const info = document.createElement('span');
     info.className = 'channel-info';
 
-    const name = document.createElement('div');
+    const name = document.createElement('span');
     name.className = 'channel-name';
     name.textContent = channel.title;
     info.appendChild(name);
@@ -77,20 +88,20 @@ function createChannelRow(
         metaParts.push(channel.subscribers);
     }
     if (metaParts.length > 0) {
-        const sub = document.createElement('div');
+        const sub = document.createElement('span');
         sub.className = 'channel-sub';
         sub.textContent = metaParts.join(' • ');
         info.appendChild(sub);
     }
 
-    li.append(avatarWrap, info);
-
-    if (onSelect) {
-        li.addEventListener('click', () => {
-            onSelect(channel);
-        });
+    if (checkbox) {
+        row.classList.add('is-selectable');
+        row.append(checkbox);
+    } else {
+        row.addEventListener('click', () => onSelect(channel));
     }
-
+    row.append(avatarWrap, info);
+    li.append(row);
     return li;
 }
 
@@ -170,6 +181,61 @@ export function createSubscriptionsModal(
     let allChannels: SubscriptionChannel[] = [];
     let isTruncated = false;
     let searchQuery = '';
+    let group: DeckChannelGroup | undefined;
+    let releaseFocus: (() => void) | undefined;
+    let loadToken = 0;
+    let selected = new Set<string>();
+    const title = queryRequired<HTMLElement>(backdrop, '#subs-modal-title');
+    const checkboxes = new Map<string, HTMLInputElement>();
+    const pending = new Map<string, { checked: boolean }>();
+
+    function syncSelection(): void {
+        if (!group) return;
+        selected = new Set(group.channelIds);
+        for (const [id, change] of pending) {
+            if (change.checked) selected.add(id);
+            else selected.delete(id);
+        }
+        title.textContent = group.name;
+        title.title = group.name;
+        els.subsCount.hidden = false;
+        els.subsCount.textContent = formatMessage(msg.groupSelectedCount, { count: selected.size });
+        for (const [id, checkbox] of checkboxes) {
+            checkbox.checked = selected.has(id);
+            checkbox.parentElement?.classList.toggle('is-selected', checkbox.checked);
+        }
+    }
+
+    function makeCheckbox(channel: SubscriptionChannel, groupId: string): HTMLInputElement {
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        const id = getCanonicalChannelId(channel);
+        checkbox.disabled = !id;
+        if (id) checkboxes.set(id, checkbox);
+        checkbox.addEventListener('change', () => {
+            const change = { checked: checkbox.checked };
+            pending.set(id, change);
+            syncSelection();
+            void options.onToggleGroupChannel(groupId, channel, change.checked).finally(() => {
+                if (pending.get(id) !== change) return;
+                pending.delete(id);
+                syncSelection();
+            });
+        });
+        return checkbox;
+    }
+
+    function syncGroups(groups: readonly DeckChannelGroup[]): boolean {
+        if (!group) return false;
+        const updated = groups.find(({ id }) => id === group?.id);
+        if (!updated) {
+            close();
+            return true;
+        }
+        group = updated;
+        syncSelection();
+        return false;
+    }
 
     function renderChannelsView(): void {
         if (isLoading) {
@@ -180,7 +246,9 @@ export function createSubscriptionsModal(
         const trimmedQuery = searchQuery.trim();
         const filtered = filterSubscriptionChannels(allChannels, trimmedQuery);
 
-        if (total > 0) {
+        if (group) {
+            syncSelection();
+        } else if (total > 0) {
             const totalLabel = isTruncated ? `${total}+` : String(total);
             els.subsCount.hidden = false;
             els.subsCount.textContent = trimmedQuery
@@ -208,16 +276,20 @@ export function createSubscriptionsModal(
         els.stateMessage.hidden = true;
         els.channelList.hidden = false;
 
+        checkboxes.clear();
         const fragment = document.createDocumentFragment();
         for (const ch of filtered) {
-            fragment.appendChild(createChannelRow(ch, options.onSelectChannel));
+            const checkbox = group ? makeCheckbox(ch, group.id) : undefined;
+            fragment.appendChild(createChannelRow(ch, options.onSelectChannel, checkbox));
         }
         els.channelList.replaceChildren(fragment);
+        syncSelection();
     }
 
     async function loadSubscriptions({
         forceRefresh = false
     }: { forceRefresh?: boolean } = {}): Promise<void> {
+        const token = ++loadToken;
         isLoading = true;
         els.channelList.hidden = true;
         els.stateMessage.hidden = true;
@@ -228,7 +300,7 @@ export function createSubscriptionsModal(
             const result = await options.loadSubscriptions({
                 forceRefresh,
                 onProgress: (partialChannels) => {
-                    if (isLoading) {
+                    if (token === loadToken) {
                         els.loadingLabel.textContent = formatMessage(msg.loadingSubsProgress, {
                             count: partialChannels.length
                         });
@@ -236,6 +308,7 @@ export function createSubscriptionsModal(
                 }
             });
 
+            if (token !== loadToken) return;
             isLoading = false;
             allChannels = Array.isArray(result.channels) ? result.channels : [];
             isTruncated = Boolean(result.truncated);
@@ -243,7 +316,7 @@ export function createSubscriptionsModal(
             if (allChannels.length === 0) {
                 els.stateLoading.hidden = true;
                 els.channelList.hidden = true;
-                els.subsCount.hidden = true;
+                els.subsCount.hidden = !group;
                 els.stateMessage.hidden = false;
                 els.btnRetry.hidden = false;
 
@@ -259,6 +332,7 @@ export function createSubscriptionsModal(
 
             renderChannelsView();
         } catch {
+            if (token !== loadToken) return;
             isLoading = false;
             els.stateLoading.hidden = true;
             els.channelList.hidden = true;
@@ -276,18 +350,23 @@ export function createSubscriptionsModal(
         }
     };
 
-    function open(): void {
-        if (!modalOpen) {
-            modalOpen = true;
-            els.backdrop.hidden = false;
-            window.addEventListener('keydown', handleGlobalKeydown, true);
-        }
+    function open(request: SubscriptionsModalRequest): void {
+        if (modalOpen) close();
+        modalOpen = true;
+        group = request.mode === 'groupMembers' ? request.group : undefined;
+        title.textContent = msg.modalTitle;
+        title.removeAttribute('title');
+        els.subsCount.hidden = true;
+        syncSelection();
 
-        requestAnimationFrame(() => {
-            els.searchInput.focus();
-        });
-
-        void loadSubscriptions({ forceRefresh: false });
+        searchQuery = '';
+        els.searchInput.value = '';
+        els.btnClearSearch.hidden = true;
+        els.backdrop.hidden = false;
+        releaseFocus = holdModalFocus(backdrop);
+        window.addEventListener('keydown', handleGlobalKeydown, true);
+        els.searchInput.focus();
+        void loadSubscriptions();
     }
 
     function close(): void {
@@ -295,8 +374,14 @@ export function createSubscriptionsModal(
             return;
         }
         modalOpen = false;
+        loadToken++;
+        group = undefined;
+        pending.clear();
+        checkboxes.clear();
         els.backdrop.hidden = true;
         window.removeEventListener('keydown', handleGlobalKeydown, true);
+        releaseFocus?.();
+        releaseFocus = undefined;
     }
 
     els.btnCloseModal.addEventListener('click', () => close());
@@ -320,18 +405,7 @@ export function createSubscriptionsModal(
         renderChannelsView();
     });
 
-    // Ізолюємо ввід у полі пошуку від глобальних гарячих клавіш YouTube (/, f, k, m, пробіл тощо)
-    els.searchInput.addEventListener('keydown', (event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-            return;
-        }
-        event.stopPropagation();
-    });
-    els.searchInput.addEventListener('keyup', (event: KeyboardEvent) => event.stopPropagation());
-    els.searchInput.addEventListener('keypress', (event: KeyboardEvent) => event.stopPropagation());
+    isolateKeyEvents(backdrop);
 
     els.btnClearSearch.addEventListener('click', () => {
         searchQuery = '';
@@ -345,6 +419,7 @@ export function createSubscriptionsModal(
         element: backdrop,
         isOpen: () => modalOpen,
         open,
+        syncGroups,
         close
     };
 }

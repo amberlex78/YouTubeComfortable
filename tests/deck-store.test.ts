@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
     addChannelColumn,
+    areChannelGroupsEqual,
+    buildChannelGroupIndex,
+    createChannelGroup,
+    deleteChannelGroup,
+    filterChannelsByGroup,
+    getCanonicalChannelId,
     filterSubscriptionChannels,
     filterSubscriptionChannelsByTitle,
     hasChannelColumn,
     moveChannelColumn,
     removeChannelColumn,
+    removeChannelFromDeck,
+    removeChannelFromGroups,
+    resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
+    setChannelGroupMembership,
     shiftChannelColumn,
+    sortChannelGroups,
     sortSubscriptionChannels,
-    toggleChannelSortDirection
+    toggleChannelSortDirection,
+    validateChannelGroupName
 } from '../src/deck/deck-store';
 import type { DeckState, SubscriptionChannel } from '../src/shared/types';
 
@@ -45,7 +57,8 @@ const SAMPLE_CHANNELS: readonly SubscriptionChannel[] = [
 
 function createEmptyState(): DeckState {
     return {
-        columns: []
+        columns: [],
+        groups: []
     };
 }
 
@@ -256,5 +269,69 @@ describe('deck/deck-store', () => {
                 '/@gammalive'
             ]);
         });
+    });
+});
+
+describe('channel groups', () => {
+    it('normalizes names and rejects blanks, duplicates, and names longer than 40 characters', () => {
+        const state = createChannelGroup(createEmptyState(), 'front', '  Фронт    енд  ');
+        expect(state.groups).toEqual([{ id: 'front', name: 'Фронт енд', channelIds: [] }]);
+        expect(validateChannelGroupName(state.groups, ' ФРОНТ енд ')).toEqual({ ok: false, reason: 'duplicate' });
+        expect(validateChannelGroupName(state.groups, '   ')).toEqual({ ok: false, reason: 'empty' });
+        expect(validateChannelGroupName(state.groups, 'ї'.repeat(40)).ok).toBe(true);
+        expect(validateChannelGroupName(state.groups, 'ї'.repeat(41))).toEqual({ ok: false, reason: 'tooLong' });
+        expect(createChannelGroup(state, 'other', 'Фронт енд')).toBe(state);
+        expect(createChannelGroup(state, 'front', 'Different')).toBe(state);
+    });
+
+    it('sets membership idempotently and deletes groups without touching columns', () => {
+        const empty = createChannelGroup(addChannelColumn(createEmptyState(), SAMPLE_CHANNELS[0]), 'ai', 'AI');
+        const state = setChannelGroupMembership(empty, 'ai', ' UC_ALPHA ', true);
+        expect(empty.groups[0].channelIds).toEqual([]);
+        expect(state.groups[0].channelIds).toEqual(['UC_ALPHA']);
+        expect(setChannelGroupMembership(state, 'ai', 'UC_ALPHA', true)).toBe(state);
+        expect(setChannelGroupMembership(state, 'missing', 'UC_ALPHA', true)).toBe(state);
+        expect(setChannelGroupMembership(state, 'ai', '/@channel', true)).toBe(state);
+        expect(setChannelGroupMembership(state, 'ai', '', true)).toBe(state);
+        expect(setChannelGroupMembership(state, 'ai', 'UC_ALPHA', false)).toEqual(empty);
+        expect(deleteChannelGroup(state, 'missing')).toBe(state);
+        expect(deleteChannelGroup(state, 'ai')).toEqual({ columns: state.columns, groups: [] });
+    });
+
+    it('cleans all memberships on unsubscribe even for channels without a feed', () => {
+        let state = addChannelColumn(createEmptyState(), SAMPLE_CHANNELS[0]);
+        for (const id of ['one', 'two']) {
+            state = createChannelGroup(state, id, id);
+            state = setChannelGroupMembership(state, id, 'UC_ALPHA', true);
+            state = setChannelGroupMembership(state, id, 'UC_BETA', true);
+        }
+        expect(removeChannelFromGroups(state, 'missing')).toBe(state);
+        const cleaned = removeChannelFromDeck(state, 'UC_BETA');
+        expect(cleaned.columns).toBe(state.columns);
+        expect(cleaned.groups.map((group) => group.channelIds)).toEqual([['UC_ALPHA'], ['UC_ALPHA']]);
+        expect(removeChannelFromDeck(cleaned, 'UC_ALPHA')).toEqual({
+            columns: [], groups: cleaned.groups.map((group) => ({ ...group, channelIds: [] }))
+        });
+    });
+
+    it.each(['uk', 'en'])('sorts groups and filters channels using canonical ids (%s)', (locale) => {
+        const groups = [
+            { id: 'ten', name: 'AI 10', channelIds: ['UC_ALPHA'] },
+            { id: 'two', name: 'AI 2', channelIds: ['UC_ALPHA', 'UC_BETA'] }
+        ];
+        expect(getCanonicalChannelId(SAMPLE_CHANNELS[2])).toBe('');
+        expect(getCanonicalChannelId({ channelId: ' UC_ALPHA ' })).toBe('UC_ALPHA');
+        expect(sortChannelGroups(groups, locale).map(({ id }) => id)).toEqual(['two', 'ten']);
+        expect(sortChannelGroups([groups[0], { ...groups[0], id: 'a' }], locale).map(({ id }) => id)).toEqual(['a', 'ten']);
+        const index = buildChannelGroupIndex(groups, locale);
+        expect(index.get('UC_ALPHA')?.map(({ id }) => id)).toEqual(['two', 'ten']);
+        expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, { kind: 'all' })).toBe(SAMPLE_CHANNELS);
+        expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, { kind: 'ungrouped' })).toEqual([SAMPLE_CHANNELS[2]]);
+        const filter = { kind: 'group', groupId: 'ten' } as const;
+        expect(filterChannelsByGroup(SAMPLE_CHANNELS, index, filter)).toEqual([SAMPLE_CHANNELS[0]]);
+        expect(resolveChannelGroupFilter(filter, groups)).toBe(filter);
+        expect(resolveChannelGroupFilter(filter, [])).toEqual({ kind: 'all' });
+        expect(areChannelGroupsEqual(groups, groups.map((group) => ({ ...group, channelIds: [...group.channelIds] })))).toBe(true);
+        expect(areChannelGroupsEqual(groups, [{ ...groups[0], channelIds: ['UC_BETA'] }, groups[1]])).toBe(false);
     });
 });

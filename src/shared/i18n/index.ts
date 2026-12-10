@@ -57,3 +57,25 @@ export function formatMessage(
         Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match
     );
 }
+
+type PluralForms = Readonly<Record<'one' | 'few' | 'many' | 'other', string>>;
+
+export function formatPluralMessage(
+    locale: SupportedLocale,
+    count: number,
+    forms: PluralForms
+): string {
+    const category = new Intl.PluralRules(locale).select(count);
+    const key = category === 'zero' || category === 'two' ? 'other' : category;
+    return formatMessage(forms[key], { count });
+}
+
+export function formatGroupChannelCount(locale: SupportedLocale, count: number): string {
+    const msg = getDeckMessages(locale);
+    return formatPluralMessage(locale, count, {
+        one: msg.groupChannelsCountOne,
+        few: msg.groupChannelsCountFew,
+        many: msg.groupChannelsCountMany,
+        other: msg.groupChannelsCountOther
+    });
+}

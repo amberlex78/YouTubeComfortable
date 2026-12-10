@@ -1,0 +1,12 @@
+const shapes = {
+    feeds: '<rect x="3.5" y="4" width="7.2" height="7" rx="1.5"/><rect x="13.3" y="4" width="7.2" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7.2" height="6.5" rx="1.5"/><rect x="13.3" y="13.5" width="7.2" height="6.5" rx="1.5"/>',
+    channels: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 18.5c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8"/><circle cx="17.2" cy="9.2" r="2.4"/><path d="M15.8 14.3c2.4.3 4.7 1.9 4.7 4.2"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    tag: '<path d="M5 20V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v15l-7-4z"/>',
+    filter: '<path d="M3 5h18l-7 8v5l-4 2v-7z"/>',
+    pencil: '<path d="m4 16 12-12 4 4L8 20H4zm10-10 4 4"/>'
+};
+
+export function iconMarkup(name: keyof typeof shapes): string {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
+}

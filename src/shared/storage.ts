@@ -144,7 +144,8 @@ export function mutateDeckState(
                 [STORAGE_KEYS.deck]: serialized
             });
             return {
-                columns: serialized.columns
+                columns: serialized.columns,
+                groups: serialized.groups
             };
         });
 

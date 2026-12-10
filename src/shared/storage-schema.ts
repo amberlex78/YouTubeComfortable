@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, isSupportedLocale } from './i18n';
 import { DEFAULT_SETTINGS, resolveSettings } from './settings';
 import type {
+    DeckChannelGroup,
     DeckColumnConfig,
     DeckState,
     ExtensionSettings,
@@ -21,9 +22,8 @@ export interface PersistedSettingsV1 {
     settings: ExtensionSettings;
 }
 
-export interface PersistedDeckStateV1 {
+export interface PersistedDeckStateV1 extends DeckState {
     version: typeof CURRENT_SCHEMA_VERSION;
-    columns: DeckColumnConfig[];
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -43,7 +43,8 @@ export function isCanonicalDeckEnvelope(rawEntry: unknown): rawEntry is Persiste
     return (
         isPlainObject(rawEntry) &&
         rawEntry.version === CURRENT_SCHEMA_VERSION &&
-        Array.isArray(rawEntry.columns)
+        Array.isArray(rawEntry.columns) &&
+        Array.isArray(rawEntry.groups)
     );
 }
 
@@ -115,21 +116,69 @@ function sanitizeColumns(rawColumns: unknown): DeckColumnConfig[] {
     return normalized;
 }
 
+export const MAX_GROUP_NAME_LENGTH = 40;
+
+export function normalizeGroupName(name: string): string {
+    return name.trim().replace(/\s+/g, ' ');
+}
+
+export function getGroupNameKey(name: string): string {
+    return normalizeGroupName(name).normalize('NFC').toLowerCase();
+}
+
+export function isCanonicalChannelId(id: string): boolean {
+    return /^UC[\w-]+$/.test(id);
+}
+
+function sanitizeGroups(raw: unknown): DeckChannelGroup[] {
+    if (!Array.isArray(raw)) {
+        return [];
+    }
+    const groups: DeckChannelGroup[] = [];
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    for (const item of raw) {
+        if (!isPlainObject(item)) continue;
+        const id = typeof item.id === 'string' ? item.id.trim() : '';
+        const name = typeof item.name === 'string'
+            ? normalizeGroupName(item.name).slice(0, MAX_GROUP_NAME_LENGTH).trimEnd()
+            : '';
+        const key = getGroupNameKey(name);
+        if (!id || !name || ids.has(id) || names.has(key)) continue;
+        const channelIds = new Set<string>();
+        if (Array.isArray(item.channelIds)) {
+            for (const value of item.channelIds) {
+                if (typeof value === 'string' && isCanonicalChannelId(value.trim())) {
+                    channelIds.add(value.trim());
+                }
+            }
+        }
+        ids.add(id);
+        names.add(key);
+        groups.push({ id, name, channelIds: [...channelIds] });
+    }
+    return groups;
+}
+
+export function createEmptyDeckState(): DeckState {
+    return { columns: [], groups: [] };
+}
+
 export function parseStoredDeckState(rawEntry: unknown): DeckState {
     if (!isPlainObject(rawEntry) || rawEntry.version !== CURRENT_SCHEMA_VERSION) {
-        return {
-            columns: []
-        };
+        return createEmptyDeckState();
     }
 
     return {
-        columns: sanitizeColumns(rawEntry.columns)
+        columns: sanitizeColumns(rawEntry.columns),
+        groups: sanitizeGroups(rawEntry.groups)
     };
 }
 
 export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
     return {
         version: CURRENT_SCHEMA_VERSION,
-        columns: sanitizeColumns(state.columns)
+        columns: sanitizeColumns(state.columns),
+        groups: sanitizeGroups(state.groups)
     };
 }

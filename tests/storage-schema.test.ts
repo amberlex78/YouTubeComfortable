@@ -109,19 +109,21 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
 
     describe('parseStoredDeckState & serializeDeckState', () => {
         it('returns empty fresh DeckState for invalid or unversioned entries', () => {
-            expect(parseStoredDeckState(undefined)).toEqual({ columns: [] });
-            expect(parseStoredDeckState(null)).toEqual({ columns: [] });
-            expect(parseStoredDeckState([])).toEqual({ columns: [] });
+            expect(parseStoredDeckState(undefined)).toEqual({ columns: [], groups: [] });
+            expect(parseStoredDeckState(null)).toEqual({ columns: [], groups: [] });
+            expect(parseStoredDeckState([])).toEqual({ columns: [], groups: [] });
             expect(
                 parseStoredDeckState({
                     version: 99,
                     columns: [{ channelId: 'UC1' }]
                 })
-            ).toEqual({ columns: [] });
+            ).toEqual({ columns: [], groups: [] });
 
             expect(isCanonicalDeckEnvelope(undefined)).toBe(false);
             expect(isCanonicalDeckEnvelope({ version: 1 })).toBe(false);
-            expect(isCanonicalDeckEnvelope({ version: 1, columns: [] })).toBe(true);
+            expect(isCanonicalDeckEnvelope({ version: 1, columns: [] })).toBe(false);
+            expect(isCanonicalDeckEnvelope({ version: 1, columns: [], groups: [] })).toBe(true);
+            expect(parseStoredDeckState({ version: 1, columns: [], groups: {} }).groups).toEqual([]);
         });
 
         it('validates column fields, drops invalid/duplicate columns, and preserves array order', () => {
@@ -187,8 +189,32 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             ]);
         });
 
+        it('normalizes persisted groups and retains the first valid entry for each id and name', () => {
+            const longName = 'я'.repeat(41);
+            const parsed = parseStoredDeckState({
+                version: 1,
+                groups: [
+                    null,
+                    { id: ' ', name: 'Bad' },
+                    { id: 'unnamed', name: ' ' },
+                    { id: ' ai ', name: ' AI   Tools ', channelIds: [' UC_A ', null, '', '/@a', 'UC_A', 'UC_B'] },
+                    { id: 'ai', name: 'Duplicate id' },
+                    { id: 'duplicate', name: ' ai tools ' },
+                    { id: 'uk', name: 'Фронт' },
+                    { id: 'duplicate-uk', name: 'ФРОНТ' },
+                    { id: 'long', name: longName }
+                ]
+            });
+            expect(parsed.groups).toEqual([
+                { id: 'ai', name: 'AI Tools', channelIds: ['UC_A', 'UC_B'] },
+                { id: 'uk', name: 'Фронт', channelIds: [] },
+                { id: 'long', name: longName.slice(0, 40), channelIds: [] }
+            ]);
+        });
+
         it('serializes DeckState into PersistedDeckStateV1 and roundtrips cleanly', () => {
             const serialized = serializeDeckState({
+                groups: [{ id: 'a', name: 'AI', channelIds: ['UC_A'] }],
                 columns: [
                     {
                         channelId: 'UC_A',
@@ -202,6 +228,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
 
             expect(serialized).toEqual({
                 version: 1,
+                groups: [{ id: 'a', name: 'AI', channelIds: ['UC_A'] }],
                 columns: [
                     {
                         channelId: 'UC_A',
@@ -214,7 +241,8 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             });
 
             expect(parseStoredDeckState(serialized)).toEqual({
-                columns: serialized.columns
+                columns: serialized.columns,
+                groups: serialized.groups
             });
         });
     });

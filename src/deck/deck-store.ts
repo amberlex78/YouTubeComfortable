@@ -1,5 +1,14 @@
+import {
+    getGroupNameKey,
+    isCanonicalChannelId,
+    MAX_GROUP_NAME_LENGTH,
+    normalizeGroupName
+} from '../shared/storage-schema';
 import type {
+    ChannelGroupFilter,
+    ChannelGroupNameError,
     ChannelSortDirection,
+    DeckChannelGroup,
     DeckColumnConfig,
     DeckState,
     SubscriptionChannel
@@ -176,4 +185,112 @@ export function shiftChannelColumn(
         ...state,
         columns: reorderColumnAt(state.columns, fromIndex, toIndex)
     };
+}
+
+export function getCanonicalChannelId(channel: Pick<SubscriptionChannel, 'channelId'>): string {
+    const id = channel.channelId.trim();
+    return isCanonicalChannelId(id) ? id : '';
+}
+
+export function validateChannelGroupName(
+    groups: readonly DeckChannelGroup[],
+    rawName: string
+): { ok: true; name: string } | { ok: false; reason: ChannelGroupNameError } {
+    const name = normalizeGroupName(rawName);
+    if (!name) return { ok: false, reason: 'empty' };
+    if (name.length > MAX_GROUP_NAME_LENGTH) return { ok: false, reason: 'tooLong' };
+    const key = getGroupNameKey(name);
+    if (groups.some((group) => getGroupNameKey(group.name) === key)) {
+        return { ok: false, reason: 'duplicate' };
+    }
+    return { ok: true, name };
+}
+
+export function createChannelGroup(state: DeckState, rawId: string, rawName: string): DeckState {
+    const id = rawId.trim();
+    const result = validateChannelGroupName(state.groups, rawName);
+    if (!id || !result.ok || state.groups.some((group) => group.id === id)) return state;
+    return { ...state, groups: [...state.groups, { id, name: result.name, channelIds: [] }] };
+}
+
+export function deleteChannelGroup(state: DeckState, groupId: string): DeckState {
+    const groups = state.groups.filter((group) => group.id !== groupId);
+    return groups.length === state.groups.length ? state : { ...state, groups };
+}
+
+export function setChannelGroupMembership(
+    state: DeckState, groupId: string, rawId: string, member: boolean
+): DeckState {
+    const channelId = rawId.trim();
+    const group = state.groups.find((item) => item.id === groupId);
+    if (!isCanonicalChannelId(channelId) || !group || group.channelIds.includes(channelId) === member) {
+        return state;
+    }
+    const channelIds = member
+        ? [...group.channelIds, channelId]
+        : group.channelIds.filter((id) => id !== channelId);
+    return { ...state, groups: state.groups.map((item) => item === group ? { ...item, channelIds } : item) };
+}
+
+export function removeChannelFromGroups(state: DeckState, rawId: string): DeckState {
+    const id = rawId.trim();
+    let changed = false;
+    const groups = state.groups.map((group) => {
+        if (!group.channelIds.includes(id)) return group;
+        changed = true;
+        return { ...group, channelIds: group.channelIds.filter((channelId) => channelId !== id) };
+    });
+    return changed ? { ...state, groups } : state;
+}
+
+export function removeChannelFromDeck(state: DeckState, channelId: string): DeckState {
+    return removeChannelFromGroups(removeChannelColumn(state, channelId), channelId);
+}
+
+export function sortChannelGroups(groups: readonly DeckChannelGroup[], locale: string): DeckChannelGroup[] {
+    const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+    return [...groups].sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+}
+
+export function buildChannelGroupIndex(
+    groups: readonly DeckChannelGroup[], locale: string
+): Map<string, DeckChannelGroup[]> {
+    const index = new Map<string, DeckChannelGroup[]>();
+    for (const group of sortChannelGroups(groups, locale)) {
+        for (const id of group.channelIds) {
+            const matches = index.get(id);
+            if (matches) matches.push(group);
+            else index.set(id, [group]);
+        }
+    }
+    return index;
+}
+
+export function resolveChannelGroupFilter(
+    filter: ChannelGroupFilter, groups: readonly DeckChannelGroup[]
+): ChannelGroupFilter {
+    return filter.kind === 'group' && !groups.some((group) => group.id === filter.groupId)
+        ? { kind: 'all' } : filter;
+}
+
+export function filterChannelsByGroup(
+    channels: readonly SubscriptionChannel[],
+    index: ReadonlyMap<string, readonly DeckChannelGroup[]>,
+    filter: ChannelGroupFilter
+): readonly SubscriptionChannel[] {
+    if (filter.kind === 'all') return channels;
+    return channels.filter((channel) => {
+        const groups = index.get(getCanonicalChannelId(channel)) ?? [];
+        return filter.kind === 'ungrouped' ? groups.length === 0
+            : groups.some((group) => group.id === filter.groupId);
+    });
+}
+
+export function areChannelGroupsEqual(a: readonly DeckChannelGroup[], b: readonly DeckChannelGroup[]): boolean {
+    return a === b || (a.length === b.length && a.every((group, i) => {
+        const other = b[i];
+        return group.id === other.id && group.name === other.name
+            && group.channelIds.length === other.channelIds.length
+            && group.channelIds.every((id, j) => id === other.channelIds[j]);
+    }));
 }

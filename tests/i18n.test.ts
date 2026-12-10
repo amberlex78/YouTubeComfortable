@@ -5,6 +5,7 @@ import {
     DEFAULT_LOCALE,
     FALLBACK_LOCALE,
     formatMessage,
+    formatGroupChannelCount,
     getDeckMessages,
     getPopupMessages,
     isPopupMessageKey,
@@ -131,5 +132,19 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
             const key = match[1];
             expect(isPopupMessageKey(key), `missing i18n key "${key}" in dictionaries`).toBe(true);
         }
+    });
+});
+
+describe('group channel counters', () => {
+    it.each([
+        [0, 'каналів'], [1, 'канал'], [2, 'канали'], [4, 'канали'], [5, 'каналів'],
+        [11, 'каналів'], [12, 'каналів'], [14, 'каналів'], [21, 'канал'], [22, 'канали'],
+        [25, 'каналів'], [101, 'канал'], [111, 'каналів']
+    ])('formats %s channels in Ukrainian', (count, word) => {
+        expect(formatGroupChannelCount('uk', count)).toBe(`${count} ${word}`);
+    });
+
+    it.each([[0, 'channels'], [1, 'channel'], [2, 'channels']])('formats %s channels in English', (count, word) => {
+        expect(formatGroupChannelCount('en', count)).toBe(`${count} ${word}`);
     });
 });

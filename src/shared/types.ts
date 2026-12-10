@@ -84,6 +84,20 @@ export interface DeckColumnConfig {
     url: string;
 }
 
+export interface DeckChannelGroup {
+    id: string;
+    name: string;
+    channelIds: string[];
+}
+
+export type ChannelGroupNameError = 'empty' | 'duplicate' | 'tooLong';
+
+export type ChannelGroupFilter =
+    | { kind: 'all' }
+    | { kind: 'ungrouped' }
+    | { kind: 'group'; groupId: string };
+
 export interface DeckState {
     columns: DeckColumnConfig[];
+    groups: DeckChannelGroup[];
 }

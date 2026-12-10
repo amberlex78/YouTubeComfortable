@@ -4,14 +4,23 @@ import {
     getDeckMessages,
     type SupportedLocale
 } from '../../shared/i18n';
-import type { ChannelSortDirection, SubscriptionChannel } from '../../shared/types';
+import type { ChannelGroupFilter, ChannelSortDirection, DeckChannelGroup, SubscriptionChannel } from '../../shared/types';
 import {
+    areChannelGroupsEqual,
+    buildChannelGroupIndex,
+    filterChannelsByGroup,
     filterSubscriptionChannelsByTitle,
+    getCanonicalChannelId,
+    resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
     sortSubscriptionChannels,
     toggleChannelSortDirection
 } from '../deck-store';
 import { createChannelAvatarElement } from './avatar';
+import { createAnchoredPopover } from './anchored-popover';
+import { createChannelGroupsPicker } from './channel-groups-picker';
+import { createGroupFilterMenu } from './group-filter-menu';
+import { iconMarkup } from './icons';
 
 export type ChannelsPanelViewState =
     | {
@@ -32,6 +41,8 @@ export interface ChannelsPanelOptions {
     locale?: SupportedLocale;
     onRefresh: () => void;
     onUnsubscribe: (channel: SubscriptionChannel) => void;
+    onSetChannelGroup: (channel: SubscriptionChannel, groupId: string, member: boolean) => Promise<void>;
+    onRequestCreateGroup: () => void;
 }
 
 export interface ChannelsPanel {
@@ -39,6 +50,8 @@ export interface ChannelsPanel {
     setState: (state: ChannelsPanelViewState) => void;
     setChannelPending: (channelId: string, pending: boolean) => void;
     focusSearch: () => void;
+    setGroups: (groups: readonly DeckChannelGroup[]) => void;
+    closePopovers: () => void;
 }
 
 function queryRequired<T extends HTMLElement>(root: ParentNode, selector: string): T {
@@ -54,15 +67,15 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const msg = getDeckMessages(locale);
 
     const panel = document.createElement('section');
-    panel.className = 'channels-panel';
+    panel.className = 'deck-panel';
     panel.id = 'panel-channels';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', 'tab-channels');
     panel.hidden = true;
 
     panel.innerHTML = `
-        <div class="channels-container">
-            <div class="channels-toolbar">
+        <div class="deck-page-container">
+            <div class="deck-page-toolbar">
                 <div class="search-input-wrap channels-search-wrap">
                     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="7"></circle>
@@ -80,8 +93,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                     <button type="button" class="search-clear" id="channels-clear-search" title="${msg.clearSearchAria}" aria-label="${msg.clearSearchAria}" hidden>✕</button>
                 </div>
 
-                <div class="channels-toolbar-meta">
-                    <span class="channels-count-badge" id="channels-count-badge" hidden></span>
+                <div class="deck-page-toolbar-meta">
+                    <span class="deck-count-badge" id="deck-count-badge" hidden></span>
                     <button type="button" class="channels-refresh-btn" id="channels-refresh-btn" title="${msg.refreshSubsAria}" aria-label="${msg.refreshSubsAria}">
                         <span class="channels-refresh-icon" id="channels-refresh-icon" aria-hidden="true">↻</span>
                         <span>${msg.refreshSubsButton}</span>
@@ -89,13 +102,13 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                 </div>
             </div>
 
-            <div class="channels-card">
-                <div class="state-box channels-state-box" id="channels-state-loading" hidden>
+            <div class="deck-card">
+                <div class="state-box deck-card-state" id="channels-state-loading" hidden>
                     <div class="spinner" aria-hidden="true"></div>
                     <div id="channels-loading-label">${msg.loadingSubs}</div>
                 </div>
 
-                <div class="state-box channels-state-box" id="channels-state-message" hidden>
+                <div class="state-box deck-card-state" id="channels-state-message" hidden>
                     <div id="channels-message-text"></div>
                     <button type="button" class="retry-btn" id="channels-state-action-btn" hidden>${msg.retry}</button>
                 </div>
@@ -108,6 +121,11 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                                     <button type="button" class="channels-sort-btn" id="channels-sort-btn">
                                         <span>${msg.columnTitleHeader}</span>
                                         <span class="channels-sort-arrow" id="channels-sort-arrow" aria-hidden="true">↑</span>
+                                    </button>
+                                </th>
+                                <th scope="col" class="channels-th-groups">
+                                    <button type="button" class="channels-sort-btn channels-filter-btn" id="channels-group-filter" aria-haspopup="menu" aria-expanded="false" aria-label="${msg.groupFilterAria}">
+                                        ${iconMarkup('filter')}<span>${msg.columnGroupsHeader}</span>
                                     </button>
                                 </th>
                                 <th scope="col" class="channels-th-action">
@@ -124,7 +142,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
 
     const searchInput = queryRequired<HTMLInputElement>(panel, '#channels-search-input');
     const btnClearSearch = queryRequired<HTMLButtonElement>(panel, '#channels-clear-search');
-    const countBadge = queryRequired<HTMLElement>(panel, '#channels-count-badge');
+    const countBadge = queryRequired<HTMLElement>(panel, '#deck-count-badge');
     const btnRefresh = queryRequired<HTMLButtonElement>(panel, '#channels-refresh-btn');
     const refreshIcon = queryRequired<HTMLElement>(panel, '#channels-refresh-icon');
     const stateLoading = queryRequired<HTMLElement>(panel, '#channels-state-loading');
@@ -138,10 +156,78 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const sortArrow = queryRequired<HTMLElement>(panel, '#channels-sort-arrow');
     const tbody = queryRequired<HTMLTableSectionElement>(panel, '#channels-tbody');
 
+    const filterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter');
+    const filterLabel = queryRequired<HTMLElement>(filterButton, 'span');
+    const popover = createAnchoredPopover();
+    panel.append(popover.element);
+    const groupButtons = new Map<string, HTMLButtonElement>();
+    let picker: ReturnType<typeof createChannelGroupsPicker> | undefined;
+    let openPickerId: string | undefined;
+    let filterOpen = false;
+    let groups: readonly DeckChannelGroup[] = [];
+    let groupIndex = buildChannelGroupIndex(groups, locale);
+    let groupFilter: ChannelGroupFilter = { kind: 'all' };
+    const pendingMembership = new Map<string, Map<string, { member: boolean }>>();
+
+    const filterMenu = createGroupFilterMenu(locale, (filter) => {
+        groupFilter = filter;
+        popover.close('escape');
+        render();
+    });
+
+    function openPicker(channel: SubscriptionChannel): void {
+        const channelId = getCanonicalChannelId(channel);
+        if (!channelId) return;
+        if (openPickerId === channelId) {
+            popover.close('escape');
+            return;
+        }
+        popover.close();
+        openPickerId = channelId;
+        picker = createChannelGroupsPicker({
+            locale,
+            channelId,
+            isPending: (groupId) => pendingMembership.get(channelId)?.get(groupId)?.member,
+            onCreateGroup: options.onRequestCreateGroup,
+            onSelect: (groupId, member) => {
+                const changes = pendingMembership.get(channelId) ?? new Map<string, { member: boolean }>();
+                const change = { member };
+                changes.set(groupId, change);
+                pendingMembership.set(channelId, changes);
+                picker?.update(groups);
+                void options.onSetChannelGroup(channel, groupId, member).finally(() => {
+                    if (changes.get(groupId) !== change) return;
+                    changes.delete(groupId);
+                    if (!changes.size) pendingMembership.delete(channelId);
+                    if (openPickerId === channelId) picker?.update(groups);
+                });
+            }
+        });
+        picker.update(groups);
+        popover.open({
+            getAnchor: () => groupButtons.get(channelId),
+            content: picker.element,
+            onClose: () => { picker = undefined; openPickerId = undefined; }
+        });
+    }
+
+    function setGroups(next: readonly DeckChannelGroup[]): void {
+        if (areChannelGroupsEqual(groups, next)) return;
+        groups = next;
+        groupIndex = buildChannelGroupIndex(groups, locale);
+        groupFilter = resolveChannelGroupFilter(groupFilter, groups);
+        render();
+        picker?.update(groups);
+        if (filterOpen) {
+            filterMenu.update(groups, groupFilter);
+            popover.reposition();
+        }
+    }
+
     let currentState: ChannelsPanelViewState = { status: 'loading' };
     let sortDirection: ChannelSortDirection = 'asc';
     let searchQuery = '';
-    let stateActionMode: 'retry' | 'clearSearch' = 'retry';
+    let stateActionMode: 'retry' | 'clearFilters' = 'retry';
     const pendingChannelIds = new Set<string>();
 
     function syncSortHeader(): void {
@@ -150,6 +236,41 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             sortDirection === 'asc' ? 'ascending' : 'descending'
         );
         sortArrow.textContent = sortDirection === 'asc' ? '↑' : '↓';
+    }
+
+    function createGroupsCell(channel: SubscriptionChannel, title: string): HTMLTableCellElement {
+        const cell = document.createElement('td');
+        cell.className = 'channels-td-groups';
+        const content = document.createElement('div');
+        content.className = 'channel-groups-cell';
+        const channelId = getCanonicalChannelId(channel);
+        const memberships = groupIndex.get(channelId) ?? [];
+        for (const group of memberships) {
+            const chip = document.createElement('span');
+            chip.className = 'group-chip';
+            chip.textContent = group.name;
+            chip.title = group.name;
+            content.append(chip);
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'channel-groups-assign';
+        button.disabled = !channelId;
+        button.setAttribute('aria-expanded', 'false');
+        const label = formatMessage(memberships.length ? msg.channelEditGroupsAria : msg.channelAssignGroupAria, { title });
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.innerHTML = iconMarkup(memberships.length ? 'pencil' : 'tag');
+        if (!memberships.length) {
+            const caption = document.createElement('span');
+            caption.textContent = msg.channelAssignGroup;
+            button.append(caption);
+        }
+        if (channelId) groupButtons.set(channelId, button);
+        button.addEventListener('click', () => openPicker(channel));
+        content.append(button);
+        cell.append(content);
+        return cell;
     }
 
     function createChannelTableRow(channel: SubscriptionChannel): HTMLTableRowElement {
@@ -225,7 +346,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }
 
         tdAction.appendChild(unsubscribeBtn);
-        tr.append(tdMain, tdAction);
+        tr.append(tdMain, createGroupsCell(channel, displayTitle), tdAction);
         return tr;
     }
 
@@ -233,6 +354,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const isLoading = currentState.status === 'loading';
         btnRefresh.disabled = isLoading;
         refreshIcon.classList.toggle('is-spinning', isLoading);
+
+        if (currentState.status !== 'ready') popover.close();
 
         if (currentState.status === 'loading') {
             tableWrap.hidden = true;
@@ -265,11 +388,23 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const total = allChannels.length;
         const totalLabel = currentState.truncated && total > 0 ? `${total}+` : String(total);
         const trimmedQuery = searchQuery.trim();
-        const filtered = filterSubscriptionChannelsByTitle(allChannels, trimmedQuery);
+        const selectedFilter = groupFilter;
+        const selectedGroup = selectedFilter.kind === 'group'
+            ? groups.find(({ id }) => id === selectedFilter.groupId) : undefined;
+        const filterName = selectedGroup?.name
+            ?? (selectedFilter.kind === 'ungrouped' ? msg.groupFilterUngrouped : '');
+        const byGroup = filterChannelsByGroup(allChannels, groupIndex, selectedFilter);
+        const filtered = filterSubscriptionChannelsByTitle(byGroup, trimmedQuery);
+        filterButton.classList.toggle('is-active', Boolean(filterName));
+        filterButton.setAttribute('aria-label', filterName
+            ? formatMessage(msg.groupFilterActiveAria, { name: filterName }) : msg.groupFilterAria);
+        filterButton.title = filterButton.getAttribute('aria-label') ?? '';
+        filterLabel.textContent = filterName
+            ? formatMessage(msg.groupFilterActiveLabel, { name: filterName }) : msg.columnGroupsHeader;
 
         countBadge.hidden = false;
         countBadge.textContent =
-            trimmedQuery.length > 0 && total > 0
+            (trimmedQuery.length > 0 || selectedFilter.kind !== 'all') && total > 0
                 ? formatMessage(msg.subscriptionsCountFiltered, {
                       shown: filtered.length,
                       total: totalLabel
@@ -279,6 +414,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                   });
 
         if (total === 0) {
+            popover.close();
             tableWrap.hidden = true;
             stateMessage.hidden = false;
             messageText.textContent = msg.noSubscriptions;
@@ -288,28 +424,32 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             return;
         }
 
-        if (filtered.length === 0) {
-            tableWrap.hidden = true;
-            stateMessage.hidden = false;
-            messageText.textContent = formatMessage(msg.noSearchResults, {
-                query: trimmedQuery
-            });
-            stateActionMode = 'clearSearch';
-            btnStateAction.textContent = msg.clearSearchAria;
+        stateMessage.hidden = filtered.length !== 0;
+        if (!filtered.length) {
+            if (trimmedQuery || byGroup.length) {
+                messageText.textContent = msg.noFilteredResults;
+            } else if (selectedGroup) {
+                messageText.textContent = formatMessage(msg.noChannelsInGroup, { name: selectedGroup.name });
+            } else {
+                messageText.textContent = msg.noUngroupedChannels;
+            }
+            stateActionMode = 'clearFilters';
+            btnStateAction.textContent = msg.resetFilters;
             btnStateAction.hidden = false;
-            return;
         }
 
-        stateMessage.hidden = true;
         tableWrap.hidden = false;
         syncSortHeader();
 
+        const pickerId = openPickerId;
+        groupButtons.clear();
         const sorted = sortSubscriptionChannels(filtered, sortDirection, locale);
         const fragment = document.createDocumentFragment();
         for (const ch of sorted) {
             fragment.appendChild(createChannelTableRow(ch));
         }
         tbody.replaceChildren(fragment);
+        if (pickerId && !popover.reposition()) filterButton.focus({ preventScroll: true });
     }
 
     function clearSearch(): void {
@@ -319,6 +459,22 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         render();
         searchInput.focus();
     }
+
+    filterButton.addEventListener('click', () => {
+        if (filterOpen) {
+            popover.close('escape');
+            return;
+        }
+        popover.close();
+        filterOpen = true;
+        filterMenu.update(groups, groupFilter);
+        popover.open({
+            getAnchor: () => filterButton,
+            content: filterMenu.element,
+            onClose: () => { filterOpen = false; }
+        });
+    });
+    tableWrap.addEventListener('scroll', () => popover.close('escape'));
 
     btnSort.addEventListener('click', () => {
         sortDirection = toggleChannelSortDirection(sortDirection);
@@ -330,7 +486,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     });
 
     btnStateAction.addEventListener('click', () => {
-        if (stateActionMode === 'clearSearch') {
+        if (stateActionMode === 'clearFilters') {
+            groupFilter = { kind: 'all' };
             clearSearch();
         } else {
             options.onRefresh();
@@ -402,6 +559,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         element: panel,
         setState,
         setChannelPending,
-        focusSearch
+        focusSearch,
+        setGroups,
+        closePopovers: () => popover.close()
     };
 }

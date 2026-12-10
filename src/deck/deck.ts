@@ -4,6 +4,7 @@ import {
     resolveLocale,
     type SupportedLocale
 } from '../shared/i18n';
+import { createEmptyDeckState } from '../shared/storage-schema';
 import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
 import type {
     DeckColumnConfig,
@@ -28,11 +29,18 @@ import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import deckShadowStyles from './deck-shadow.css';
 import {
     addChannelColumn,
+    createChannelGroup,
+    deleteChannelGroup,
+    getCanonicalChannelId,
     hasChannelColumn,
     moveChannelColumn,
     removeChannelColumn,
+    removeChannelFromDeck,
     resolveSubscriptionChannelId,
-    shiftChannelColumn
+    setChannelGroupMembership,
+    shiftChannelColumn,
+    sortChannelGroups,
+    validateChannelGroupName
 } from './deck-store';
 import { createChannelsPanel } from './ui/channels-panel';
 import { createColumnsBoard, type ColumnsBoard } from './ui/columns-board';
@@ -45,12 +53,16 @@ import {
     type SubscriptionsModal
 } from './ui/subscriptions-modal';
 import { createDeckToast } from './ui/toast';
+import { createGroupsPanel, type CreateGroupOutcome } from './ui/groups-panel';
+import { iconMarkup } from './ui/icons';
+import { getFocusedElement } from './ui/modal-focus';
 
 export interface InitDeckOptions {
     onSidebarSynced?: () => void;
 }
 
-type DeckTabId = 'feeds' | 'channels';
+const DECK_TAB_ORDER = ['feeds', 'channels', 'groups'] as const;
+type DeckTabId = (typeof DECK_TAB_ORDER)[number];
 
 const INITIAL_VISIBLE_VIDEOS = 5;
 const LOAD_MORE_STEP = 5;
@@ -64,8 +76,7 @@ interface ColumnRuntimeFeed {
 }
 
 let hostBridge: DeckHostBridge | null = null;
-let subscriptionsModal: SubscriptionsModal | null = null;
-let confirmationDialog: ConfirmationDialog | null = null;
+let closeDeckOverlays: (() => void) | undefined;
 
 function isContextInvalidatedError(err: unknown): boolean {
     if (!chrome?.runtime?.id) {
@@ -96,24 +107,12 @@ function mountDeckShadowUi(
     wrapper.innerHTML = `
         <header class="deck-topbar">
             <div class="deck-tabs" role="tablist" aria-label="${msg.tabsAriaLabel}">
-                <button type="button" class="deck-tab" id="tab-feeds" role="tab" aria-selected="true" aria-controls="panel-feeds">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3.5" y="4" width="7.2" height="7" rx="1.5"></rect>
-                        <rect x="13.3" y="4" width="7.2" height="7" rx="1.5"></rect>
-                        <rect x="3.5" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
-                        <rect x="13.3" y="13.5" width="7.2" height="6.5" rx="1.5"></rect>
-                    </svg>
-                    <span>${msg.tabLabel}</span>
-                </button>
-                <button type="button" class="deck-tab" id="tab-channels" role="tab" aria-selected="false" aria-controls="panel-channels" tabindex="-1">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="9" cy="8" r="3.2"></circle>
-                        <path d="M3.5 18.5c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8"></path>
-                        <circle cx="17.2" cy="9.2" r="2.4"></circle>
-                        <path d="M15.8 14.3c2.4.3 4.7 1.9 4.7 4.2"></path>
-                    </svg>
-                    <span>${msg.tabChannelsLabel}</span>
-                </button>
+                ${DECK_TAB_ORDER.map((id, i) => `
+                    <button type="button" class="deck-tab" id="tab-${id}" role="tab" aria-selected="${i === 0}" aria-controls="panel-${id}" tabindex="${i === 0 ? 0 : -1}">
+                        ${iconMarkup(id === 'groups' ? 'folder' : id)}
+                        <span>${[msg.tabLabel, msg.tabChannelsLabel, msg.tabGroupsLabel][i]}</span>
+                    </button>
+                `).join('')}
             </div>
             <div class="deck-actions">
                 <button type="button" class="icon-btn" id="btn-refresh-all" title="${msg.refreshAllAria}" aria-label="${msg.refreshAllAria}" hidden>↻</button>
@@ -123,7 +122,7 @@ function mountDeckShadowUi(
         </header>
 
         <div class="deck-body" id="deck-body">
-            <section class="feeds-panel" id="panel-feeds" role="tabpanel" aria-labelledby="tab-feeds">
+            <section class="deck-panel" id="panel-feeds" role="tabpanel" aria-labelledby="tab-feeds">
                 <div class="empty-state" id="deck-empty-state">
                     <button type="button" class="btn-add btn-add-hero" id="btn-add-center">${msg.addChannel}</button>
                     <p class="empty-hint">${msg.emptyHint}</p>
@@ -137,17 +136,18 @@ function mountDeckShadowUi(
     const emptyState = queryShadowElement<HTMLDivElement>(wrapper, 'deck-empty-state');
     const tabFeeds = queryShadowElement<HTMLButtonElement>(wrapper, 'tab-feeds');
     const tabChannels = queryShadowElement<HTMLButtonElement>(wrapper, 'tab-channels');
+    const tabGroups = queryShadowElement<HTMLButtonElement>(wrapper, 'tab-groups');
     const btnRefreshAll = queryShadowElement<HTMLButtonElement>(wrapper, 'btn-refresh-all');
     const btnAddTop = queryShadowElement<HTMLButtonElement>(wrapper, 'btn-add-top');
     const btnAddCenter = queryShadowElement<HTMLButtonElement>(wrapper, 'btn-add-center');
     const btnClosePage = queryShadowElement<HTMLButtonElement>(wrapper, 'btn-close-page');
 
     const toast = createDeckToast();
-    const dialog = createConfirmationDialog();
-    confirmationDialog = dialog;
+    const dialog: ConfirmationDialog = createConfirmationDialog();
+    let subscriptionsModal: SubscriptionsModal;
 
     const runtimeFeeds = new Map<string, ColumnRuntimeFeed>();
-    let currentState: DeckState = { columns: [] };
+    let currentState = createEmptyDeckState();
     let activeTab: DeckTabId = 'feeds';
     let channelsLoadToken = 0;
     let hasLoadedChannelsPanel = false;
@@ -314,16 +314,12 @@ function mountDeckShadowUi(
         }
 
         const targetIds = new Set([rowId, result.channelId].filter(Boolean));
-        const hadColumn = currentState.columns.some((col) => targetIds.has(col.channelId));
-        if (!hadColumn) {
-            return;
-        }
 
         try {
             const updated = await mutateDeckState((state) => {
                 let next = state;
                 for (const id of targetIds) {
-                    next = removeChannelColumn(next, id);
+                    next = removeChannelFromDeck(next, id);
                 }
                 return next;
             });
@@ -332,7 +328,7 @@ function mountDeckShadowUi(
             if (isContextInvalidatedError(err)) {
                 toast.show(msg.contextInvalidated, 4200, 'error');
             } else {
-                toast.show(msg.columnRemoveSaveError, 4200, 'error');
+                toast.show(msg.deckCleanupSaveError, 4200, 'error');
             }
         }
     };
@@ -344,8 +340,70 @@ function mountDeckShadowUi(
         },
         onUnsubscribe: (channel) => {
             void handleUnsubscribeChannel(channel);
+        },
+        onSetChannelGroup: (channel, groupId, member) => handleSetMembership(groupId, channel, member),
+        onRequestCreateGroup: () => {
+            selectTab('groups', true);
+            groupsPanel.openCreateForm();
         }
     });
+
+    const groupsPanel = createGroupsPanel({
+        locale,
+        onCreateGroup: handleCreateGroup,
+        onOpenGroup: (groupId) => {
+            const group = currentState.groups.find(({ id }) => id === groupId);
+            if (group && bridge.ensurePageHost()) subscriptionsModal.open({ mode: 'groupMembers', group });
+        },
+        onDeleteGroup: (id) => { void handleDeleteGroup(id); }
+    });
+
+    const tabs = {
+        feeds: { button: tabFeeds, panel: feedsPanel },
+        channels: { button: tabChannels, panel: channelsPanel.element },
+        groups: { button: tabGroups, panel: groupsPanel.element }
+    };
+
+    async function handleCreateGroup(name: string): Promise<CreateGroupOutcome> {
+        const id = crypto.randomUUID();
+        let rejected: Extract<CreateGroupOutcome, { ok: false }> | undefined;
+        const updated = await updateDeck((state) => {
+            const validation = validateChannelGroupName(state.groups, name);
+            if (!validation.ok) {
+                rejected = validation;
+                return state;
+            }
+            return createChannelGroup(state, id, validation.name);
+        });
+        if (rejected) return rejected;
+        return updated?.groups.some((group) => group.id === id)
+            ? { ok: true, groupId: id } : { ok: false, reason: 'saveFailed' };
+    }
+
+    async function handleDeleteGroup(id: string): Promise<void> {
+        const group = currentState.groups.find((item) => item.id === id);
+        if (!group) return;
+        if (!await dialog.confirm({
+            title: msg.groupDeleteConfirmTitle,
+            message: formatMessage(msg.groupDeleteConfirmMessage, { name: group.name }),
+            confirmLabel: msg.groupDeleteConfirmAction,
+            cancelLabel: msg.cancel,
+            tone: 'danger'
+        })) return;
+        const sorted = sortChannelGroups(currentState.groups, locale);
+        const index = sorted.findIndex((item) => item.id === id);
+        const neighbor = sorted[index + 1] ?? sorted[index - 1];
+        const before = getFocusedElement(wrapper);
+        const updated = await updateDeck((state) => deleteChannelGroup(state, id), msg.groupSaveError);
+        if (updated && activeTab === 'groups' && before && !before.isConnected) {
+            groupsPanel.focusGroup(neighbor?.id);
+        }
+    }
+
+    async function handleSetMembership(groupId: string, channel: SubscriptionChannel, member: boolean): Promise<void> {
+        const id = getCanonicalChannelId(channel);
+        if (id) await updateDeck((state) => setChannelGroupMembership(state, groupId, id, member), msg.groupSaveError);
+    }
 
     function applySubscriptionsResult(result: FetchSubscriptionsResult): void {
         if (result.loggedOut) {
@@ -417,17 +475,14 @@ function mountDeckShadowUi(
 
     function syncTabs(): void {
         const isFeeds = activeTab === 'feeds';
-        const isChannels = activeTab === 'channels';
         const hasColumns = currentState.columns.length > 0;
-
-        tabFeeds.setAttribute('aria-selected', String(isFeeds));
-        tabFeeds.tabIndex = isFeeds ? 0 : -1;
-
-        tabChannels.setAttribute('aria-selected', String(isChannels));
-        tabChannels.tabIndex = isChannels ? 0 : -1;
-
-        feedsPanel.hidden = !isFeeds;
-        channelsPanel.element.hidden = !isChannels;
+        for (const id of DECK_TAB_ORDER) {
+            const { button, panel } = tabs[id];
+            const selected = id === activeTab;
+            button.setAttribute('aria-selected', String(selected));
+            button.tabIndex = selected ? 0 : -1;
+            panel.hidden = !selected;
+        }
 
         btnRefreshAll.hidden = !isFeeds || !hasColumns;
         btnAddTop.hidden = !isFeeds;
@@ -435,13 +490,13 @@ function mountDeckShadowUi(
 
     function selectTab(nextTab: DeckTabId, moveFocus = false): void {
         if (activeTab !== nextTab) {
-            subscriptionsModal?.close();
+            closeDeckOverlays?.();
             activeTab = nextTab;
             syncTabs();
         }
 
         if (moveFocus) {
-            (nextTab === 'feeds' ? tabFeeds : tabChannels).focus();
+            tabs[nextTab].button.focus();
         }
 
         if (nextTab === 'channels' && !hasLoadedChannelsPanel) {
@@ -454,10 +509,17 @@ function mountDeckShadowUi(
         const hasColumns = nextState.columns.length > 0;
         emptyState.hidden = hasColumns;
         board.syncColumns(nextState.columns);
+        groupsPanel.setGroups(nextState.groups);
+        channelsPanel.setGroups(nextState.groups);
+        if (subscriptionsModal.syncGroups(nextState.groups) && activeTab === 'groups') {
+            groupsPanel.focusGroup();
+        }
         syncTabs();
     }
 
-    async function updateDeck(mutator: (state: DeckState) => DeckState): Promise<DeckState | null> {
+    async function updateDeck(
+        mutator: (state: DeckState) => DeckState, saveError?: string
+    ): Promise<DeckState | null> {
         try {
             const updated = await mutateDeckState(mutator);
             applyDeckState(updated);
@@ -465,6 +527,8 @@ function mountDeckShadowUi(
         } catch (err) {
             if (isContextInvalidatedError(err)) {
                 toast.show(msg.contextInvalidated, 4000, 'error');
+            } else if (saveError) {
+                toast.show(saveError, 4000, 'error');
             }
             return null;
         }
@@ -505,7 +569,7 @@ function mountDeckShadowUi(
     });
 
     feedsPanel.appendChild(board.element);
-    deckBody.appendChild(channelsPanel.element);
+    deckBody.append(channelsPanel.element, groupsPanel.element);
 
     const handleSelectChannel = async (channel: SubscriptionChannel): Promise<void> => {
         subscriptionsModal?.close();
@@ -544,42 +608,44 @@ function mountDeckShadowUi(
         loadSubscriptions: fetchSubscriptions,
         onSelectChannel: (channel) => {
             void handleSelectChannel(channel);
-        }
+        },
+        onToggleGroupChannel: handleSetMembership
     });
+
+    closeDeckOverlays = () => {
+        subscriptionsModal.close();
+        dialog.close();
+        channelsPanel.closePopovers();
+        groupsPanel.closeCreateForm();
+    };
 
     wrapper.append(subscriptionsModal.element, dialog.element, toast.element);
     shadowRoot.append(styleEl, wrapper);
 
-    tabFeeds.addEventListener('click', () => {
-        selectTab('feeds');
-    });
-    tabChannels.addEventListener('click', () => {
-        selectTab('channels');
-    });
-
-    const handleTablistKeydown = (event: KeyboardEvent): void => {
-        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    for (const [index, id] of DECK_TAB_ORDER.entries()) {
+        const { button } = tabs[id];
+        button.addEventListener('click', () => selectTab(id));
+        button.addEventListener('keydown', (event) => {
+            const count = DECK_TAB_ORDER.length;
+            const destinations: Record<string, number> = {
+                ArrowRight: (index + 1) % count,
+                ArrowLeft: (index + count - 1) % count,
+                Home: 0,
+                End: count - 1
+            };
+            const next = destinations[event.key];
+            if (typeof next !== 'number') return;
             event.preventDefault();
             event.stopPropagation();
-            selectTab(activeTab === 'feeds' ? 'channels' : 'feeds', true);
-        } else if (event.key === 'Home') {
-            event.preventDefault();
-            event.stopPropagation();
-            selectTab('feeds', true);
-        } else if (event.key === 'End') {
-            event.preventDefault();
-            event.stopPropagation();
-            selectTab('channels', true);
-        }
-    };
-    tabFeeds.addEventListener('keydown', handleTablistKeydown);
-    tabChannels.addEventListener('keydown', handleTablistKeydown);
+            selectTab(DECK_TAB_ORDER[next], true);
+        });
+    }
 
     const openModal = (): void => {
         if (!bridge.ensurePageHost()) {
             return;
         }
-        subscriptionsModal?.open();
+        subscriptionsModal.open({ mode: 'addColumn' });
     };
 
     btnAddTop.addEventListener('click', openModal);
@@ -625,8 +691,7 @@ function startDeck(options: InitDeckOptions): void {
                 mountDeckShadowUi(shadowRoot, bridge, locale);
             },
             onBeforeClose: () => {
-                subscriptionsModal?.close();
-                confirmationDialog?.close();
+                closeDeckOverlays?.();
             },
             onSidebarSynced: options.onSidebarSynced
         });
