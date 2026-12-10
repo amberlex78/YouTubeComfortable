@@ -8,7 +8,7 @@ import { fetchSubscriptions, getCachedSubscriptions } from '../youtube/subscript
 import deckShadowStyles from './deck-shadow.css';
 import { createChannelGroup, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
 import { createAnchoredPopover } from './ui/anchored-popover';
-import { createChannelPageGroups } from './ui/channel-page-groups';
+import { createChannelGroupPicker } from './ui/channel-group-picker';
 import type { SaveGroupOutcome } from './ui/group-form';
 import { iconMarkup } from './ui/icons';
 
@@ -37,7 +37,7 @@ export function initChannelPageGroups(): void {
     let page: YouTubeChannelPage | null = null;
     let state = createEmptyDeckState();
     let receivedStorageChange = false;
-    let picker: ReturnType<typeof createChannelPageGroups> | undefined;
+    let picker: ReturnType<typeof createChannelGroupPicker> | undefined;
 
     function syncTheme(dark: boolean): void {
         host.toggleAttribute('data-ytc-dark', dark);
@@ -126,7 +126,7 @@ export function initChannelPageGroups(): void {
             return;
         }
         if (!page) return;
-        picker = createChannelPageGroups({
+        picker = createChannelGroupPicker({
             locale: resolveLocale(getYtLanguage()),
             onMembership: changeMembership,
             onCreate: saveGroup,

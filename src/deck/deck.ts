@@ -343,10 +343,7 @@ function mountDeckShadowUi(
             void handleUnsubscribeChannel(channel);
         },
         onSetChannelGroup: (channel, groupId, member) => handleSetMembership(groupId, channel, member),
-        onRequestCreateGroup: () => {
-            selectTab('groups', true);
-            groupsPanel.openCreateForm();
-        }
+        onCreateChannelGroup: (channel, name) => handleSaveGroup(name, undefined, getCanonicalChannelId(channel))
     });
 
     const groupsPanel = createGroupsPanel({
@@ -365,7 +362,7 @@ function mountDeckShadowUi(
         groups: { button: tabGroups, panel: groupsPanel.element }
     };
 
-    async function handleSaveGroup(name: string, editingGroupId?: string): Promise<SaveGroupOutcome> {
+    async function handleSaveGroup(name: string, editingGroupId?: string, channelId?: string): Promise<SaveGroupOutcome> {
         const id = editingGroupId ?? crypto.randomUUID();
         let rejected: Extract<SaveGroupOutcome, { ok: false }> | undefined;
         const updated = await updateDeck((state) => {
@@ -374,9 +371,9 @@ function mountDeckShadowUi(
                 rejected = validation;
                 return state;
             }
-            return editingGroupId
-                ? renameChannelGroup(state, id, validation.name)
-                : createChannelGroup(state, id, validation.name);
+            if (editingGroupId) return renameChannelGroup(state, id, validation.name);
+            const created = createChannelGroup(state, id, validation.name);
+            return channelId ? setChannelGroupMembership(created, id, channelId, true) : created;
         });
         if (rejected) return rejected;
         return updated?.groups.some((group) => group.id === id)

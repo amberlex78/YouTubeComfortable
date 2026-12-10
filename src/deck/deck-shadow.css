@@ -1528,8 +1528,13 @@ button.deck-control {
     min-height: 0;
 }
 
-.channel-groups-picker > .popover-title {
-    flex: none;
+.channel-groups-picker .popover-list > .popover-item {
+    height: 36px;
+    padding-block: 9px;
+}
+
+.channel-groups-add-picker .popover-list {
+    max-height: calc(7 * 36px);
 }
 
 .channel-groups-picker-body,
@@ -1722,12 +1727,7 @@ button.deck-control {
     display: none;
 }
 
-.channel-page-groups .popover-list {
+.channel-groups-picker .popover-list {
     overflow-y: auto;
     overscroll-behavior: contain;
-}
-
-.channel-page-groups .popover-item[role="checkbox"] {
-    height: 36px;
-    padding-block: 9px;
 }

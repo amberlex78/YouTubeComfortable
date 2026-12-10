@@ -6,18 +6,22 @@ import type { SaveGroupOutcome } from './group-form';
 import { createSearchField } from './search-field';
 import { getFocusedElement } from './modal-focus';
 
-interface ChannelPageGroupsOptions {
+interface ChannelGroupPickerOptions {
     locale: SupportedLocale;
+    mode?: 'add' | 'toggle';
+    isMember?: (group: DeckChannelGroup) => boolean;
     onMembership: (groupId: string, member: boolean) => Promise<boolean>;
     onCreate: (name: string) => Promise<SaveGroupOutcome>;
     onLayoutChange: () => void;
     onClose: () => void;
 }
 
-export function createChannelPageGroups(options: ChannelPageGroupsOptions) {
+export function createChannelGroupPicker(options: ChannelGroupPickerOptions) {
     const msg = getDeckMessages(options.locale);
+    const addOnly = options.mode === 'add';
     const element = document.createElement('section');
     element.className = 'channel-groups-picker channel-page-groups';
+    element.classList.toggle('channel-groups-add-picker', addOnly);
     element.setAttribute('role', 'dialog');
     element.setAttribute('aria-label', msg.tabGroupsLabel);
     element.innerHTML = `
@@ -57,7 +61,12 @@ export function createChannelPageGroups(options: ChannelPageGroupsOptions) {
     done.className = 'deck-control btn-add';
     done.textContent = msg.channelGroupsDone;
     done.addEventListener('click', options.onClose);
-    element.querySelector('.channel-page-groups-footer')!.append(search.element, done);
+    element.querySelector('.channel-page-groups-footer')!.append(search.element);
+    if (!addOnly) element.querySelector('.channel-page-groups-footer')!.append(done);
+
+    function isMember(group: DeckChannelGroup): boolean {
+        return options.isMember?.(group) ?? group.channelIds.includes(channelId);
+    }
 
     function render(): void {
         const query = search.input.value;
@@ -72,8 +81,9 @@ export function createChannelPageGroups(options: ChannelPageGroupsOptions) {
         const tooLong = !validation.ok && validation.reason === 'tooLong';
         search.input.setAttribute('aria-invalid', String(tooLong));
         if (tooLong) error.textContent = formatMessage(msg.groupNameErrorTooLong, { max: MAX_GROUP_NAME_LENGTH });
-        const available = channelId ? sortChannelGroups(filterChannelGroups(groups, query), options.locale) : [];
-        const hintText = message || (channelId && groups.length && !available.length
+        const available = channelId ? sortChannelGroups(filterChannelGroups(groups.filter((group) => !addOnly || !isMember(group)), query), options.locale) : [];
+        const allAssigned = addOnly && groups.length > 0 && groups.every(isMember) && !query.trim();
+        const hintText = message || (allAssigned ? msg.channelGroupsPopoverAllAssigned : '') || (channelId && groups.length && !available.length
             ? formatMessage(msg.groupsNoSearchResults, { query: query.trim() }) : '');
         if (hint.textContent !== hintText) hint.textContent = hintText;
         hint.hidden = !hintText;
@@ -92,33 +102,36 @@ export function createChannelPageGroups(options: ChannelPageGroupsOptions) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'popover-item';
-                button.setAttribute('role', 'checkbox');
-                const marker = document.createElement('span');
-                marker.className = 'channel-page-group-check';
-                marker.setAttribute('aria-hidden', 'true');
                 const name = document.createElement('span');
                 name.className = 'channel-page-group-name';
-                button.append(marker, name);
+                if (!addOnly) {
+                    button.setAttribute('role', 'checkbox');
+                    const marker = document.createElement('span');
+                    marker.className = 'channel-page-group-check';
+                    marker.setAttribute('aria-hidden', 'true');
+                    button.append(marker);
+                }
+                button.append(name);
                 rows.set(group.id, button);
                 row = button;
                 button.addEventListener('click', async () => {
                     if (!channelId || pending.has(group.id)) return;
-                    const member = button.getAttribute('aria-checked') !== 'true';
-                    button.setAttribute('aria-checked', String(member));
+                    const member = addOnly || button.getAttribute('aria-checked') !== 'true';
+                    if (!addOnly) button.setAttribute('aria-checked', String(member));
                     pending.add(group.id);
                     error.textContent = '';
                     if (!await options.onMembership(group.id, member)) {
                         error.textContent = msg.groupSaveError;
                     }
                     pending.delete(group.id);
-                    const saved = groups.find(({ id }) => id === group.id)?.channelIds.includes(channelId) ?? false;
-                    button.setAttribute('aria-checked', String(saved));
+                    const savedGroup = groups.find(({ id }) => id === group.id);
+                    if (!addOnly) button.setAttribute('aria-checked', String(Boolean(savedGroup && isMember(savedGroup))));
                     options.onLayoutChange();
                 });
             }
             const name = row.lastElementChild!;
             if (name.textContent !== group.name) name.textContent = group.name;
-            if (!pending.has(group.id)) row.setAttribute('aria-checked', String(group.channelIds.includes(channelId)));
+            if (!addOnly && !pending.has(group.id)) row.setAttribute('aria-checked', String(isMember(group)));
             if (row !== position) list.insertBefore(row, position);
             position = row.nextElementSibling;
         }
@@ -182,9 +195,14 @@ export function createChannelPageGroups(options: ChannelPageGroupsOptions) {
         const footer = element.querySelector<HTMLElement>('.channel-page-groups-footer')!;
         const rowHeight = row.getBoundingClientRect().height;
         const available = Math.max(0, maxContentHeight - footer.getBoundingClientRect().height);
-        const count = Math.floor(available / rowHeight);
+        const count = Math.min(addOnly ? 7 : Infinity, Math.floor(available / rowHeight));
         list.style.maxHeight = `${count * rowHeight}px`;
     }
 
-    return { element, update, fitRows, focus: () => search.input.focus({ preventScroll: true }) };
+    function focus(groupId?: string): void {
+        (groupId ? rows.get(groupId) ?? search.input : search.input).focus({ preventScroll: true });
+    }
+
+    return { element, update, fitRows, focus, focusTarget: () => search.input };
+
 }

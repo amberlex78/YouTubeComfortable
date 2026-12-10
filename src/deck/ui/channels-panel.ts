@@ -19,6 +19,7 @@ import {
 import { createChannelAvatarElement } from './avatar';
 import { createAnchoredPopover } from './anchored-popover';
 import { createChannelGroupsPicker } from './channel-groups-picker';
+import type { SaveGroupOutcome } from './group-form';
 import { createGroupFilterMenu } from './group-filter-menu';
 import { iconMarkup } from './icons';
 import { getFocusedElement } from './modal-focus';
@@ -45,7 +46,7 @@ export interface ChannelsPanelOptions {
     onRefresh: () => void;
     onUnsubscribe: (channel: SubscriptionChannel) => void;
     onSetChannelGroup: (channel: SubscriptionChannel, groupId: string, member: boolean) => Promise<void>;
-    onRequestCreateGroup: () => void;
+    onCreateChannelGroup: (channel: SubscriptionChannel, name: string) => Promise<SaveGroupOutcome>;
 }
 
 export interface ChannelsPanel {
@@ -184,8 +185,11 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const getCell = () => groupButtons.get(channelId)?.parentElement;
         picker = createChannelGroupsPicker({
             locale,
+            channelId,
             isMember: (group) => isGroupMember(channelId, group),
-            onCreateGroup: options.onRequestCreateGroup,
+            onCreate: (name) => options.onCreateChannelGroup(channel, name),
+            onLayoutChange: () => { if (picker) popover.refresh(); },
+            onClose: () => popover.close('escape'),
             onAdd: (groupId) => setMembership(channel, channelId, groupId, true)
         });
         picker.update(groups);
@@ -196,6 +200,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             getCompanion: getCell,
             content: picker.element,
             focus: picker.focus,
+            onPositioned: (height) => picker?.fitRows(height),
             onClose: () => {
                 picker = undefined;
                 openPickerId = undefined;
