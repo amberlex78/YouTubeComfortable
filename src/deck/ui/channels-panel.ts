@@ -102,9 +102,12 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                         <thead>
                             <tr>
                                 <th scope="col" class="channels-th-groups">
-                                    <button type="button" class="deck-header-button channels-filter-btn" id="channels-group-filter" aria-haspopup="menu" aria-expanded="false" aria-label="${msg.groupFilterAria}">
-                                        ${iconMarkup('filter')}<span>${msg.columnGroupsHeader}</span>
-                                    </button>
+                                    <div class="channels-filter-controls">
+                                        <button type="button" class="deck-header-button" id="channels-group-filter-clear" title="${msg.groupFilterAll}" aria-label="${msg.groupFilterAll}" hidden>✕</button>
+                                        <button type="button" class="deck-header-button channels-filter-btn" id="channels-group-filter" aria-haspopup="menu" aria-expanded="false" aria-label="${msg.groupFilterAria}">
+                                            ${iconMarkup('filter')}<span>${msg.columnGroupsHeader}</span>
+                                        </button>
+                                    </div>
                                 </th>
                                 <th scope="col" class="channels-th-action">
                                     <span class="sr-only">${msg.columnActionsHeader}</span>
@@ -140,6 +143,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const tbody = queryRequired<HTMLTableSectionElement>(panel, '#channels-tbody');
 
     const filterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter');
+    const clearFilterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter-clear');
     const filterLabel = queryRequired<HTMLElement>(filterButton, 'span');
     const popover = createAnchoredPopover();
     panel.append(popover.element);
@@ -152,11 +156,13 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     let groupFilter: ChannelGroupFilter = { kind: 'all' };
     const pendingMembership = new Map<string, Map<string, { member: boolean }>>();
 
-    const filterMenu = createGroupFilterMenu(locale, (filter) => {
+    const filterMenu = createGroupFilterMenu(locale, applyGroupFilter);
+
+    function applyGroupFilter(filter: ChannelGroupFilter): void {
         groupFilter = filter;
         popover.close('escape');
         render();
-    });
+    }
 
     function openPicker(channel: SubscriptionChannel): void {
         const channelId = getCanonicalChannelId(channel);
@@ -372,6 +378,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }[selectedFilter.kind];
         const byGroup = filterChannelsByGroup(allChannels, groupIndex, selectedFilter);
         const filtered = filterSubscriptionChannelsByTitle(byGroup, trimmedQuery);
+        clearFilterButton.hidden = selectedFilter.kind === 'all';
         filterButton.classList.toggle('is-active', Boolean(filterName));
         filterButton.setAttribute('aria-label', filterName
             ? formatMessage(msg.groupFilterActiveAria, { name: filterName }) : msg.groupFilterAria);
@@ -403,7 +410,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
 
         stateMessage.hidden = filtered.length !== 0;
         if (!filtered.length) {
-            if (trimmedQuery || byGroup.length) {
+            if (trimmedQuery || byGroup.length || selectedFilter.kind === 'grouped') {
                 messageText.textContent = msg.noFilteredResults;
             } else if (selectedGroup) {
                 messageText.textContent = formatMessage(msg.noChannelsInGroup, { name: selectedGroup.name });
@@ -427,6 +434,11 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         tbody.replaceChildren(fragment);
         if (pickerId && !popover.reposition()) filterButton.focus({ preventScroll: true });
     }
+
+    clearFilterButton.addEventListener('click', () => {
+        applyGroupFilter({ kind: 'all' });
+        filterButton.focus({ preventScroll: true });
+    });
 
     filterButton.addEventListener('click', () => {
         if (filterOpen) {
