@@ -61,8 +61,7 @@ export function createChannelGroupPicker(options: ChannelGroupPickerOptions) {
     done.className = 'deck-control btn-add';
     done.textContent = msg.channelGroupsDone;
     done.addEventListener('click', options.onClose);
-    element.querySelector('.channel-page-groups-footer')!.append(search.element);
-    if (!addOnly) element.querySelector('.channel-page-groups-footer')!.append(done);
+    element.querySelector('.channel-page-groups-footer')!.append(search.element, done);
 
     function isMember(group: DeckChannelGroup): boolean {
         return options.isMember?.(group) ?? group.channelIds.includes(channelId);

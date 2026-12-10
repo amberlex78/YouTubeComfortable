@@ -1674,7 +1674,8 @@ button.deck-control {
     pointer-events: none;
 }
 
-:host([data-ytc-channel-groups-popup]) .deck-popover {
+:host([data-ytc-channel-groups-popup]) .deck-popover,
+.deck-popover:has(.channel-groups-add-picker) {
     --popover-max-height: calc(28em - 72px);
     pointer-events: auto;
 }
