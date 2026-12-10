@@ -36,6 +36,7 @@ import {
     moveChannelColumn,
     removeChannelColumn,
     removeChannelFromDeck,
+    renameChannelGroup,
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
     shiftChannelColumn,
@@ -52,7 +53,7 @@ import {
     type SubscriptionsModal
 } from './ui/subscriptions-modal';
 import { createDeckToast } from './ui/toast';
-import { createGroupsPanel, type CreateGroupOutcome } from './ui/groups-panel';
+import { createGroupsPanel, type SaveGroupOutcome } from './ui/groups-panel';
 import { iconMarkup } from './ui/icons';
 
 export interface InitDeckOptions {
@@ -348,7 +349,7 @@ function mountDeckShadowUi(
 
     const groupsPanel = createGroupsPanel({
         locale,
-        onCreateGroup: handleCreateGroup,
+        onSaveGroup: handleSaveGroup,
         onOpenGroup: (groupId) => {
             const group = currentState.groups.find(({ id }) => id === groupId);
             if (group && bridge.ensurePageHost()) subscriptionsModal.open({ mode: 'groupMembers', group });
@@ -362,16 +363,18 @@ function mountDeckShadowUi(
         groups: { button: tabGroups, panel: groupsPanel.element }
     };
 
-    async function handleCreateGroup(name: string): Promise<CreateGroupOutcome> {
-        const id = crypto.randomUUID();
-        let rejected: Extract<CreateGroupOutcome, { ok: false }> | undefined;
+    async function handleSaveGroup(name: string, editingGroupId?: string): Promise<SaveGroupOutcome> {
+        const id = editingGroupId ?? crypto.randomUUID();
+        let rejected: Extract<SaveGroupOutcome, { ok: false }> | undefined;
         const updated = await updateDeck((state) => {
-            const validation = validateChannelGroupName(state.groups, name);
+            const validation = validateChannelGroupName(state.groups, name, editingGroupId);
             if (!validation.ok) {
                 rejected = validation;
                 return state;
             }
-            return createChannelGroup(state, id, validation.name);
+            return editingGroupId
+                ? renameChannelGroup(state, id, validation.name)
+                : createChannelGroup(state, id, validation.name);
         });
         if (rejected) return rejected;
         return updated?.groups.some((group) => group.id === id)
@@ -607,7 +610,7 @@ function mountDeckShadowUi(
         subscriptionsModal.close();
         dialog.close();
         channelsPanel.closePopovers();
-        groupsPanel.closeCreateForm();
+        groupsPanel.closeForm();
     };
 
     wrapper.append(subscriptionsModal.element, dialog.element, toast.element);

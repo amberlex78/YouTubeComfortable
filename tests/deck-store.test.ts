@@ -15,6 +15,7 @@ import {
     removeChannelColumn,
     removeChannelFromDeck,
     removeChannelFromGroups,
+    renameChannelGroup,
     resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
@@ -283,6 +284,25 @@ describe('channel groups', () => {
         expect(validateChannelGroupName(state.groups, 'ї'.repeat(41))).toEqual({ ok: false, reason: 'tooLong' });
         expect(createChannelGroup(state, 'other', 'Фронт енд')).toBe(state);
         expect(createChannelGroup(state, 'front', 'Different')).toBe(state);
+    });
+
+    it('renames a group in place and validates its name against other groups', () => {
+        let state = createChannelGroup(addChannelColumn(createEmptyState(), SAMPLE_CHANNELS[0]), 'ai', 'AI');
+        state = createChannelGroup(state, 'front', 'Frontend');
+        state = setChannelGroupMembership(state, 'ai', 'UC_ALPHA', true);
+
+        expect(renameChannelGroup(state, 'ai', ' AI ')).toBe(state);
+        expect(renameChannelGroup(state, 'ai', ' FRONTEND ')).toBe(state);
+        expect(renameChannelGroup(state, 'ai', ' ')).toBe(state);
+        expect(renameChannelGroup(state, 'ai', 'ї'.repeat(41))).toBe(state);
+        expect(renameChannelGroup(state, 'missing', 'New title')).toBe(state);
+
+        const renamed = renameChannelGroup(state, 'ai', ' ai    tools ');
+        expect(renamed.groups[0]).toEqual({ id: 'ai', name: 'ai tools', channelIds: ['UC_ALPHA'] });
+        expect(renamed.groups[0].channelIds).toBe(state.groups[0].channelIds);
+        expect(renamed.groups[1]).toBe(state.groups[1]);
+        expect(renamed.columns).toBe(state.columns);
+        expect(renameChannelGroup(state, 'ai', 'ai').groups[0].name).toBe('ai');
     });
 
     it('sets membership idempotently and deletes groups without touching columns', () => {

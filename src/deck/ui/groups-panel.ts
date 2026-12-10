@@ -7,13 +7,13 @@ import { getFocusedElement, isolateKeyEvents } from './modal-focus';
 import { createSearchField } from './search-field';
 import { createSortHeader } from './sort-header';
 
-export type CreateGroupOutcome =
+export type SaveGroupOutcome =
     | { ok: true; groupId: string }
     | { ok: false; reason: ChannelGroupNameError | 'saveFailed' };
 
 interface GroupsPanelOptions {
     locale: SupportedLocale;
-    onCreateGroup: (name: string) => Promise<CreateGroupOutcome>;
+    onSaveGroup: (name: string, editingGroupId?: string) => Promise<SaveGroupOutcome>;
     onOpenGroup: (groupId: string) => void;
     onDeleteGroup: (groupId: string) => void;
 }
@@ -23,6 +23,7 @@ interface GroupRow {
     open: HTMLButtonElement;
     name: HTMLElement;
     count: HTMLElement;
+    edit: HTMLButtonElement;
     remove: HTMLButtonElement;
 }
 
@@ -44,7 +45,7 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
                 </div>
             </div>
             <div class="deck-card">
-                <form class="group-create-form" id="groups-form" hidden novalidate>
+                <form class="group-form" id="groups-form" hidden novalidate>
                     <label for="groups-name">${msg.groupNameLabel}</label>
                     <div class="group-form-controls">
                         <input class="search-input" id="groups-name" type="text" maxlength="${MAX_GROUP_NAME_LENGTH}" autocomplete="off" aria-describedby="groups-error">
@@ -92,6 +93,7 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     let groups: readonly DeckChannelGroup[] = [];
     let saving = false;
     let formSession = 0;
+    let editingGroupId: string | undefined;
 
     const search = createSearchField({
         id: 'groups-search-input',
@@ -116,20 +118,40 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         input.setAttribute('aria-invalid', String(Boolean(reason && reason !== 'saveFailed')));
     }
 
-    function openCreateForm(): void {
+    function formTrigger(): HTMLButtonElement {
+        return (editingGroupId && rows.get(editingGroupId)?.edit) || add;
+    }
+
+    function openForm(group?: DeckChannelGroup): void {
+        if (form.hidden || editingGroupId !== group?.id) {
+            formSession++;
+            formTrigger().setAttribute('aria-expanded', 'false');
+            editingGroupId = group?.id;
+            input.value = group?.name ?? '';
+            submit.textContent = group ? msg.groupRenameSubmit : msg.groupCreateSubmit;
+            showError();
+        }
         form.hidden = false;
-        add.setAttribute('aria-expanded', 'true');
+        formTrigger().setAttribute('aria-expanded', 'true');
         input.focus();
     }
 
-    function closeCreateForm(restoreFocus = false): void {
+    function openCreateForm(): void {
+        openForm();
+    }
+
+    function closeForm(restoreFocus = false): void {
         if (form.hidden) return;
+        const trigger = formTrigger();
         formSession++;
         form.hidden = true;
-        add.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-expanded', 'false');
+        editingGroupId = undefined;
         input.value = '';
         showError();
-        if (restoreFocus) add.focus();
+        if (restoreFocus) {
+            (trigger.getClientRects().length ? trigger : search.input).focus();
+        }
     }
 
     function focusGroup(groupId?: string): void {
@@ -146,14 +168,24 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
                     ${iconMarkup('folder')}<span class="deck-list-name group-row-name"></span><span class="deck-control deck-control-row deck-count-badge group-count-badge"></span>
                 </button>
             </td>
-            <td class="deck-row-actions"><button type="button" class="deck-control deck-control-row deck-control-icon deck-control-danger group-delete-btn">✕</button></td>
+            <td class="deck-row-actions">
+                <div class="group-row-actions">
+                    <button type="button" class="deck-control deck-control-row deck-control-icon group-edit-btn" aria-expanded="false" aria-controls="groups-form">${iconMarkup('pencil')}</button>
+                    <button type="button" class="deck-control deck-control-row deck-control-icon deck-control-danger group-delete-btn">✕</button>
+                </div>
+            </td>
         `;
         const open = row.querySelector<HTMLButtonElement>('.group-row-main')!;
+        const edit = row.querySelector<HTMLButtonElement>('.group-edit-btn')!;
         const remove = row.querySelector<HTMLButtonElement>('.group-delete-btn')!;
         open.addEventListener('click', () => options.onOpenGroup(id));
+        edit.addEventListener('click', () => {
+            const group = groups.find((group) => group.id === id);
+            if (group) openForm(group);
+        });
         remove.addEventListener('click', () => options.onDeleteGroup(id));
         return {
-            element: row, open, remove,
+            element: row, open, edit, remove,
             name: row.querySelector('.group-row-name')!,
             count: row.querySelector('.group-count-badge')!
         };
@@ -193,6 +225,8 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
             row.name.title = name;
             row.count.textContent = label;
             row.open.setAttribute('aria-label', formatMessage(msg.groupOpenAria, { name, count: label }));
+            row.edit.title = formatMessage(msg.groupRenameAria, { name });
+            row.edit.setAttribute('aria-label', row.edit.title);
             row.remove.title = formatMessage(msg.groupDeleteAria, { name });
             row.remove.setAttribute('aria-label', row.remove.title);
             if (row.element !== position) list.insertBefore(row.element, position);
@@ -215,13 +249,19 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
 
     function setGroups(next: readonly DeckChannelGroup[]): void {
         groups = next;
+        if (editingGroupId && !groups.some(({ id }) => id === editingGroupId)) {
+            const hadFormFocus = form.contains(getFocusedElement(element));
+            closeForm();
+            if (hadFormFocus) add.focus();
+        }
         render();
     }
 
-    async function create(): Promise<void> {
+    async function save(): Promise<void> {
         if (saving) return;
         const name = input.value;
-        const validation = validateChannelGroupName(groups, name);
+        const groupId = editingGroupId;
+        const validation = validateChannelGroupName(groups, name, groupId);
         if (!validation.ok) {
             showError(validation.reason);
             input.focus();
@@ -231,7 +271,7 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         const session = formSession;
         saving = true;
         submit.disabled = true;
-        const result = await options.onCreateGroup(name);
+        const result = await options.onSaveGroup(name, groupId);
         saving = false;
         submit.disabled = false;
         if (session !== formSession) return;
@@ -240,7 +280,11 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
             input.focus();
             return;
         }
-        closeCreateForm();
+        if (groupId) {
+            closeForm(true);
+            return;
+        }
+        closeForm();
         if (rows.get(result.groupId)?.element.hidden) {
             search.reset();
             render();
@@ -248,23 +292,23 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
         focusGroup(result.groupId);
     }
 
-    form.addEventListener('submit', (event) => { event.preventDefault(); void create(); });
+    form.addEventListener('submit', (event) => { event.preventDefault(); void save(); });
     input.addEventListener('input', () => {
-        const result = validateChannelGroupName(groups, input.value);
+        const result = validateChannelGroupName(groups, input.value, editingGroupId);
         showError(result.ok || result.reason === 'empty' ? undefined : result.reason);
     });
     form.addEventListener('keydown', (event) => {
         event.stopPropagation();
         if (event.key === 'Escape') {
             event.preventDefault();
-            closeCreateForm(true);
+            closeForm(true);
         }
     });
     isolateKeyEvents(form);
     add.addEventListener('click', openCreateForm);
     empty.querySelector('button')!.addEventListener('click', openCreateForm);
-    element.querySelector('#groups-cancel')!.addEventListener('click', () => closeCreateForm(true));
+    element.querySelector('#groups-cancel')!.addEventListener('click', () => closeForm(true));
     setGroups([]);
 
-    return { element, setGroups, openCreateForm, closeCreateForm, focusGroup };
+    return { element, setGroups, openCreateForm, closeForm, focusGroup };
 }

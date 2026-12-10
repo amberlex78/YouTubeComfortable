@@ -194,13 +194,14 @@ export function getCanonicalChannelId(channel: Pick<SubscriptionChannel, 'channe
 
 export function validateChannelGroupName(
     groups: readonly DeckChannelGroup[],
-    rawName: string
+    rawName: string,
+    editingGroupId?: string
 ): { ok: true; name: string } | { ok: false; reason: ChannelGroupNameError } {
     const name = normalizeGroupName(rawName);
     if (!name) return { ok: false, reason: 'empty' };
     if (name.length > MAX_GROUP_NAME_LENGTH) return { ok: false, reason: 'tooLong' };
     const key = getGroupNameKey(name);
-    if (groups.some((group) => getGroupNameKey(group.name) === key)) {
+    if (groups.some((group) => group.id !== editingGroupId && getGroupNameKey(group.name) === key)) {
         return { ok: false, reason: 'duplicate' };
     }
     return { ok: true, name };
@@ -211,6 +212,13 @@ export function createChannelGroup(state: DeckState, rawId: string, rawName: str
     const result = validateChannelGroupName(state.groups, rawName);
     if (!id || !result.ok || state.groups.some((group) => group.id === id)) return state;
     return { ...state, groups: [...state.groups, { id, name: result.name, channelIds: [] }] };
+}
+
+export function renameChannelGroup(state: DeckState, groupId: string, rawName: string): DeckState {
+    const group = state.groups.find(({ id }) => id === groupId);
+    const result = validateChannelGroupName(state.groups, rawName, groupId);
+    if (!group || !result.ok || group.name === result.name) return state;
+    return { ...state, groups: state.groups.map((item) => item === group ? { ...item, name: result.name } : item) };
 }
 
 export function deleteChannelGroup(state: DeckState, groupId: string): DeckState {
