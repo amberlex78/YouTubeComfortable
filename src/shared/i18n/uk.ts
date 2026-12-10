@@ -64,7 +64,7 @@ export const uk = Object.freeze({
         resetFilters: 'Скинути фільтри',
         groupSaveError: 'Не вдалося зберегти зміни груп.',
         tabChannelsLabel: 'Канали',
-        addChannel: '+ Додати канал',
+        addFeed: '+ Додати стрічку',
         refreshAllAria: 'Оновити всі колонки',
         close: 'Закрити',
         cancel: 'Скасувати',

@@ -114,7 +114,7 @@ function mountDeckShadowUi(
             </div>
             <div class="deck-actions">
                 <button type="button" class="icon-btn" id="btn-refresh-all" title="${msg.refreshAllAria}" aria-label="${msg.refreshAllAria}" hidden>↻</button>
-                <button type="button" class="deck-control btn-add" id="btn-add-top">${msg.addChannel}</button>
+                <button type="button" class="deck-control btn-add" id="btn-add-top">${msg.addFeed}</button>
                 <button type="button" class="icon-btn" id="btn-close-page" title="${msg.close}" aria-label="${msg.close}">✕</button>
             </div>
         </header>
@@ -122,7 +122,7 @@ function mountDeckShadowUi(
         <div class="deck-body" id="deck-body">
             <section class="deck-panel" id="panel-feeds" role="tabpanel" aria-labelledby="tab-feeds">
                 <div class="empty-state" id="deck-empty-state">
-                    <button type="button" class="deck-control btn-add btn-add-hero" id="btn-add-center">${msg.addChannel}</button>
+                    <button type="button" class="deck-control btn-add btn-add-hero" id="btn-add-center">${msg.addFeed}</button>
                     <p class="empty-hint">${msg.emptyHint}</p>
                 </div>
             </section>

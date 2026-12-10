@@ -66,7 +66,7 @@ export const en: LocaleMessages = Object.freeze({
         resetFilters: 'Reset filters',
         groupSaveError: 'Could not save group changes.',
         tabChannelsLabel: 'Channels',
-        addChannel: '+ Add channel',
+        addFeed: '+ Add feed',
         refreshAllAria: 'Refresh all columns',
         close: 'Close',
         cancel: 'Cancel',
