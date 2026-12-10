@@ -1433,8 +1433,9 @@ button.deck-control {
 }
 
 .channel-groups-cell {
-    --group-control-height: 28px;
+    --group-control-height: 1.75em;
 
+    font-size: medium;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -1453,29 +1454,29 @@ button.deck-control {
     align-items: center;
     gap: 3px;
     min-height: var(--group-control-height);
-    max-width: min(12rem, 100%);
+    max-width: min(12em, 100%);
     border-radius: 999px;
-    padding: 3px 8px;
+    padding: 0 .5em;
     background: var(--ytc-accent-soft);
     color: var(--ytc-text);
-    font-size: 12px;
 }
 
 .group-chip > span {
     min-width: 0;
+    font-size: .75em;
 }
 
 .group-chip-remove {
     flex: none;
     border: 0;
     border-radius: 50%;
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 1.375em;
+    min-height: 1.375em;
     padding: 0;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 16px;
+    line-height: 1;
     cursor: pointer;
 }
 
@@ -1517,11 +1518,24 @@ button.deck-control {
 }
 
 .deck-popover {
+    --popover-margin: .5em;
+    --popover-gap: .25em;
+    --popover-width: min(16em, calc(100vw - 2 * var(--popover-margin)));
+    --popover-max-height: 22em;
+
+    font-size: medium;
     position: fixed;
+    left: clamp(
+        var(--popover-margin),
+        calc(var(--popover-anchor-right, 0px) - var(--popover-width)),
+        calc(100vw - var(--popover-width) - var(--popover-margin))
+    );
     z-index: 20;
-    min-width: min(12rem, calc(100vw - 16px));
-    max-width: min(22rem, calc(100vw - 16px));
-    overflow: auto;
+    inline-size: var(--popover-width);
+    max-block-size: var(--popover-max-height);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     padding: 6px;
     border: 1px solid var(--ytc-border);
     border-radius: 10px;
@@ -1529,10 +1543,19 @@ button.deck-control {
     box-shadow: 0 8px 32px rgba(0, 0, 0, .23);
 }
 
-.deck-popover-locked {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+.deck-popover[data-placement="below"] {
+    --popover-top: calc(var(--popover-anchor-bottom) + var(--popover-gap));
+
+    top: var(--popover-top);
+    max-block-size: clamp(0px, calc(100vh - var(--popover-top) - var(--popover-margin)), var(--popover-max-height));
+}
+
+.deck-popover[data-placement="above"] {
+    --popover-bottom: calc(var(--popover-anchor-top) - var(--popover-gap));
+    --popover-height: clamp(0px, calc(var(--popover-bottom) - var(--popover-margin)), var(--popover-preferred-height));
+
+    top: max(var(--popover-margin), calc(var(--popover-bottom) - var(--popover-height)));
+    max-block-size: var(--popover-height);
 }
 
 .channel-groups-picker {
@@ -1545,7 +1568,8 @@ button.deck-control {
     flex: none;
 }
 
-.channel-groups-picker-body {
+.channel-groups-picker-body,
+.deck-popover > .popover-list {
     overflow-y: auto;
     overscroll-behavior: contain;
 }

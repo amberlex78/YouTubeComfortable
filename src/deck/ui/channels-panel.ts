@@ -194,7 +194,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         popover.open({
             getAnchor: () => groupButtons.get(channelId),
             getCompanion: getCell,
-            lockPlacement: true,
             content: picker.element,
             focus: picker.focus,
             onClose: () => {

@@ -6,7 +6,6 @@ interface PopoverOptions {
     getAnchor: () => HTMLElement | undefined;
     content: HTMLElement;
     getCompanion?: () => HTMLElement | null | undefined;
-    lockPlacement?: boolean;
     focus?: () => void;
     onClose?: (reason: CloseReason) => void;
 }
@@ -16,7 +15,6 @@ export function createAnchoredPopover(scope: HTMLElement) {
     element.className = 'deck-popover';
     element.hidden = true;
     let active: PopoverOptions | undefined;
-    let lockedPlacement: { up: boolean; height: number } | undefined;
 
     function close(reason: CloseReason = 'programmatic'): void {
         if (!active) return;
@@ -48,52 +46,36 @@ export function createAnchoredPopover(scope: HTMLElement) {
         close('escape');
     }
 
-    function reposition(): boolean {
+    function reposition() {
         const anchor = active?.getAnchor();
         if (!anchor || !anchor.isConnected || !anchor.getClientRects().length) {
             close();
-            return false;
+            return;
         }
         anchor.setAttribute('aria-expanded', 'true');
-        const rect = anchor.getBoundingClientRect();
-        const verticalBounds = active?.getCompanion?.()?.getBoundingClientRect() ?? rect;
-        const margin = 8;
-        const gap = 4;
-        const below = Math.max(0, window.innerHeight - verticalBounds.bottom - margin - gap);
-        const above = Math.max(0, verticalBounds.top - margin - gap);
-        if (lockedPlacement) {
-            const height = Math.min(lockedPlacement.height, above);
-            element.style.maxHeight = lockedPlacement.up ? `${height}px` : `min(22rem, ${below}px)`;
-            const top = lockedPlacement.up ? verticalBounds.top - gap - height : verticalBounds.bottom + gap;
-            element.style.top = `${Math.max(margin, top)}px`;
-            return true;
-        }
-        element.style.maxHeight = 'min(22rem, calc(100vh - 16px))';
-        const up = below < element.offsetHeight && above > below;
-        element.style.maxHeight = `min(22rem, ${up ? above : below}px)`;
-        const bounds = element.getBoundingClientRect();
-        element.style.top = `${Math.max(margin, up ? verticalBounds.top - gap - bounds.height : verticalBounds.bottom + gap)}px`;
-        const left = Math.min(rect.right - bounds.width, window.innerWidth - bounds.width - margin);
-        element.style.left = `${Math.max(margin, left)}px`;
-        if (active?.lockPlacement) {
-            lockedPlacement = { up, height: bounds.height };
-            element.style.width = `${bounds.width}px`;
-            // A menu opened above the row can scroll within its original space as options return.
-            if (up) element.style.maxHeight = `${bounds.height}px`;
-        }
-        return true;
+        const bounds = (active?.getCompanion?.() ?? anchor).getBoundingClientRect();
+        element.style.setProperty('--popover-anchor-top', `${bounds.top}px`);
+        element.style.setProperty('--popover-anchor-bottom', `${bounds.bottom}px`);
+        return { anchor, bounds };
     }
 
     function open(options: PopoverOptions): void {
         close();
         active = options;
-        lockedPlacement = undefined;
-        element.style.left = '0px';
-        element.style.width = '';
-        element.classList.toggle('deck-popover-locked', options.lockPlacement === true);
+        element.removeAttribute('data-placement');
         element.replaceChildren(options.content);
         element.hidden = false;
-        if (reposition()) {
+        const position = reposition();
+        if (position) {
+            const { anchor, bounds } = position;
+            const preferredHeight = element.getBoundingClientRect().height;
+            element.style.setProperty('--popover-anchor-right', `${anchor.getBoundingClientRect().right}px`);
+            element.style.setProperty('--popover-preferred-height', `${preferredHeight}px`);
+            element.dataset.placement = 'below';
+            if (element.getBoundingClientRect().height < preferredHeight
+                && bounds.top > window.innerHeight - bounds.bottom) {
+                element.dataset.placement = 'above';
+            }
             window.addEventListener('pointerdown', onPointerDown, true);
             window.addEventListener('resize', onResize);
             if (options.focus) {
