@@ -141,6 +141,103 @@ describe('youtube/subscriptions-parser', () => {
         });
     });
 
+    describe('unsubscribeEndpoint params extraction', () => {
+        it('extracts unsubscribe params from Polymer confirmDialogRenderer and Wiz ViewModel trees without leaking into SubscriptionChannel', () => {
+            const payload = {
+                contents: [
+                    {
+                        channelRenderer: {
+                            channelId: 'UC_POLYMER_UNSUB',
+                            title: { simpleText: 'Polymer Канал' },
+                            subscribeButton: {
+                                subscribeButtonRenderer: {
+                                    onUnsubscribeEndpoints: [
+                                        {
+                                            signalServiceEndpoint: {
+                                                actions: [
+                                                    {
+                                                        openPopupAction: {
+                                                            popup: {
+                                                                confirmDialogRenderer: {
+                                                                    confirmButton: {
+                                                                        buttonRenderer: {
+                                                                            serviceEndpoint: {
+                                                                                unsubscribeEndpoint: {
+                                                                                    channelIds: [
+                                                                                        'UC_POLYMER_UNSUB'
+                                                                                    ],
+                                                                                    params: 'CgIIAhgA_POLYMER'
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    {
+                        richItemRenderer: {
+                            content: {
+                                lockupViewModel: {
+                                    contentId: 'UC_WIZ_UNSUB',
+                                    contentType: 'LOCKUP_CONTENT_TYPE_CHANNEL',
+                                    metadata: {
+                                        lockupMetadataViewModel: {
+                                            title: { content: 'Wiz Канал' },
+                                            subscribeButton: {
+                                                subscribeButtonViewModel: {
+                                                    onUnsubscribeCommand: {
+                                                        unsubscribeEndpoint: {
+                                                            params: 'CgIIBxgA_WIZ'
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            siblingAction: {
+                                unsubscribeEndpoint: {
+                                    channelIds: ['UC_SIBLING_UNSUB'],
+                                    params: 'CgII sibling '
+                                }
+                            }
+                        }
+                    }
+                ]
+            };
+
+            const channelsMap = new Map<string, SubscriptionChannel>();
+            const unsubscribeParams = new Map<string, string>();
+            collectFromTree(payload, channelsMap, [], undefined, unsubscribeParams);
+
+            expect(unsubscribeParams.get('UC_POLYMER_UNSUB')).toBe('CgIIAhgA_POLYMER');
+            expect(unsubscribeParams.get('UC_WIZ_UNSUB')).toBe('CgIIBxgA_WIZ');
+            expect(unsubscribeParams.get('UC_SIBLING_UNSUB')).toBe('CgII sibling');
+
+            for (const ch of channelsMap.values()) {
+                expect(Object.keys(ch).sort()).toEqual([
+                    'avatar',
+                    'channelId',
+                    'handle',
+                    'id',
+                    'subscribers',
+                    'title',
+                    'url'
+                ]);
+            }
+        });
+    });
+
     describe('isUnrecognizedSubscriptionsPayload', () => {
         it('returns false when logged out, when channels exist, or when contents is empty', () => {
             const unknownTree = {

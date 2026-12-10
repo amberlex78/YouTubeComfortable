@@ -330,11 +330,84 @@ const IGNORED_TRAVERSAL_KEYS: ReadonlySet<string> = new Set([
     'contentMetadataViewModel'
 ]);
 
+function recordUnsubscribeEndpoint(
+    endpoint: Record<string, unknown>,
+    outMap: Map<string, string>,
+    fallbackChannelId = ''
+): void {
+    const params = typeof endpoint.params === 'string' ? endpoint.params.trim() : '';
+    if (!params) {
+        return;
+    }
+
+    const rawChannelIds = Array.isArray(endpoint.channelIds) ? endpoint.channelIds : [];
+    let recorded = false;
+    for (const rawId of rawChannelIds) {
+        if (typeof rawId === 'string') {
+            const cleanId = rawId.trim();
+            if (cleanId) {
+                if (!outMap.has(cleanId)) {
+                    outMap.set(cleanId, params);
+                }
+                recorded = true;
+            }
+        }
+    }
+
+    if (!recorded && fallbackChannelId) {
+        const cleanFallback = fallbackChannelId.trim();
+        if (cleanFallback && !outMap.has(cleanFallback)) {
+            outMap.set(cleanFallback, params);
+        }
+    }
+}
+
+export function collectUnsubscribeParams(
+    root: unknown,
+    outMap: Map<string, string>,
+    fallbackChannelId = ''
+): void {
+    if (!root || typeof root !== 'object') {
+        return;
+    }
+
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+        const node = stack.pop();
+        if (!node || typeof node !== 'object') {
+            continue;
+        }
+
+        if (Array.isArray(node)) {
+            for (let i = node.length - 1; i >= 0; i--) {
+                stack.push(node[i]);
+            }
+            continue;
+        }
+
+        const record = node as Record<string, unknown>;
+        if (isRecord(record.unsubscribeEndpoint)) {
+            recordUnsubscribeEndpoint(record.unsubscribeEndpoint, outMap, fallbackChannelId);
+        }
+
+        for (const key of Object.keys(record)) {
+            if (key === 'unsubscribeEndpoint') {
+                continue;
+            }
+            const val = record[key];
+            if (val && typeof val === 'object') {
+                stack.push(val);
+            }
+        }
+    }
+}
+
 export function collectFromTree(
     root: unknown,
     channelsMap: Map<string, SubscriptionChannel>,
     tokensOut: string[],
-    origin: string = DEFAULT_YOUTUBE_ORIGIN
+    origin: string = DEFAULT_YOUTUBE_ORIGIN,
+    unsubscribeParamsOut?: Map<string, string>
 ): void {
     if (!root || typeof root !== 'object') {
         return;
@@ -357,6 +430,10 @@ export function collectFromTree(
 
         const record = node as Record<string, unknown>;
 
+        if (unsubscribeParamsOut && isRecord(record.unsubscribeEndpoint)) {
+            recordUnsubscribeEndpoint(record.unsubscribeEndpoint, unsubscribeParamsOut);
+        }
+
         const renderer =
             record.channelRenderer ??
             record.gridChannelRenderer ??
@@ -364,8 +441,13 @@ export function collectFromTree(
 
         if (renderer) {
             const parsed = parseChannelRenderer(renderer, origin);
-            if (parsed && !channelsMap.has(parsed.id)) {
-                channelsMap.set(parsed.id, parsed);
+            if (parsed) {
+                if (!channelsMap.has(parsed.id)) {
+                    channelsMap.set(parsed.id, parsed);
+                }
+                if (unsubscribeParamsOut) {
+                    collectUnsubscribeParams(renderer, unsubscribeParamsOut, parsed.channelId);
+                }
             }
         }
 
@@ -398,6 +480,9 @@ export function collectFromTree(
                 if (parsedVm) {
                     if (!channelsMap.has(parsedVm.id)) {
                         channelsMap.set(parsedVm.id, parsedVm);
+                    }
+                    if (unsubscribeParamsOut) {
+                        collectUnsubscribeParams(val, unsubscribeParamsOut, parsedVm.channelId);
                     }
                     continue;
                 }

@@ -46,6 +46,26 @@ export interface FetchSubscriptionsOptions {
     onProgress?: (channels: SubscriptionChannel[]) => void;
 }
 
+export type ChannelSortDirection = 'asc' | 'desc';
+
+export type UnsubscribeFailureReason =
+    | 'invalidChannel'
+    | 'missingContext'
+    | 'loggedOut'
+    | 'unconfirmed'
+    | 'networkError';
+
+export type UnsubscribeChannelResult =
+    | {
+          ok: true;
+          channelId: string;
+      }
+    | {
+          ok: false;
+          channelId: string;
+          reason: UnsubscribeFailureReason;
+      };
+
 export interface DeckVideoItem {
     videoId: string;
     title: string;

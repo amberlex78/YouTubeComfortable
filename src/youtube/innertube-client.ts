@@ -120,7 +120,8 @@ export async function buildInnerTubeHeaders(
     return headers;
 }
 
-export async function postInnerTubeBrowse(
+async function postInnerTubeEndpoint(
+    endpointPath: string,
     body: Record<string, unknown>,
     ytcfg: YtCfgData
 ): Promise<Record<string, unknown> | null> {
@@ -131,7 +132,7 @@ export async function postInnerTubeBrowse(
     }
 
     const headers = await buildInnerTubeHeaders(ytcfg);
-    const url = `${window.location.origin}/youtubei/v1/browse?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
+    const url = `${window.location.origin}/youtubei/v1/${endpointPath}?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
 
     let response: Response;
     try {
@@ -152,6 +153,24 @@ export async function postInnerTubeBrowse(
         return null;
     }
 
-    const data: unknown = await response.json();
-    return isRecord(data) ? data : null;
+    try {
+        const data: unknown = await response.json();
+        return isRecord(data) ? data : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function postInnerTubeBrowse(
+    body: Record<string, unknown>,
+    ytcfg: YtCfgData
+): Promise<Record<string, unknown> | null> {
+    return postInnerTubeEndpoint('browse', body, ytcfg);
+}
+
+export async function postInnerTubeUnsubscribe(
+    body: Record<string, unknown>,
+    ytcfg: YtCfgData
+): Promise<Record<string, unknown> | null> {
+    return postInnerTubeEndpoint('subscription/unsubscribe', body, ytcfg);
 }

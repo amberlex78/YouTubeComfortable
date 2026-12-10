@@ -1,0 +1,22 @@
+{
+    "responseContext": {
+        "mainAppWebResponseContext": {
+            "loggedOut": false
+        }
+    },
+    "actions": [
+        {
+            "clickTrackingParams": "CAEQ8Dc",
+            "updateSubscribeButtonAction": {
+                "channelId": "UC_ALPHA_001",
+                "subscribed": false,
+                "subscribeButton": {
+                    "subscribeButtonRenderer": {
+                        "subscribed": false,
+                        "channelId": "UC_ALPHA_001"
+                    }
+                }
+            }
+        }
+    ]
+}

@@ -1,6 +1,8 @@
+export type ToastTone = 'default' | 'error';
+
 export interface DeckToast {
     readonly element: HTMLElement;
-    show: (message: string, durationMs?: number) => void;
+    show: (message: string, durationMs?: number, tone?: ToastTone) => void;
     hide: () => void;
 }
 
@@ -22,13 +24,15 @@ export function createDeckToast(): DeckToast {
 
     function hide(): void {
         clearTimer();
-        el.classList.remove('is-visible');
+        el.classList.remove('is-visible', 'is-error');
         el.hidden = true;
     }
 
-    function show(message: string, durationMs = 2400): void {
+    function show(message: string, durationMs = 2400, tone: ToastTone = 'default'): void {
         clearTimer();
         el.textContent = message;
+        el.classList.toggle('is-error', tone === 'error');
+        el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
         el.hidden = false;
         // Force layout frame so CSS transition replays cleanly
         void el.offsetWidth;

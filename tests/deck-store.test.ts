@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
     addChannelColumn,
     filterSubscriptionChannels,
+    filterSubscriptionChannelsByTitle,
     hasChannelColumn,
     moveChannelColumn,
     removeChannelColumn,
     resolveSubscriptionChannelId,
-    shiftChannelColumn
+    shiftChannelColumn,
+    sortSubscriptionChannels,
+    toggleChannelSortDirection
 } from '../src/deck/deck-store';
 import type { DeckState, SubscriptionChannel } from '../src/shared/types';
 
@@ -75,6 +78,75 @@ describe('deck/deck-store', () => {
             ).toEqual(['UC_BETA']);
 
             expect(filterSubscriptionChannels(SAMPLE_CHANNELS, 'невідомий')).toEqual([]);
+        });
+    });
+
+    describe('filterSubscriptionChannelsByTitle & sortSubscriptionChannels', () => {
+        it('filters channels strictly by title without matching hidden @handle', () => {
+            expect(filterSubscriptionChannelsByTitle(SAMPLE_CHANNELS, '   ')).toEqual(
+                SAMPLE_CHANNELS
+            );
+            expect(
+                filterSubscriptionChannelsByTitle(SAMPLE_CHANNELS, 'бета').map((ch) => ch.id)
+            ).toEqual(['UC_BETA']);
+            expect(
+                filterSubscriptionChannelsByTitle(SAMPLE_CHANNELS, 'ALPHA').map((ch) => ch.id)
+            ).toEqual(['UC_ALPHA']);
+            expect(filterSubscriptionChannelsByTitle(SAMPLE_CHANNELS, '@beta_ua')).toEqual([]);
+        });
+
+        it('toggles sort direction between asc and desc', () => {
+            expect(toggleChannelSortDirection('asc')).toBe('desc');
+            expect(toggleChannelSortDirection('desc')).toBe('asc');
+        });
+
+        it('sorts channels immutably by title in asc/desc order with deterministic tie-breaking', () => {
+            const unsorted: readonly SubscriptionChannel[] = [
+                {
+                    id: 'UC_Z',
+                    channelId: 'UC_Z',
+                    title: 'Явір Студія',
+                    handle: '@yavir',
+                    subscribers: '',
+                    avatar: '',
+                    url: ''
+                },
+                {
+                    id: 'UC_DUP_2',
+                    channelId: 'UC_DUP_2',
+                    title: 'Абетка Коду',
+                    handle: '@abetka2',
+                    subscribers: '',
+                    avatar: '',
+                    url: ''
+                },
+                {
+                    id: 'UC_M',
+                    channelId: 'UC_M',
+                    title: 'мова і технології',
+                    handle: '@mova',
+                    subscribers: '',
+                    avatar: '',
+                    url: ''
+                },
+                {
+                    id: 'UC_DUP_1',
+                    channelId: 'UC_DUP_1',
+                    title: 'Абетка Коду',
+                    handle: '@abetka1',
+                    subscribers: '',
+                    avatar: '',
+                    url: ''
+                }
+            ];
+
+            const snapshot = [...unsorted];
+            const asc = sortSubscriptionChannels(unsorted, 'asc', 'uk');
+            expect(unsorted).toEqual(snapshot);
+            expect(asc.map((ch) => ch.id)).toEqual(['UC_DUP_1', 'UC_DUP_2', 'UC_M', 'UC_Z']);
+
+            const desc = sortSubscriptionChannels(unsorted, 'desc', 'uk');
+            expect(desc.map((ch) => ch.id)).toEqual(['UC_Z', 'UC_M', 'UC_DUP_2', 'UC_DUP_1']);
         });
     });
 
