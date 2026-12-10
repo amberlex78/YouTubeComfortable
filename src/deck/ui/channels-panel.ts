@@ -94,7 +94,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
 
                 <div class="state-box deck-card-state" id="channels-state-message" hidden>
                     <div id="channels-message-text"></div>
-                    <button type="button" class="retry-btn" id="channels-state-action-btn" hidden>${msg.retry}</button>
+                    <button type="button" class="retry-btn" id="channels-state-refresh">${msg.retry}</button>
                 </div>
 
                 <div class="deck-table-wrap" id="channels-table-wrap" hidden>
@@ -116,6 +116,10 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
                         </thead>
                         <tbody id="channels-tbody"></tbody>
                     </table>
+                    <div class="state-box" id="channels-no-results" hidden>
+                        <div role="status"></div>
+                        <button type="button" class="retry-btn">${msg.resetFilters}</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -138,9 +142,11 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     const loadingLabel = queryRequired<HTMLElement>(panel, '#channels-loading-label');
     const stateMessage = queryRequired<HTMLElement>(panel, '#channels-state-message');
     const messageText = queryRequired<HTMLElement>(panel, '#channels-message-text');
-    const btnStateAction = queryRequired<HTMLButtonElement>(panel, '#channels-state-action-btn');
+    const stateRefresh = queryRequired<HTMLButtonElement>(stateMessage, '#channels-state-refresh');
     const tableWrap = queryRequired<HTMLElement>(panel, '#channels-table-wrap');
     const tbody = queryRequired<HTMLTableSectionElement>(panel, '#channels-tbody');
+    const noResults = queryRequired<HTMLElement>(tableWrap, '#channels-no-results');
+    const noResultsText = queryRequired<HTMLElement>(noResults, '[role="status"]');
 
     const filterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter');
     const clearFilterButton = queryRequired<HTMLButtonElement>(panel, '#channels-group-filter-clear');
@@ -214,7 +220,6 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     }
 
     let currentState: ChannelsPanelViewState = { status: 'loading' };
-    let stateActionMode: 'retry' | 'clearFilters' = 'retry';
     const pendingChannelIds = new Set<string>();
 
     function createGroupsCell(channel: SubscriptionChannel, title: string): HTMLTableCellElement {
@@ -355,9 +360,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             countBadge.hidden = true;
             stateMessage.hidden = false;
             messageText.textContent = currentState.message;
-            stateActionMode = 'retry';
-            btnStateAction.textContent = msg.retry;
-            btnStateAction.hidden = false;
+            stateRefresh.textContent = msg.retry;
             return;
         }
 
@@ -402,24 +405,20 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
             tableWrap.hidden = true;
             stateMessage.hidden = false;
             messageText.textContent = msg.noSubscriptions;
-            stateActionMode = 'retry';
-            btnStateAction.textContent = msg.refreshSubsButton;
-            btnStateAction.hidden = false;
+            stateRefresh.textContent = msg.refreshSubsButton;
             return;
         }
 
-        stateMessage.hidden = filtered.length !== 0;
+        stateMessage.hidden = true;
+        noResults.hidden = filtered.length !== 0;
         if (!filtered.length) {
             if (trimmedQuery || byGroup.length || selectedFilter.kind === 'grouped') {
-                messageText.textContent = msg.noFilteredResults;
+                noResultsText.textContent = msg.noFilteredResults;
             } else if (selectedGroup) {
-                messageText.textContent = formatMessage(msg.noChannelsInGroup, { name: selectedGroup.name });
+                noResultsText.textContent = formatMessage(msg.noChannelsInGroup, { name: selectedGroup.name });
             } else {
-                messageText.textContent = msg.noUngroupedChannels;
+                noResultsText.textContent = msg.noUngroupedChannels;
             }
-            stateActionMode = 'clearFilters';
-            btnStateAction.textContent = msg.resetFilters;
-            btnStateAction.hidden = false;
         }
 
         tableWrap.hidden = false;
@@ -460,13 +459,10 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         options.onRefresh();
     });
 
-    btnStateAction.addEventListener('click', () => {
-        if (stateActionMode === 'clearFilters') {
-            groupFilter = { kind: 'all' };
-            search.clear();
-        } else {
-            options.onRefresh();
-        }
+    stateRefresh.addEventListener('click', () => options.onRefresh());
+    queryRequired(noResults, 'button').addEventListener('click', () => {
+        groupFilter = { kind: 'all' };
+        search.clear();
     });
 
     function setState(state: ChannelsPanelViewState): void {

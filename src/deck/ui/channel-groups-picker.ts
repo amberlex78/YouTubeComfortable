@@ -54,6 +54,10 @@ export function createChannelGroupsPicker(options: PickerOptions) {
                 const input = document.createElement('input');
                 input.type = 'checkbox';
                 input.addEventListener('change', () => options.onSelect(id, input.checked));
+                label.addEventListener('mousedown', (event) => {
+                    // Keep focus inside the popover until the label activates the checkbox on click.
+                    if (event.button === 0 && event.target !== input) event.preventDefault();
+                });
                 const name = document.createElement('span');
                 label.append(input, name);
                 row = { label, input, name };
