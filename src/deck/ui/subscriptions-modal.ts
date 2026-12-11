@@ -141,6 +141,10 @@ export function createSubscriptionsModal(
 
                 <ul class="channel-list" id="channel-list" hidden></ul>
             </div>
+
+            <div class="modal-footer" hidden>
+                <button type="button" class="deck-control btn-add" id="btn-done-group">${msg.channelGroupsDone}</button>
+            </div>
         </div>
     `;
 
@@ -166,6 +170,8 @@ export function createSubscriptionsModal(
     let loadToken = 0;
     let selected = new Set<string>();
     const title = queryRequired<HTMLElement>(backdrop, '#subs-modal-title');
+    const footer = queryRequired<HTMLElement>(backdrop, '.modal-footer');
+    const btnDoneGroup = queryRequired<HTMLButtonElement>(backdrop, '#btn-done-group');
     const checkboxes = new Map<string, HTMLInputElement>();
     const pending = new Map<string, { checked: boolean }>();
 
@@ -342,6 +348,7 @@ export function createSubscriptionsModal(
         if (modalOpen) close();
         modalOpen = true;
         group = request.mode === 'groupMembers' ? request.group : undefined;
+        footer.hidden = request.mode !== 'groupMembers';
         title.textContent = msg.modalTitle;
         title.removeAttribute('title');
         els.subsCount.hidden = true;
@@ -370,7 +377,8 @@ export function createSubscriptionsModal(
         releaseFocus = undefined;
     }
 
-    els.btnCloseModal.addEventListener('click', () => close());
+    els.btnCloseModal.addEventListener('click', close);
+    btnDoneGroup.addEventListener('click', close);
     els.backdrop.addEventListener('click', (event: MouseEvent) => {
         if (event.target === els.backdrop) {
             close();

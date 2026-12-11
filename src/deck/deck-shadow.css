@@ -858,6 +858,18 @@ button.deck-control {
     min-height: 220px;
 }
 
+.modal-card:has(.modal-footer:not([hidden])) .modal-body {
+    min-height: 0;
+}
+
+.modal-footer:not([hidden]) {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    padding: 12px 18px;
+    border-top: 1px solid var(--ytc-border);
+}
+
 .state-box {
     display: flex;
     flex-direction: column;
