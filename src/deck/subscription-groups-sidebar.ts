@@ -6,7 +6,7 @@ import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide, 
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
-import { setChannelGroupSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
+import { setChannelGroupsSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
 import styles from './subscription-groups-sidebar.css';
 import { createSubscriptionGroupsSidebarView, type SidebarGroup } from './ui/subscription-groups-sidebar';
 
@@ -27,7 +27,8 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     style.textContent = styles;
     const view = createSubscriptionGroupsSidebarView({
         messages,
-        onToggle: (id, expanded) => { void toggleGroup(id, expanded); },
+        onToggle: (id, expanded) => { void toggleGroups(new Set([id]), expanded); },
+        onToggleAll: (expanded) => { void toggleGroups(new Set(state.groups.map(({ id }) => id)), expanded); },
         onChannelClick: navigateFromGuide,
         onRetry: () => { void loadSubscriptions(); }
     });
@@ -111,19 +112,23 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         }
     }
 
-    async function toggleGroup(id: string, expanded: boolean): Promise<void> {
+    async function toggleGroups(ids: ReadonlySet<string>, expanded: boolean): Promise<void> {
         const change = { expanded };
         const revision = storageRevision;
-        pending.set(id, change);
+        for (const id of ids) pending.set(id, change);
         saveFailed = false;
         render();
         try {
-            const next = await mutateDeckState((current) => setChannelGroupSidebarExpanded(current, id, expanded));
+            const next = await mutateDeckState((current) => setChannelGroupsSidebarExpanded(current, ids, expanded));
             if (revision === storageRevision) state = next;
         } catch {
-            if (pending.get(id) === change) saveFailed = true;
+            for (const id of ids) {
+                if (pending.get(id) === change) saveFailed = true;
+            }
         } finally {
-            if (pending.get(id) === change) pending.delete(id);
+            for (const id of ids) {
+                if (pending.get(id) === change) pending.delete(id);
+            }
             render();
         }
     }

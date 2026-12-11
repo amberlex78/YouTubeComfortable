@@ -19,7 +19,7 @@ import {
     resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
-    setChannelGroupSidebarExpanded,
+    setChannelGroupsSidebarExpanded,
     shiftChannelColumn,
     sortChannelGroups,
     sortSubscriptionChannels,
@@ -323,20 +323,31 @@ describe('channel groups', () => {
     it('sets sidebar expansion per group and preserves it when the group changes', () => {
         let state = createChannelGroup(createEmptyState(), 'news', 'News');
         state = createChannelGroup(state, 'music', 'Music');
-        expect(setChannelGroupSidebarExpanded(state, 'news', false)).toBe(state);
-        expect(setChannelGroupSidebarExpanded(state, 'missing', true)).toBe(state);
+        const news = new Set(['news']);
+        expect(setChannelGroupsSidebarExpanded(state, news, false)).toBe(state);
+        expect(setChannelGroupsSidebarExpanded(state, new Set(['missing']), true)).toBe(state);
 
-        const expanded = setChannelGroupSidebarExpanded(state, 'news', true);
+        const expanded = setChannelGroupsSidebarExpanded(state, news, true);
         expect(expanded.groups[0].sidebarExpanded).toBe(true);
         expect(expanded.groups[1]).toBe(state.groups[1]);
-        expect(setChannelGroupSidebarExpanded(expanded, 'news', true)).toBe(expanded);
-        expect(setChannelGroupSidebarExpanded(expanded, 'news', false)).toEqual(state);
+        expect(setChannelGroupsSidebarExpanded(expanded, news, true)).toBe(expanded);
+        expect(setChannelGroupsSidebarExpanded(expanded, news, false)).toEqual(state);
 
         const renamed = renameChannelGroup(expanded, 'news', 'Daily news');
         const withMember = setChannelGroupMembership(renamed, 'news', 'UC_ALPHA', true);
         expect(withMember.groups[0]).toMatchObject({
             name: 'Daily news', channelIds: ['UC_ALPHA'], sidebarExpanded: true
         });
+    });
+
+    it('expands all selected groups from a mixed state and collapses them again', () => {
+        const initial = createChannelGroup(createChannelGroup(createEmptyState(), 'news', 'News'), 'music', 'Music');
+        const mixed = setChannelGroupsSidebarExpanded(initial, new Set(['news']), true);
+        const ids = new Set(['news', 'music']);
+        const expanded = setChannelGroupsSidebarExpanded(mixed, ids, true);
+        expect(expanded.groups.every((group) => group.sidebarExpanded)).toBe(true);
+        expect(expanded.groups[0]).toBe(mixed.groups[0]);
+        expect(setChannelGroupsSidebarExpanded(expanded, ids, false)).toEqual(initial);
     });
 
     it('cleans all memberships on unsubscribe even for channels without a feed', () => {

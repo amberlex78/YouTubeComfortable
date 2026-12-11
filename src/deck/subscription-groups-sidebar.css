@@ -17,9 +17,15 @@ section {
     font: 14px/20px Roboto, Arial, sans-serif;
 }
 
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 12px 4px;
+}
+
 h2 {
     margin: 0;
-    padding: 6px 12px 8px;
     font: 500 16px/22px Roboto, Arial, sans-serif;
 }
 
@@ -140,4 +146,21 @@ button {
     color: inherit;
     font: inherit;
     cursor: pointer;
+}
+
+.toggle-all {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+}
+
+.toggle-all svg {
+    width: 20px;
+    height: 20px;
 }

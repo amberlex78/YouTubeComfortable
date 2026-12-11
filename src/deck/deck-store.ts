@@ -226,17 +226,19 @@ export function deleteChannelGroup(state: DeckState, groupId: string): DeckState
     return groups.length === state.groups.length ? state : { ...state, groups };
 }
 
-export function setChannelGroupSidebarExpanded(
-    state: DeckState, groupId: string, expanded: boolean
+export function setChannelGroupsSidebarExpanded(
+    state: DeckState, groupIds: ReadonlySet<string>, expanded: boolean
 ): DeckState {
-    const group = state.groups.find(({ id }) => id === groupId);
-    if (!group || Boolean(group.sidebarExpanded) === expanded) return state;
-
-    const updated = { ...group };
-    if (expanded) updated.sidebarExpanded = true;
-    else delete updated.sidebarExpanded;
-
-    return { ...state, groups: state.groups.map((item) => item === group ? updated : item) };
+    let changed = false;
+    const groups = state.groups.map((group) => {
+        if (!groupIds.has(group.id) || Boolean(group.sidebarExpanded) === expanded) return group;
+        changed = true;
+        const updated = { ...group };
+        if (expanded) updated.sidebarExpanded = true;
+        else delete updated.sidebarExpanded;
+        return updated;
+    });
+    return changed ? { ...state, groups } : state;
 }
 
 export function setChannelGroupMembership(

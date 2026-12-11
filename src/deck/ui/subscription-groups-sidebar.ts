@@ -31,22 +31,32 @@ interface SidebarGroupRow {
 interface SidebarOptions {
     messages: DeckMessages;
     onToggle: (id: string, expanded: boolean) => void;
+    onToggleAll: (expanded: boolean) => void;
     onChannelClick: (event: MouseEvent, id: string) => void;
     onRetry: () => void;
 }
 
 export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
-    const { messages, onToggle, onChannelClick, onRetry } = options;
+    const { messages, onToggle, onToggleAll, onChannelClick, onRetry } = options;
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
+    const header = document.createElement('header');
     const heading = document.createElement('h2');
     heading.id = 'subscription-groups-title';
     heading.textContent = messages.sidebarSubscriptionGroups;
     const list = document.createElement('div');
+    list.id = 'subscription-groups-list';
+    const toggleAll = document.createElement('button');
+    toggleAll.type = 'button';
+    toggleAll.className = 'toggle-all';
+    toggleAll.setAttribute('aria-controls', list.id);
+    let allExpanded = false;
+    toggleAll.addEventListener('click', () => onToggleAll(!allExpanded));
+    header.append(heading, toggleAll);
     const saveError = document.createElement('p');
     saveError.setAttribute('role', 'status');
     saveError.hidden = true;
-    element.append(heading, list, saveError);
+    element.append(header, list, saveError);
     const rows = new Map<string, SidebarGroupRow>();
 
     function createNewContentDot(): HTMLSpanElement {
@@ -115,6 +125,14 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     }
 
     function render(groups: readonly SidebarGroup[], showSaveError: boolean): void {
+        const nextAllExpanded = groups.length > 0 && groups.every((group) => group.expanded);
+        if (nextAllExpanded !== allExpanded || !toggleAll.firstChild) {
+            allExpanded = nextAllExpanded;
+            const action = allExpanded ? messages.sidebarCollapseAll : messages.sidebarExpandAll;
+            toggleAll.setAttribute('aria-label', action);
+            toggleAll.title = action;
+            toggleAll.innerHTML = iconMarkup(allExpanded ? 'minus' : 'plus');
+        }
         const ids = new Set(groups.map(({ id }) => id));
         for (const [id, row] of rows) {
             if (ids.has(id)) continue;
