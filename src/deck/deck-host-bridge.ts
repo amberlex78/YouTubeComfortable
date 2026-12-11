@@ -1,5 +1,5 @@
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
-import { closeOverlayGuideIfNeeded } from '../youtube/guide';
+import { closeOverlayGuideIfNeeded, findPrimaryGuideItems } from '../youtube/guide';
 import {
     isYtDarkTheme,
     observeYtGuideMutations,
@@ -207,7 +207,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     }
 
     function ensureSidebarEntries(): void {
-        const guideItems = queryFirst(document, YT_SELECTORS.guidePrimaryItems);
+        const guideItems = findPrimaryGuideItems();
         if (guideItems) {
             let guideEntry = document.getElementById(GUIDE_ENTRY_ID);
             if (!guideEntry) {

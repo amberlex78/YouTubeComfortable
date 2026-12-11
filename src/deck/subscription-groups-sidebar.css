@@ -12,7 +12,7 @@
 }
 
 section {
-    border-top: 1px solid var(--yt-spec-10-percent-layer, var(--sidebar-hover));
+    border-bottom: 1px solid var(--yt-spec-10-percent-layer, var(--sidebar-hover));
     padding: 12px;
     font: 14px/20px Roboto, Arial, sans-serif;
 }

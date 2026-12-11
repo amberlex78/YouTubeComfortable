@@ -2,7 +2,7 @@ import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
 import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
 import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckChannelGroup, SubscriptionChannel } from '../shared/types';
-import { findSubscriptionsGuideSection, getGuideChannelPath, navigateFromGuide } from '../youtube/guide';
+import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide } from '../youtube/guide';
 import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
 import { setChannelGroupSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
@@ -41,12 +41,10 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     }
 
     function syncGuide(): void {
-        const nativeSection = state.groups.length ? findSubscriptionsGuideSection() : null;
-        if (!nativeSection) {
+        if (!state.groups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
             return;
         }
-        if (host.nextElementSibling !== nativeSection) nativeSection.before(host);
 
         if (!subscriptions && !loading && !loadFailed
             && state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0)) {

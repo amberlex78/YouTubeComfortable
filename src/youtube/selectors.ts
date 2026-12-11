@@ -10,10 +10,6 @@ export const YT_SELECTORS = Object.freeze({
         'ytd-guide-renderer',
         'tp-yt-app-drawer#guide #guide-content'
     ],
-    guidePrimaryItems: [
-        'ytd-guide-renderer ytd-guide-section-renderer #items',
-        'ytd-guide-renderer #sections > *:first-child #items'
-    ],
     miniGuideItems: [
         'ytd-mini-guide-renderer #items',
         'ytd-mini-guide-renderer [role="navigation"]'
@@ -26,7 +22,7 @@ export const YT_SELECTORS = Object.freeze({
         'a[href="/feed/channels"], a[href^="/feed/channels?"]',
         'a[href="/feed/subscriptions"], a[href^="/feed/subscriptions?"]'
     ],
-    guideSectionMainHome: ['a[href="/"]'],
+    guideSectionMainHome: ['a[href="/"], a[href^="/?"]'],
     directGuideSections: [
         ':scope > ytd-guide-section-renderer'
     ],

@@ -5,14 +5,21 @@ const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
 let cancelPendingNavigation: (() => void) | undefined;
 let markedSubscriptionsSection: Element | null = null;
 
-export function findSubscriptionsGuideSection(): Element | null {
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    if (!sections) return null;
-
-    // The primary guide can also link to the subscriptions feed.
-    const candidates = Array.from(sections.children).filter(
-        (section) => !queryFirst(section, YT_SELECTORS.guideSectionMainHome)
+function findPrimaryGuideSection(sections: Element): Element | undefined {
+    return Array.from(sections.children).find(
+        (section) => queryFirst(section, YT_SELECTORS.guideSectionMainHome) !== null
     );
+}
+
+export function findPrimaryGuideItems(): HTMLElement | null {
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    const primary = sections && findPrimaryGuideSection(sections);
+    return primary ? queryFirst(primary, YT_SELECTORS.sectionItemsContainer) : null;
+}
+
+function findSubscriptionsGuideSection(sections: Element, primary?: Element): Element | null {
+    // The primary guide can also link to the subscriptions feed.
+    const candidates = Array.from(sections.children).filter((section) => section !== primary);
     for (const selector of YT_SELECTORS.guideSectionSubscriptionsHeader) {
         const section = candidates.find((candidate) => candidate.querySelector(selector));
         if (section) return section;
@@ -20,8 +27,27 @@ export function findSubscriptionsGuideSection(): Element | null {
     return null;
 }
 
+export function mountBeforeGuideSubscriptions(entry: HTMLElement): boolean {
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    if (!sections) return false;
+
+    const primary = findPrimaryGuideSection(sections);
+    const subscriptions = findSubscriptionsGuideSection(sections, primary);
+    if (!subscriptions) return false;
+
+    if (primary) {
+        // Keep both subscription blocks together when YouTube changes the guide order.
+        if (primary.nextElementSibling !== entry) primary.after(entry);
+        if (entry.nextElementSibling !== subscriptions) entry.after(subscriptions);
+    } else if (entry.nextElementSibling !== subscriptions) {
+        subscriptions.before(entry);
+    }
+    return true;
+}
+
 export function markSubscriptionsGuideSection(): void {
-    const section = findSubscriptionsGuideSection();
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
     if (section === markedSubscriptionsSection) return;
 
     markedSubscriptionsSection?.removeAttribute('data-ytc-native-subscriptions');
