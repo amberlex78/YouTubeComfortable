@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, getDeckMessages, type SupportedLocale } from '../../shared/i18n';
 import type { DeckColumnConfig, DeckVideoItem } from '../../shared/types';
 import { createChannelAvatarElement } from './avatar';
+import { createNewContentDot } from './new-content-dot';
 
 const SKELETON_COUNT = 5;
 
@@ -32,6 +33,7 @@ export interface ChannelColumnComponent {
     readonly element: HTMLElement;
     setPosition: (index: number, totalCount: number) => void;
     setState: (state: ColumnViewState) => void;
+    setHasNewContent: (hasNewContent: boolean) => void;
     flashHighlight: () => void;
 }
 
@@ -188,7 +190,9 @@ export function createChannelColumn(
     titleEl.textContent = column.title || column.handle || columnId;
     titleEl.title = titleEl.textContent;
 
-    channelGroup.append(avatar, titleEl);
+    const newContentDot = createNewContentDot(msg.sidebarNewContent);
+    newContentDot.hidden = true;
+    channelGroup.append(avatar, titleEl, newContentDot);
 
     const actionsGroup = document.createElement('div');
     actionsGroup.className = 'column-actions';
@@ -356,6 +360,7 @@ export function createChannelColumn(
         element: section,
         setPosition,
         setState,
+        setHasNewContent: (hasNewContent) => { newContentDot.hidden = !hasNewContent; },
         flashHighlight
     };
 }

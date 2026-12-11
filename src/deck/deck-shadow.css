@@ -408,6 +408,18 @@ button.deck-control {
     text-overflow: ellipsis;
 }
 
+.column-channel .new-content-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--yt-spec-call-to-action, #065fd4);
+}
+
+:host([data-dark]) .column-channel .new-content-dot {
+    background: var(--yt-spec-call-to-action, #3ea6ff);
+}
+
 .column-actions {
     display: flex;
     align-items: center;

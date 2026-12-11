@@ -22,6 +22,7 @@ export interface ColumnsBoard {
     readonly element: HTMLElement;
     syncColumns: (columns: readonly DeckColumnConfig[]) => void;
     setColumnState: (columnId: string, state: ColumnViewState) => void;
+    setUpdatedChannels: (channelIds: ReadonlySet<string>) => void;
     focusColumn: (columnId: string) => void;
 }
 
@@ -224,6 +225,11 @@ export function createColumnsBoard(options: ColumnsBoardOptions): ColumnsBoard {
         element: board,
         syncColumns,
         setColumnState,
+        setUpdatedChannels: (channelIds) => {
+            for (const [columnId, column] of columnMap) {
+                column.setHasNewContent(channelIds.has(columnId));
+            }
+        },
         focusColumn
     };
 }

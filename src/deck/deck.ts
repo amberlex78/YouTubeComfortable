@@ -18,6 +18,7 @@ import {
     fetchChannelVideosInitial,
     fetchChannelVideosMore
 } from '../youtube/channel-videos-service';
+import { readGuideNewContent } from '../youtube/guide';
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { getYtLanguage } from '../youtube/spa';
 import {
@@ -100,7 +101,7 @@ function mountDeckShadowUi(
     shadowRoot: ShadowRoot,
     bridge: DeckHostBridge,
     locale: SupportedLocale
-): void {
+): () => void {
     const msg = getDeckMessages(locale);
     const styleEl = document.createElement('style');
     styleEl.textContent = deckShadowStyles;
@@ -498,6 +499,7 @@ function mountDeckShadowUi(
         const { columns, groups } = signedOut ? createEmptyDeckState() : nextState;
         emptyState.hidden = columns.length > 0;
         board.syncColumns(columns);
+        syncDeckNewContent();
         groupsPanel.setGroups(groups);
         channelsPanel.setGroups(groups);
         if (subscriptionsModal.syncGroups(groups) && activeTab === 'groups') {
@@ -556,6 +558,19 @@ function mountDeckShadowUi(
             runtimeFeeds.delete(channelId);
         }
     });
+
+    function syncDeckNewContent(): void {
+        const { columns } = currentState;
+        if (signedOut || !columns.length) return;
+
+        const { channelIds, handles } = readGuideNewContent();
+        for (const column of columns) {
+            if (handles.has(column.handle.toLowerCase())) {
+                channelIds.add(column.channelId);
+            }
+        }
+        board.setUpdatedChannels(channelIds);
+    }
 
     feedsPanel.appendChild(board.element);
     deckBody.append(channelsPanel.element, groupsPanel.element);
@@ -686,6 +701,8 @@ function mountDeckShadowUi(
                 toast.show(msg.contextInvalidated, 4000, 'error');
             }
         });
+
+    return syncDeckNewContent;
 }
 
 function startDeck(options: InitDeckOptions): void {
@@ -696,16 +713,18 @@ function startDeck(options: InitDeckOptions): void {
         });
         const locale = resolveLocale(getYtLanguage());
         const syncSubscriptionGroups = createSubscriptionGroupsSidebar(locale);
+        let syncDeckNewContent: (() => void) | undefined;
         const bridge = createDeckHostBridge({
             navLabel: getDeckMessages(locale).navLabel,
             onMountShadowRoot: (shadowRoot) => {
-                mountDeckShadowUi(shadowRoot, bridge, locale);
+                syncDeckNewContent = mountDeckShadowUi(shadowRoot, bridge, locale);
             },
             onBeforeClose: () => {
                 closeDeckOverlays?.();
             },
             onSidebarSynced: () => {
                 syncSubscriptionGroups();
+                syncDeckNewContent?.();
                 options.onSidebarSynced?.();
             }
         });

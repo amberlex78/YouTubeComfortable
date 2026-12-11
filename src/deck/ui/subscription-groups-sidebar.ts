@@ -1,6 +1,7 @@
 import type { DeckMessages } from '../../shared/i18n';
 import { createChannelAvatarElement } from './avatar';
 import { iconMarkup } from './icons';
+import { createNewContentDot } from './new-content-dot';
 
 interface SidebarChannel {
     id: string;
@@ -60,15 +61,6 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     element.append(header, list, saveError);
     const rows = new Map<string, SidebarGroupRow>();
 
-    function createNewContentDot(): HTMLSpanElement {
-        const dot = document.createElement('span');
-        dot.className = 'new-content-dot';
-        dot.setAttribute('role', 'img');
-        dot.setAttribute('aria-label', messages.sidebarNewContent);
-        dot.title = messages.sidebarNewContent;
-        return dot;
-    }
-
     function createRow(id: string): SidebarGroupRow {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -83,7 +75,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         chevron.setAttribute('aria-hidden', 'true');
         const body = document.createElement('div');
 
-        const dot = createNewContentDot();
+        const dot = createNewContentDot(messages.sidebarNewContent);
         summary.append(folder, label, dot, chevron);
         summary.addEventListener('click', (event) => {
             event.preventDefault();
@@ -107,7 +99,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             label.className = 'label';
             label.textContent = channel.title;
             link.append(createChannelAvatarElement(channel.title, channel.avatar), label);
-            if (channel.hasNewContent) link.append(createNewContentDot());
+            if (channel.hasNewContent) link.append(createNewContentDot(messages.sidebarNewContent));
             link.addEventListener('click', (event) => onChannelClick(event, channel.id));
             contents.append(link);
         }
