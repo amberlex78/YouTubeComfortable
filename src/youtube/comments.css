@@ -14,7 +14,7 @@ html[data-ytc-comment-font-size="22px"] {
     --ytc-comment-font-size: 22px;
 }
 
-html[data-ytc-comment-font-size] ytd-watch-flexy ytd-comments
+html[data-ytc-comment-font-size] :is(ytd-watch-flexy, ytd-watch-grid) ytd-comments
     :is(ytd-comment-renderer, ytd-comment-view-model) #content-text {
     font-size: var(--ytc-comment-font-size) !important;
     line-height: 1.45 !important;
