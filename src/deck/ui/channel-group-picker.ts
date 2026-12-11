@@ -31,13 +31,13 @@ export function createChannelGroupPicker(options: ChannelGroupPickerOptions) {
         </div>
         <div class="channel-page-groups-footer">
             <div class="group-form-error" role="alert"></div>
-            <button type="button" class="popover-item" hidden><span></span></button>
+            <button type="button" class="deck-control btn-add channel-group-create" hidden><span></span></button>
         </div>
     `;
     const hint = element.querySelector<HTMLParagraphElement>('p')!;
     const list = element.querySelector<HTMLDivElement>('.popover-list')!;
     const error = element.querySelector<HTMLDivElement>('[role="alert"]')!;
-    const create = element.querySelector<HTMLButtonElement>('.channel-page-groups-footer button')!;
+    const create = element.querySelector<HTMLButtonElement>('.channel-group-create')!;
     const rows = new Map<string, HTMLButtonElement>();
     const pending = new Set<string>();
     let groups: readonly DeckChannelGroup[] = [];
@@ -61,7 +61,8 @@ export function createChannelGroupPicker(options: ChannelGroupPickerOptions) {
     done.className = 'deck-control btn-add';
     done.textContent = msg.channelGroupsDone;
     done.addEventListener('click', options.onClose);
-    element.querySelector('.channel-page-groups-footer')!.append(search.element, done);
+    create.before(search.element);
+    create.after(done);
 
     function isMember(group: DeckChannelGroup): boolean {
         return options.isMember?.(group) ?? group.channelIds.includes(channelId);
@@ -74,6 +75,8 @@ export function createChannelGroupPicker(options: ChannelGroupPickerOptions) {
         const focused = getFocusedElement(element);
         if (!showCreate && focused === create) search.input.focus({ preventScroll: true });
         create.hidden = !showCreate;
+        done.classList.toggle('btn-add', !showCreate);
+        done.classList.toggle('confirm-btn-cancel', showCreate);
         create.setAttribute('aria-disabled', String(saving));
         create.firstElementChild!.textContent = showCreate
             ? formatMessage(msg.channelGroupsCreateNamed, { name: validation.name }) : '';

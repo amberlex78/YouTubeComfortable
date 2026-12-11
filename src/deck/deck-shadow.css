@@ -1742,6 +1742,15 @@ button.deck-control {
     display: none;
 }
 
+.channel-group-create {
+    min-width: 0;
+}
+
+.channel-group-create > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .channel-groups-picker .popover-list {
     overflow-y: auto;
     overscroll-behavior: contain;
