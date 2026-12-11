@@ -1,0 +1,8 @@
+# Raw YouTube payload samples and extension artwork.
+/tests/fixtures/
+/icons/
+
+# Local tooling and Graphify's own instructions.
+/.agents/
+/.aws/
+/.codex/skills/graphify/
