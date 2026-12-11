@@ -2,6 +2,7 @@ import type { ExtensionSettings, SettingKey } from './types';
 
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     hideShorts: true,
+    hideNativeSubscriptions: false,
     hideExplore: true,
     hideMoreFromYt: true,
     hideReportHistory: true,
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
     hideShorts: 'ytcHideShorts',
+    hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
     hideExplore: 'ytcHideExplore',
     hideMoreFromYt: 'ytcHideMoreYt',
     hideReportHistory: 'ytcHideReportHistory',

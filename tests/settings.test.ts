@@ -51,6 +51,7 @@ describe('settings normalization and dataset mapping', () => {
 
         expect(SETTING_TO_DATASET).toEqual({
             hideShorts: 'ytcHideShorts',
+            hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideExplore: 'ytcHideExplore',
             hideMoreFromYt: 'ytcHideMoreYt',
             hideReportHistory: 'ytcHideReportHistory',
@@ -77,6 +78,14 @@ describe('settings normalization and dataset mapping', () => {
         expect(isSettingKey('showYouCourses')).toBe(true);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);
+    });
+
+    it('keeps native subscriptions visible by default and accepts an explicit hide setting', () => {
+        expect(resolveSettings({}).hideNativeSubscriptions).toBe(false);
+        expect(resolveSettings({ hideNativeSubscriptions: 'true' }).hideNativeSubscriptions).toBe(false);
+        const updated = resolveSettings({ hideNativeSubscriptions: true });
+        expect(updated.hideNativeSubscriptions).toBe(true);
+        expect(areSettingsEqual(DEFAULT_SETTINGS, updated)).toBe(false);
     });
 
     it('compares ExtensionSettings objects via areSettingsEqual', () => {

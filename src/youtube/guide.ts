@@ -3,6 +3,7 @@ import { onYtNavigation } from './spa';
 
 const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
 let cancelPendingNavigation: (() => void) | undefined;
+let markedSubscriptionsSection: Element | null = null;
 
 export function findSubscriptionsGuideSection(): Element | null {
     const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
@@ -17,6 +18,15 @@ export function findSubscriptionsGuideSection(): Element | null {
         if (section) return section;
     }
     return null;
+}
+
+export function markSubscriptionsGuideSection(): void {
+    const section = findSubscriptionsGuideSection();
+    if (section === markedSubscriptionsSection) return;
+
+    markedSubscriptionsSection?.removeAttribute('data-ytc-native-subscriptions');
+    section?.setAttribute('data-ytc-native-subscriptions', '');
+    markedSubscriptionsSection = section;
 }
 
 export function closeOverlayGuideIfNeeded(): void {

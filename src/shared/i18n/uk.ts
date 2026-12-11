@@ -7,6 +7,7 @@ export const uk = Object.freeze({
         hidePageHeaderBanner: 'Банер каналу',
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Що нового',
+        hideNativeSubscriptions: 'Стандартні підписки',
         hideMoreFromYt: 'Більше з YouTube',
         hideReportHistory: 'Історія скарг',
         hideFooterInfo: 'Інформація',

@@ -9,6 +9,7 @@ export const en: LocaleMessages = Object.freeze({
         hidePageHeaderBanner: 'Channel banner',
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Explore',
+        hideNativeSubscriptions: 'Default subscriptions',
         hideMoreFromYt: 'More from YouTube',
         hideReportHistory: 'Report history',
         hideFooterInfo: 'Footer info',

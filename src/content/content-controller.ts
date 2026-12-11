@@ -6,6 +6,7 @@ import {
 } from '../shared/settings';
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
+import { markSubscriptionsGuideSection } from '../youtube/guide';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
@@ -124,6 +125,7 @@ export function resetYouMiniPopupSize(): void {
 }
 
 export function syncGuideSections(): void {
+    markSubscriptionsGuideSection();
     expandYouSection();
     resetYouMiniPopupSize();
 
@@ -175,10 +177,10 @@ function applySettings(settings: ExtensionSettings): void {
 
     for (const settingKey of SETTING_KEYS) {
         const datasetKey = SETTING_TO_DATASET[settingKey];
-        if (settings[settingKey]) {
+        if (settings[settingKey] === DEFAULT_SETTINGS[settingKey]) {
             delete root.dataset[datasetKey];
         } else {
-            root.dataset[datasetKey] = 'off';
+            root.dataset[datasetKey] = settings[settingKey] ? 'on' : 'off';
         }
     }
 

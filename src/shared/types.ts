@@ -4,6 +4,7 @@ export type { SupportedLocale };
 
 export interface ExtensionSettings {
     hideShorts: boolean;
+    hideNativeSubscriptions: boolean;
     hideExplore: boolean;
     hideMoreFromYt: boolean;
     hideReportHistory: boolean;

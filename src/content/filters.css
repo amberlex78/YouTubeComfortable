@@ -67,6 +67,11 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     display: none !important;
 }
 
+/* Стандартна секція підписок у бічному меню */
+html[data-ytc-hide-native-subscriptions="on"] [data-ytc-native-subscriptions] {
+    display: none !important;
+}
+
 /* === 2. Блок «Що нового» (Explore) у бічному меню === */
 html:not([data-ytc-hide-explore="off"]) ytd-guide-section-renderer:has(
     a[href="/gaming"],
