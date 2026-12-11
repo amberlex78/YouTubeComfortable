@@ -3,6 +3,7 @@ import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/st
 import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckChannelGroup, SubscriptionChannel } from '../shared/types';
 import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide } from '../youtube/guide';
+import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
 import { setChannelGroupSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
@@ -41,7 +42,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     }
 
     function syncGuide(): void {
-        if (!state.groups.length || !mountBeforeGuideSubscriptions(host)) {
+        if (isYtSignedOut() || !state.groups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
             return;
         }
@@ -138,5 +139,9 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     });
     syncTheme(isYtDarkTheme());
     observeYtTheme(syncTheme);
+    observeYtSignedOut(() => {
+        subscriptions = getCachedSubscriptions();
+        render();
+    });
     return syncGuide;
 }

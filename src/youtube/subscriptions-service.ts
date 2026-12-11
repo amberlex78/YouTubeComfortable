@@ -10,6 +10,7 @@ import {
     postInnerTubeUnsubscribe
 } from './innertube-client';
 import { isLoggedOutResponse, type YtCfgData } from './json-utils';
+import { isYtSignedOut } from './session';
 import {
     buildUnsubscribeRequestBody,
     parseUnsubscribeResponse
@@ -30,7 +31,7 @@ interface SubscriptionsSessionContext {
 
 interface InternalLoadResult {
     result: FetchSubscriptionsResult;
-    context: SubscriptionsSessionContext;
+    context: SubscriptionsSessionContext | null;
 }
 
 interface InFlightLoad {
@@ -68,14 +69,25 @@ export function subscribeSubscriptions(listener: SubscriptionsListener): () => v
 }
 
 export function getCachedSubscriptions(): FetchSubscriptionsResult | null {
-    return cachedResult ? cloneResultSnapshot(cachedResult) : null;
+    return !isYtSignedOut() && cachedResult ? cloneResultSnapshot(cachedResult) : null;
+}
+
+function loggedOutSubscriptions(): FetchSubscriptionsResult {
+    return { channels: [], loggedOut: true, truncated: false, unrecognizedFormat: false };
+}
+
+export function clearSubscriptionsCache(): void {
+    cachedResult = null;
+    sessionContext = null;
+    inFlightLoad = null;
+    mutationRevision++;
 }
 
 async function loadSubscriptionsInternal(
     startRevision: number,
     onProgress?: (channels: SubscriptionChannel[]) => void
 ): Promise<InternalLoadResult> {
-    const isStale = (): boolean => startRevision !== mutationRevision;
+    const isStale = (): boolean => startRevision !== mutationRevision || isYtSignedOut();
 
     const origin = window.location.origin;
     const page = await fetchYouTubeInitialPage(`${origin}/feed/channels`);
@@ -84,11 +96,12 @@ async function loadSubscriptionsInternal(
     }
 
     const { initialData, ytcfg } = page;
+    if (isLoggedOutResponse(initialData ?? {}, ytcfg)) {
+        return { result: loggedOutSubscriptions(), context: null };
+    }
     if (!initialData) {
         throw new Error('Не вдалося розпізнати дані сторінки YouTube.');
     }
-
-    const loggedOut = isLoggedOutResponse(initialData, ytcfg);
 
     const channelsMap = new Map<string, SubscriptionChannel>();
     const unsubscribeParams = new Map<string, string>();
@@ -120,6 +133,9 @@ async function loadSubscriptionsInternal(
         if (!contData || isStale()) {
             break;
         }
+        if (isLoggedOutResponse(contData, {})) {
+            return { result: loggedOutSubscriptions(), context: null };
+        }
         const newTokens: string[] = [];
         collectFromTree(
             contData.onResponseReceivedActions ??
@@ -147,17 +163,16 @@ async function loadSubscriptionsInternal(
     const truncated = pagesLoaded >= MAX_CONTINUATION_PAGES && hasUnvisitedTokens;
 
     const channels = Array.from(channelsMap.values());
-    const effectiveLoggedOut = Boolean(loggedOut && channels.length === 0);
     const unrecognizedFormat = isUnrecognizedSubscriptionsPayload(
         initialData,
-        effectiveLoggedOut,
+        false,
         channels.length
     );
 
     return {
         result: {
             channels,
-            loggedOut: effectiveLoggedOut,
+            loggedOut: false,
             truncated,
             unrecognizedFormat
         },
@@ -172,6 +187,10 @@ export async function fetchSubscriptions({
     forceRefresh = false,
     onProgress
 }: FetchSubscriptionsOptions = {}): Promise<FetchSubscriptionsResult> {
+    if (isYtSignedOut()) {
+        clearSubscriptionsCache();
+        return loggedOutSubscriptions();
+    }
     if (!forceRefresh && cachedResult) {
         return cloneResultSnapshot(cachedResult);
     }
@@ -183,6 +202,10 @@ export async function fetchSubscriptions({
     const startRevision = mutationRevision;
     const loadPromise = loadSubscriptionsInternal(startRevision, onProgress)
         .then(({ result, context }) => {
+            if (isYtSignedOut()) {
+                clearSubscriptionsCache();
+                return loggedOutSubscriptions();
+            }
             if (startRevision !== mutationRevision) {
                 return cachedResult
                     ? cloneResultSnapshot(cachedResult)
@@ -230,6 +253,10 @@ function resolveCanonicalChannelId(targetId: string): string {
 async function executeUnsubscribeInternal(
     requestedId: string
 ): Promise<UnsubscribeChannelResult> {
+    if (isYtSignedOut()) {
+        clearSubscriptionsCache();
+        return { ok: false, channelId: requestedId, reason: 'loggedOut' };
+    }
     const canonicalChannelId = resolveCanonicalChannelId(requestedId);
     if (!canonicalChannelId) {
         return {
@@ -239,11 +266,8 @@ async function executeUnsubscribeInternal(
         };
     }
 
-    if (
-        !sessionContext ||
-        !sessionContext.ytcfg.INNERTUBE_API_KEY ||
-        !sessionContext.ytcfg.INNERTUBE_CONTEXT
-    ) {
+    const context = sessionContext;
+    if (!context?.ytcfg.INNERTUBE_API_KEY || !context.ytcfg.INNERTUBE_CONTEXT) {
         return {
             ok: false,
             channelId: canonicalChannelId,
@@ -251,7 +275,7 @@ async function executeUnsubscribeInternal(
         };
     }
 
-    const params = sessionContext.unsubscribeParams.get(canonicalChannelId);
+    const params = context.unsubscribeParams.get(canonicalChannelId);
     const body = buildUnsubscribeRequestBody(canonicalChannelId, params);
     if (!body) {
         return {
@@ -261,8 +285,11 @@ async function executeUnsubscribeInternal(
         };
     }
 
-    mutationRevision++;
-    const response = await postInnerTubeUnsubscribe(body, sessionContext.ytcfg);
+    const requestRevision = ++mutationRevision;
+    const response = await postInnerTubeUnsubscribe(body, context.ytcfg);
+    if (isYtSignedOut() || mutationRevision !== requestRevision) {
+        return { ok: false, channelId: canonicalChannelId, reason: 'loggedOut' };
+    }
     mutationRevision++;
 
     if (!response) {
@@ -290,7 +317,7 @@ async function executeUnsubscribeInternal(
         };
     }
 
-    sessionContext.unsubscribeParams.delete(canonicalChannelId);
+    context.unsubscribeParams.delete(canonicalChannelId);
     if (cachedResult) {
         const nextChannels = cachedResult.channels.filter(
             (ch) => ch.channelId !== canonicalChannelId && ch.id !== requestedId
@@ -344,10 +371,7 @@ export function unsubscribeFromChannel(rawChannelId: string): Promise<Unsubscrib
 }
 
 export function resetSubscriptionsServiceState(): void {
-    cachedResult = null;
-    sessionContext = null;
-    inFlightLoad = null;
-    mutationRevision++;
+    clearSubscriptionsCache();
     mutationQueue = Promise.resolve();
     inFlightUnsubscribes.clear();
     listeners.clear();

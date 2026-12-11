@@ -18,10 +18,11 @@ import {
     fetchChannelVideosInitial,
     fetchChannelVideosMore
 } from '../youtube/channel-videos-service';
+import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { getYtLanguage } from '../youtube/spa';
 import {
+    clearSubscriptionsCache,
     fetchSubscriptions,
-    getCachedSubscriptions,
     subscribeSubscriptions,
     unsubscribeFromChannel
 } from '../youtube/subscriptions-service';
@@ -150,7 +151,8 @@ function mountDeckShadowUi(
 
     const runtimeFeeds = new Map<string, ColumnRuntimeFeed>();
     let currentState = createEmptyDeckState();
-    let activeTab: DeckTabId = 'feeds';
+    let signedOut = isYtSignedOut();
+    let activeTab: DeckTabId = signedOut ? 'channels' : 'feeds';
     let channelsLoadToken = 0;
     let hasLoadedChannelsPanel = false;
     let board: ColumnsBoard;
@@ -400,12 +402,9 @@ function mountDeckShadowUi(
     }
 
     function applySubscriptionsResult(result: FetchSubscriptionsResult): void {
-        if (result.loggedOut) {
+        if (result.loggedOut || isYtSignedOut()) {
             hasLoadedChannelsPanel = false;
-            channelsPanel.setState({
-                status: 'error',
-                message: msg.loggedOut
-            });
+            channelsPanel.setState({ status: 'loggedOut' });
             return;
         }
 
@@ -429,13 +428,7 @@ function mountDeckShadowUi(
     async function loadChannelsSubscriptions({
         forceRefresh = false
     }: { forceRefresh?: boolean } = {}): Promise<void> {
-        if (!forceRefresh) {
-            const cached = getCachedSubscriptions();
-            if (cached) {
-                applySubscriptionsResult(cached);
-                return;
-            }
-        }
+        if (signedOut) return;
 
         const token = ++channelsLoadToken;
         channelsPanel.setState({ status: 'loading' });
@@ -473,6 +466,7 @@ function mountDeckShadowUi(
         for (const id of DECK_TAB_ORDER) {
             const { button, panel } = tabs[id];
             const selected = id === activeTab;
+            button.hidden = signedOut && id !== 'channels';
             button.setAttribute('aria-selected', String(selected));
             button.tabIndex = selected ? 0 : -1;
             panel.hidden = !selected;
@@ -483,6 +477,7 @@ function mountDeckShadowUi(
     }
 
     function selectTab(nextTab: DeckTabId, moveFocus = false): void {
+        if (signedOut) return;
         if (activeTab !== nextTab) {
             closeDeckOverlays?.();
             activeTab = nextTab;
@@ -494,18 +489,18 @@ function mountDeckShadowUi(
         }
 
         if (nextTab === 'channels' && !hasLoadedChannelsPanel) {
-            void loadChannelsSubscriptions({ forceRefresh: false });
+            void loadChannelsSubscriptions();
         }
     }
 
     function applyDeckState(nextState: DeckState): void {
         currentState = nextState;
-        const hasColumns = nextState.columns.length > 0;
-        emptyState.hidden = hasColumns;
-        board.syncColumns(nextState.columns);
-        groupsPanel.setGroups(nextState.groups);
-        channelsPanel.setGroups(nextState.groups);
-        if (subscriptionsModal.syncGroups(nextState.groups) && activeTab === 'groups') {
+        const { columns, groups } = signedOut ? createEmptyDeckState() : nextState;
+        emptyState.hidden = columns.length > 0;
+        board.syncColumns(columns);
+        groupsPanel.setGroups(groups);
+        channelsPanel.setGroups(groups);
+        if (subscriptionsModal.syncGroups(groups) && activeTab === 'groups') {
             groupsPanel.focusGroup();
         }
         syncTabs();
@@ -620,6 +615,7 @@ function mountDeckShadowUi(
         const { button } = tabs[id];
         button.addEventListener('click', () => selectTab(id));
         button.addEventListener('keydown', (event) => {
+            if (signedOut) return;
             const count = DECK_TAB_ORDER.length;
             const destinations: Record<string, number> = {
                 ArrowRight: (index + 1) % count,
@@ -663,6 +659,22 @@ function mountDeckShadowUi(
         applyDeckState(persistedState);
     });
 
+    if (signedOut) channelsPanel.setState({ status: 'loggedOut' });
+    observeYtSignedOut((next) => {
+        signedOut = next;
+        channelsLoadToken++;
+        hasLoadedChannelsPanel = false;
+        if (signedOut) {
+            closeDeckOverlays?.();
+            activeTab = 'channels';
+            channelsPanel.setState({ status: 'loggedOut' });
+        }
+        applyDeckState(currentState);
+        if (!signedOut && activeTab === 'channels' && bridge.isPageOpen()) {
+            void loadChannelsSubscriptions();
+        }
+    });
+
     syncTabs();
 
     void loadDeckState()
@@ -679,6 +691,9 @@ function mountDeckShadowUi(
 function startDeck(options: InitDeckOptions): void {
     if (!hostBridge) {
         initChannelPageGroups();
+        observeYtSignedOut((signedOut) => {
+            if (signedOut) clearSubscriptionsCache();
+        });
         const locale = resolveLocale(getYtLanguage());
         const syncSubscriptionGroups = createSubscriptionGroupsSidebar(locale);
         const bridge = createDeckHostBridge({

@@ -39,7 +39,8 @@ export type ChannelsPanelViewState =
     | {
           status: 'error';
           message: string;
-      };
+      }
+    | { status: 'loggedOut' };
 
 export interface ChannelsPanelOptions {
     locale?: SupportedLocale;
@@ -134,8 +135,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         clearLabel: msg.clearSearchAria,
         onChange: render
     });
-    queryRequired(panel, '.deck-page-toolbar').prepend(search.element);
-
+    const toolbar = queryRequired(panel, '.deck-page-toolbar');
+    toolbar.prepend(search.element);
     const sort = createSortHeader(msg.columnTitleHeader, render);
     queryRequired(panel, 'thead tr').prepend(sort.element);
     const countBadge = queryRequired<HTMLElement>(panel, '#deck-count-badge');
@@ -393,36 +394,37 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     }
 
     function render(): void {
-        const isLoading = currentState.status === 'loading';
+        const { status } = currentState;
+        const signedOut = status === 'loggedOut';
+        const isLoading = status === 'loading';
+        toolbar.hidden = signedOut;
+        stateRefresh.hidden = signedOut;
         btnRefresh.disabled = isLoading;
         refreshIcon.classList.toggle('is-spinning', isLoading);
+        stateLoading.hidden = !isLoading;
 
-        if (currentState.status !== 'ready') popover.close();
-
-        if (currentState.status === 'loading') {
+        if (status !== 'ready') {
+            popover.close();
             tableWrap.hidden = true;
-            stateMessage.hidden = true;
-            stateLoading.hidden = false;
             countBadge.hidden = true;
-            const progress = currentState.progressCount;
-            loadingLabel.textContent =
-                typeof progress === 'number' && progress > 0
+            stateMessage.hidden = isLoading;
+
+            if (status === 'loading') {
+                const progress = currentState.progressCount;
+                loadingLabel.textContent = progress && progress > 0
                     ? formatMessage(msg.loadingSubsProgress, { count: progress })
                     : msg.loadingSubs;
+            } else if (status === 'loggedOut') {
+                messageText.textContent = msg.loggedOut;
+                groupButtons.clear();
+                tbody.replaceChildren();
+                countBadge.textContent = '';
+            } else {
+                messageText.textContent = currentState.message;
+                stateRefresh.textContent = msg.retry;
+            }
             return;
         }
-
-        if (currentState.status === 'error') {
-            stateLoading.hidden = true;
-            tableWrap.hidden = true;
-            countBadge.hidden = true;
-            stateMessage.hidden = false;
-            messageText.textContent = currentState.message;
-            stateRefresh.textContent = msg.retry;
-            return;
-        }
-
-        stateLoading.hidden = true;
 
         const allChannels = currentState.channels;
         const total = allChannels.length;

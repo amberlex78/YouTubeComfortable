@@ -238,7 +238,11 @@ button.deck-control {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.icon-btn[hidden] {
+.icon-btn[hidden],
+.btn-add[hidden],
+.deck-tab[hidden],
+.deck-page-toolbar[hidden],
+.retry-btn[hidden] {
     display: none;
 }
 

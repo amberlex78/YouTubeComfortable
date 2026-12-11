@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FetchSubscriptionsResult } from '../src/shared/types';
 import * as innertubeClient from '../src/youtube/innertube-client';
+import { isYtSignedOut } from '../src/youtube/session';
 import {
     fetchSubscriptions,
     getCachedSubscriptions,
@@ -14,6 +15,7 @@ vi.mock('../src/youtube/innertube-client', () => ({
     postInnerTubeBrowse: vi.fn(),
     postInnerTubeUnsubscribe: vi.fn()
 }));
+vi.mock('../src/youtube/session', () => ({ isYtSignedOut: vi.fn(() => false) }));
 
 const MOCK_YTCFG = {
     INNERTUBE_API_KEY: 'AIzaTestKey',
@@ -72,12 +74,49 @@ describe('youtube/subscriptions-service', () => {
             }
         });
         vi.clearAllMocks();
+        vi.mocked(isYtSignedOut).mockReturnValue(false);
         resetSubscriptionsServiceState();
     });
 
     afterEach(() => {
         resetSubscriptionsServiceState();
         vi.unstubAllGlobals();
+    });
+
+    it('blocks guest reads and clears the previous session cache without fetching', async () => {
+        const load = vi.mocked(innertubeClient.fetchYouTubeInitialPage);
+        load.mockResolvedValueOnce({
+            ok: true,
+            initialData: createInitialChannelsPayload(['UC_PREVIOUS']),
+            ytcfg: MOCK_YTCFG
+        });
+        await expect(fetchSubscriptions()).resolves.toMatchObject({ loggedOut: false });
+        expect(getCachedSubscriptions()?.channels).toHaveLength(1);
+
+        vi.mocked(isYtSignedOut).mockReturnValue(true);
+        await expect(fetchSubscriptions({ forceRefresh: true })).resolves.toMatchObject({
+            channels: [],
+            loggedOut: true
+        });
+        expect(getCachedSubscriptions()).toBeNull();
+        expect(load).toHaveBeenCalledTimes(1);
+        vi.mocked(isYtSignedOut).mockReturnValue(false);
+        expect(getCachedSubscriptions()).toBeNull();
+    });
+
+    it('discards channel data and progress from a response marked logged out', async () => {
+        vi.mocked(innertubeClient.fetchYouTubeInitialPage).mockResolvedValueOnce({
+            ok: true,
+            initialData: createInitialChannelsPayload(['UC_PREVIOUS']),
+            ytcfg: { ...MOCK_YTCFG, LOGGED_IN: false }
+        });
+        const onProgress = vi.fn();
+        await expect(fetchSubscriptions({ onProgress })).resolves.toMatchObject({
+            channels: [],
+            loggedOut: true
+        });
+        expect(onProgress).not.toHaveBeenCalled();
+        expect(getCachedSubscriptions()).toBeNull();
     });
 
     it('loads subscriptions, caches result, notifies subscribers, and unsubscribes via a single POST', async () => {
