@@ -19,6 +19,7 @@ import {
     resolveChannelGroupFilter,
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
+    setChannelGroupSidebarExpanded,
     shiftChannelColumn,
     sortChannelGroups,
     sortSubscriptionChannels,
@@ -317,6 +318,25 @@ describe('channel groups', () => {
         expect(setChannelGroupMembership(state, 'ai', 'UC_ALPHA', false)).toEqual(empty);
         expect(deleteChannelGroup(state, 'missing')).toBe(state);
         expect(deleteChannelGroup(state, 'ai')).toEqual({ columns: state.columns, groups: [] });
+    });
+
+    it('sets sidebar expansion per group and preserves it when the group changes', () => {
+        let state = createChannelGroup(createEmptyState(), 'news', 'News');
+        state = createChannelGroup(state, 'music', 'Music');
+        expect(setChannelGroupSidebarExpanded(state, 'news', false)).toBe(state);
+        expect(setChannelGroupSidebarExpanded(state, 'missing', true)).toBe(state);
+
+        const expanded = setChannelGroupSidebarExpanded(state, 'news', true);
+        expect(expanded.groups[0].sidebarExpanded).toBe(true);
+        expect(expanded.groups[1]).toBe(state.groups[1]);
+        expect(setChannelGroupSidebarExpanded(expanded, 'news', true)).toBe(expanded);
+        expect(setChannelGroupSidebarExpanded(expanded, 'news', false)).toEqual(state);
+
+        const renamed = renameChannelGroup(expanded, 'news', 'Daily news');
+        const withMember = setChannelGroupMembership(renamed, 'news', 'UC_ALPHA', true);
+        expect(withMember.groups[0]).toMatchObject({
+            name: 'Daily news', channelIds: ['UC_ALPHA'], sidebarExpanded: true
+        });
     });
 
     it('cleans all memberships on unsubscribe even for channels without a feed', () => {

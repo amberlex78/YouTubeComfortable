@@ -27,6 +27,7 @@ import {
 } from '../youtube/subscriptions-service';
 import { initChannelPageGroups } from './channel-page-groups';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
+import { createSubscriptionGroupsSidebar } from './subscription-groups-sidebar';
 import deckShadowStyles from './deck-shadow.css';
 import {
     addChannelColumn,
@@ -679,6 +680,7 @@ function startDeck(options: InitDeckOptions): void {
     if (!hostBridge) {
         initChannelPageGroups();
         const locale = resolveLocale(getYtLanguage());
+        const syncSubscriptionGroups = createSubscriptionGroupsSidebar(locale);
         const bridge = createDeckHostBridge({
             navLabel: getDeckMessages(locale).navLabel,
             onMountShadowRoot: (shadowRoot) => {
@@ -687,7 +689,10 @@ function startDeck(options: InitDeckOptions): void {
             onBeforeClose: () => {
                 closeDeckOverlays?.();
             },
-            onSidebarSynced: options.onSidebarSynced
+            onSidebarSynced: () => {
+                syncSubscriptionGroups();
+                options.onSidebarSynced?.();
+            }
         });
         hostBridge = bridge;
     }

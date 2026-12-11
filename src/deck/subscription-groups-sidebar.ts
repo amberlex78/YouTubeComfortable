@@ -1,0 +1,144 @@
+import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
+import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
+import { createEmptyDeckState } from '../shared/storage-schema';
+import type { DeckChannelGroup, SubscriptionChannel } from '../shared/types';
+import { findSubscriptionsGuideSection, getGuideChannelPath, navigateFromGuide } from '../youtube/guide';
+import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
+import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
+import { setChannelGroupSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
+import styles from './subscription-groups-sidebar.css';
+import { createSubscriptionGroupsSidebarView, type SidebarGroup } from './ui/subscription-groups-sidebar';
+
+export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => void {
+    const messages = getDeckMessages(locale);
+    let state = createEmptyDeckState();
+    let storageRevision = 0;
+    let subscriptions = getCachedSubscriptions();
+    let loading = false;
+    let loadFailed = false;
+    let saveFailed = false;
+    const pending = new Map<string, { expanded: boolean }>();
+
+    const host = document.createElement('div');
+    host.setAttribute('data-ytc-subscription-groups', '');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = styles;
+    const view = createSubscriptionGroupsSidebarView({
+        messages,
+        onToggle: (id, expanded) => { void toggleGroup(id, expanded); },
+        onChannelClick: navigateFromGuide,
+        onRetry: () => { void loadSubscriptions(); }
+    });
+    shadow.append(style, view.element);
+
+    function syncTheme(dark: boolean): void {
+        host.toggleAttribute('data-ytc-dark', dark);
+    }
+
+    function isExpanded(group: DeckChannelGroup): boolean {
+        return pending.get(group.id)?.expanded ?? Boolean(group.sidebarExpanded);
+    }
+
+    function syncGuide(): void {
+        const nativeSection = state.groups.length ? findSubscriptionsGuideSection() : null;
+        if (!nativeSection) {
+            host.remove();
+            return;
+        }
+        if (host.nextElementSibling !== nativeSection) nativeSection.before(host);
+
+        if (!subscriptions && !loading && !loadFailed
+            && state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0)) {
+            void loadSubscriptions();
+        }
+    }
+
+    function render(): void {
+        const byId = new Map(subscriptions?.channels.map((channel) => [channel.channelId, channel]));
+        const groups = sortChannelGroups(state.groups, locale).map((group): SidebarGroup => {
+            const expanded = isExpanded(group);
+            const row: SidebarGroup = {
+                id: group.id, name: group.name, expanded, channels: [], message: '', canRetry: false
+            };
+            if (!expanded) return row;
+            if (!group.channelIds.length) {
+                row.message = messages.sidebarGroupEmpty;
+            } else if (loadFailed) {
+                row.message = messages.loadError;
+                row.canRetry = true;
+            } else if (!subscriptions) {
+                row.message = messages.loadingSubs;
+            } else if (subscriptions.loggedOut || subscriptions.unrecognizedFormat) {
+                row.message = subscriptions.loggedOut ? messages.loggedOut : messages.unrecognizedFormat;
+                row.canRetry = true;
+            } else {
+                const channels = group.channelIds.map((id) => byId.get(id))
+                    .filter((channel): channel is SubscriptionChannel => channel !== undefined);
+                row.channels = sortSubscriptionChannels(channels, 'asc', locale).map((channel) => ({
+                    id: channel.channelId,
+                    href: getGuideChannelPath(channel.channelId),
+                    title: channel.title || channel.handle || channel.channelId,
+                    avatar: channel.avatar
+                }));
+                if (!channels.length) row.message = messages.sidebarGroupNoSubscriptions;
+            }
+            return row;
+        });
+        view.render(groups, saveFailed);
+        syncGuide();
+    }
+
+    async function loadSubscriptions(): Promise<void> {
+        if (loading) return;
+        loading = true;
+        loadFailed = false;
+        subscriptions = null;
+        render();
+        try {
+            subscriptions = await fetchSubscriptions();
+        } catch {
+            loadFailed = true;
+        } finally {
+            loading = false;
+            render();
+        }
+    }
+
+    async function toggleGroup(id: string, expanded: boolean): Promise<void> {
+        const change = { expanded };
+        const revision = storageRevision;
+        pending.set(id, change);
+        saveFailed = false;
+        render();
+        try {
+            const next = await mutateDeckState((current) => setChannelGroupSidebarExpanded(current, id, expanded));
+            if (revision === storageRevision) state = next;
+        } catch {
+            if (pending.get(id) === change) saveFailed = true;
+        } finally {
+            if (pending.get(id) === change) pending.delete(id);
+            render();
+        }
+    }
+
+    subscribeDeckState((next) => {
+        storageRevision++;
+        state = next;
+        render();
+    });
+    void loadDeckState().then((initial) => {
+        if (storageRevision !== 0) return;
+        state = initial;
+        render();
+    }).catch(() => undefined);
+
+    subscribeSubscriptions((result) => {
+        subscriptions = result;
+        loadFailed = false;
+        render();
+    });
+    syncTheme(isYtDarkTheme());
+    observeYtTheme(syncTheme);
+    return syncGuide;
+}

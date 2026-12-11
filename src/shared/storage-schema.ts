@@ -155,7 +155,9 @@ function sanitizeGroups(raw: unknown): DeckChannelGroup[] {
         }
         ids.add(id);
         names.add(key);
-        groups.push({ id, name, channelIds: [...channelIds] });
+        const group: DeckChannelGroup = { id, name, channelIds: [...channelIds] };
+        if (item.sidebarExpanded === true) group.sidebarExpanded = true;
+        groups.push(group);
     }
     return groups;
 }

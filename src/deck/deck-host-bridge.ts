@@ -1,4 +1,5 @@
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
+import { closeOverlayGuideIfNeeded } from '../youtube/guide';
 import {
     isYtDarkTheme,
     observeYtGuideMutations,
@@ -74,21 +75,6 @@ function pauseActiveWatchVideoIfNeeded(): void {
             }
         }
     });
-}
-
-function closeOverlayGuideIfNeeded(): void {
-    const appRoot = queryFirst(document, YT_SELECTORS.appRoot);
-    const guideDrawer = queryFirst(document, YT_SELECTORS.guideDrawer);
-    if (
-        guideDrawer &&
-        guideDrawer.hasAttribute('opened') &&
-        (!appRoot || !appRoot.hasAttribute('guide-persistent-and-visible'))
-    ) {
-        const guideButton = queryFirst(document, YT_SELECTORS.guideToggleButton);
-        if (guideButton && typeof guideButton.click === 'function') {
-            guideButton.click();
-        }
-    }
 }
 
 export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBridge {

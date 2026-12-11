@@ -129,7 +129,9 @@ export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions)
 
     observer.observe(observeRoot, {
         childList: true,
-        subtree: true
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['href']
     });
 
     return () => {

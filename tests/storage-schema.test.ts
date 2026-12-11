@@ -212,6 +212,23 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             ]);
         });
 
+        it('roundtrips expanded sidebar groups and treats missing or malformed values as collapsed', () => {
+            const parsed = parseStoredDeckState({
+                version: 1,
+                groups: [
+                    { id: 'a', name: 'News', sidebarExpanded: true },
+                    { id: 'b', name: 'Music', sidebarExpanded: 'true' },
+                    { id: 'c', name: 'Science' }
+                ]
+            });
+            expect(parsed.groups).toEqual([
+                { id: 'a', name: 'News', channelIds: [], sidebarExpanded: true },
+                { id: 'b', name: 'Music', channelIds: [] },
+                { id: 'c', name: 'Science', channelIds: [] }
+            ]);
+            expect(parseStoredDeckState(serializeDeckState(parsed))).toEqual(parsed);
+        });
+
         it('serializes DeckState into PersistedDeckStateV1 and roundtrips cleanly', () => {
             const serialized = serializeDeckState({
                 groups: [{ id: 'a', name: 'AI', channelIds: ['UC_A'] }],

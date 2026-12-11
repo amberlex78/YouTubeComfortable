@@ -22,6 +22,11 @@ export const YT_SELECTORS = Object.freeze({
         'ytd-guide-renderer #sections',
         '#guide-content #sections'
     ],
+    guideSectionSubscriptionsHeader: [
+        'a[href="/feed/channels"], a[href^="/feed/channels?"]',
+        'a[href="/feed/subscriptions"], a[href^="/feed/subscriptions?"]'
+    ],
+    guideSectionMainHome: ['a[href="/"]'],
     directGuideSections: [
         ':scope > ytd-guide-section-renderer'
     ],

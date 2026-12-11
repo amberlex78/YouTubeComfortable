@@ -88,6 +88,7 @@ export interface DeckChannelGroup {
     id: string;
     name: string;
     channelIds: string[];
+    sidebarExpanded?: true;
 }
 
 export type ChannelGroupNameError = 'empty' | 'duplicate' | 'tooLong';

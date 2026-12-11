@@ -1,0 +1,83 @@
+import { queryFirst, YT_SELECTORS } from './selectors';
+import { onYtNavigation } from './spa';
+
+const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
+let cancelPendingNavigation: (() => void) | undefined;
+
+export function findSubscriptionsGuideSection(): Element | null {
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    if (!sections) return null;
+
+    // The primary guide can also link to the subscriptions feed.
+    const candidates = Array.from(sections.children).filter(
+        (section) => !queryFirst(section, YT_SELECTORS.guideSectionMainHome)
+    );
+    for (const selector of YT_SELECTORS.guideSectionSubscriptionsHeader) {
+        const section = candidates.find((candidate) => candidate.querySelector(selector));
+        if (section) return section;
+    }
+    return null;
+}
+
+export function closeOverlayGuideIfNeeded(): void {
+    const appRoot = queryFirst(document, YT_SELECTORS.appRoot);
+    const guideDrawer = queryFirst(document, YT_SELECTORS.guideDrawer);
+    if (guideDrawer?.hasAttribute('opened') && !appRoot?.hasAttribute('guide-persistent-and-visible')) {
+        queryFirst(document, YT_SELECTORS.guideToggleButton)?.click();
+    }
+}
+
+export function getGuideChannelPath(channelId: string): string {
+    return `/channel/${encodeURIComponent(channelId)}`;
+}
+
+export function navigateFromGuide(event: MouseEvent, channelId: string): void {
+    if (event.defaultPrevented || event.button !== 0
+        || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    const appRoot = queryFirst(document, YT_SELECTORS.appRoot);
+    cancelPendingNavigation?.();
+    if (!appRoot) return;
+
+    const url = getGuideChannelPath(channelId);
+    const detail = {
+        endpoint: {
+            browseEndpoint: { browseId: channelId, canonicalBaseUrl: url },
+            commandMetadata: {
+                webCommandMetadata: { url, webPageType: 'WEB_PAGE_TYPE_CHANNEL', apiUrl: '/youtubei/v1/browse' }
+            }
+        }
+    };
+    const initialUrl = window.location.href;
+    const stopListening = onYtNavigation({
+        onNavigateStart: cancelNavigation,
+        onHistoryStateChange: cancelNavigation
+    });
+    const fallback = window.setTimeout(() => {
+        cancelNavigation();
+        if (window.location.href === initialUrl) window.location.assign(url);
+    }, GUIDE_NAVIGATION_TIMEOUT_MS);
+
+    function cancelNavigation(): void {
+        window.clearTimeout(fallback);
+        stopListening();
+        cancelPendingNavigation = undefined;
+    }
+
+    cancelPendingNavigation = cancelNavigation;
+    try {
+        // Firefox requires a page-readable copy of objects sent from the content script.
+        const { cloneInto } = globalThis as typeof globalThis & {
+            cloneInto?: (value: typeof detail, scope: Window) => typeof detail;
+        };
+        appRoot.dispatchEvent(new CustomEvent('yt-navigate', {
+            bubbles: true,
+            detail: cloneInto ? cloneInto(detail, window) : detail
+        }));
+        event.preventDefault();
+        closeOverlayGuideIfNeeded();
+    } catch {
+        cancelNavigation();
+        // The anchor still provides ordinary browser navigation.
+    }
+}
