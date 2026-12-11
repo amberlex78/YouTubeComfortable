@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     areSettingsEqual,
+    COMMENT_FONT_SIZES,
     DEFAULT_SETTINGS,
     isSettingKey,
+    isToggleSettingKey,
     resolveSettings,
     SETTING_KEYS,
     SETTING_TO_DATASET
@@ -50,6 +52,7 @@ describe('settings normalization and dataset mapping', () => {
         expect([...SETTING_KEYS].sort()).toEqual(defaultKeys);
 
         expect(SETTING_TO_DATASET).toEqual({
+            commentFontSize: 'ytcCommentFontSize',
             hideShorts: 'ytcHideShorts',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideExplore: 'ytcHideExplore',
@@ -78,6 +81,21 @@ describe('settings normalization and dataset mapping', () => {
         expect(isSettingKey('showYouCourses')).toBe(true);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);
+        expect(isSettingKey('commentFontSize')).toBe(true);
+        expect(isToggleSettingKey('hideShorts')).toBe(true);
+        expect(isToggleSettingKey('commentFontSize')).toBe(false);
+    });
+
+    it('keeps supported comment font sizes and defaults for missing or invalid values', () => {
+        expect(resolveSettings({ hideShorts: false }).commentFontSize).toBe('default');
+        for (const size of COMMENT_FONT_SIZES) {
+            const settings = resolveSettings({ commentFontSize: size });
+            expect(settings.commentFontSize).toBe(size);
+            expect(areSettingsEqual(DEFAULT_SETTINGS, settings)).toBe(size === 'default');
+        }
+        for (const size of [18, '18', '24px', 'inherit', true, null]) {
+            expect(resolveSettings({ commentFontSize: size }).commentFontSize).toBe('default');
+        }
     });
 
     it('keeps native subscriptions visible by default and accepts an explicit hide setting', () => {

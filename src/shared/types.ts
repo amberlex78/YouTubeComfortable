@@ -2,7 +2,10 @@ import type { SupportedLocale } from './i18n';
 
 export type { SupportedLocale };
 
+export type CommentFontSize = 'default' | '16px' | '18px' | '20px' | '22px';
+
 export interface ExtensionSettings {
+    commentFontSize: CommentFontSize;
     hideShorts: boolean;
     hideNativeSubscriptions: boolean;
     hideExplore: boolean;

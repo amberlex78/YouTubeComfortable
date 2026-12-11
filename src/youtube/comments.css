@@ -1,0 +1,21 @@
+html[data-ytc-comment-font-size="16px"] {
+    --ytc-comment-font-size: 16px;
+}
+
+html[data-ytc-comment-font-size="18px"] {
+    --ytc-comment-font-size: 18px;
+}
+
+html[data-ytc-comment-font-size="20px"] {
+    --ytc-comment-font-size: 20px;
+}
+
+html[data-ytc-comment-font-size="22px"] {
+    --ytc-comment-font-size: 22px;
+}
+
+html[data-ytc-comment-font-size] ytd-watch-flexy ytd-comments
+    :is(ytd-comment-renderer, ytd-comment-view-model) #content-text {
+    font-size: var(--ytc-comment-font-size) !important;
+    line-height: 1.45 !important;
+}

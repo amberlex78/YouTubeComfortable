@@ -25,6 +25,7 @@
             "matches": ["*://*.youtube.com/*"],
             "css": [
                 "content/filters.css",
+                "content/comments.css",
                 "content/deck-host.css"
             ],
             "js": [

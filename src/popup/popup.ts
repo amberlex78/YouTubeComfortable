@@ -1,12 +1,13 @@
 import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
 import { GET_YOUTUBE_SIGNED_OUT } from '../shared/messages';
-import { isSettingKey } from '../shared/settings';
+import { COMMENT_FONT_SIZES, isCommentFontSize, isToggleSettingKey } from '../shared/settings';
 import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
 import type { ExtensionSettings, SupportedLocale } from '../shared/types';
 
 const checkboxes = document.querySelectorAll<HTMLInputElement>(
     '.setting-checkbox[data-setting]'
 );
+const commentFontSize = document.querySelector<HTMLSelectElement>('#comment-font-size');
 const tabs = document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]');
 const panels = document.querySelectorAll<HTMLElement>('.tab-panel[data-panel]');
 const i18nElements = document.querySelectorAll<HTMLElement>('[data-i18n]');
@@ -47,20 +48,28 @@ function renderLocale(locale: SupportedLocale): void {
             element.setAttribute('aria-label', messages[key]);
         }
     });
+
+    commentFontSize?.replaceChildren(...COMMENT_FONT_SIZES.map((size) =>
+        new Option(size === 'default' ? messages.commentFontSizeDefault : size, size)
+    ));
 }
 
 function renderSettings(settings: ExtensionSettings): void {
     checkboxes.forEach((checkbox) => {
         const key = checkbox.dataset.setting;
-        if (key && isSettingKey(key)) {
-            checkbox.checked = Boolean(settings[key]);
+        if (key && isToggleSettingKey(key)) {
+            checkbox.checked = settings[key];
         }
     });
+    if (commentFontSize) {
+        commentFontSize.value = settings.commentFontSize;
+    }
 }
 
 void loadSettingsState().then(({ settings, locale }) => {
     renderLocale(locale);
     renderSettings(settings);
+    if (commentFontSize) commentFontSize.disabled = false;
 });
 
 subscribeSettings(renderSettings);
@@ -68,11 +77,16 @@ subscribeSettings(renderSettings);
 checkboxes.forEach((checkbox) => {
     checkbox.addEventListener('change', () => {
         const key = checkbox.dataset.setting;
-        if (!key || !isSettingKey(key)) {
+        if (!key || !isToggleSettingKey(key)) {
             return;
         }
         void updateSetting(key, checkbox.checked);
     });
+});
+
+commentFontSize?.addEventListener('change', () => {
+    const size = commentFontSize.value;
+    if (isCommentFontSize(size)) void updateSetting('commentFontSize', size);
 });
 
 tabs.forEach((tab) => {

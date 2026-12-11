@@ -13,6 +13,8 @@ export const en: LocaleMessages = Object.freeze({
         hideMoreFromYt: 'More from YouTube',
         hideReportHistory: 'Report history',
         hideFooterInfo: 'Footer info',
+        commentFontSize: 'Comment font size',
+        commentFontSizeDefault: 'YouTube default',
         sectionShowInMenu: 'Show in menu',
         showYouChannel: 'Your channel',
         showYouPlaylists: 'Playlists',

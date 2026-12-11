@@ -11,6 +11,8 @@ export const uk = Object.freeze({
         hideMoreFromYt: 'Більше з YouTube',
         hideReportHistory: 'Історія скарг',
         hideFooterInfo: 'Інформація',
+        commentFontSize: 'Розмір шрифту коментарів',
+        commentFontSizeDefault: 'Як на YouTube',
         sectionShowInMenu: 'Показувати в меню',
         showYouChannel: 'Ваш канал',
         showYouPlaylists: 'Списки відтворення',

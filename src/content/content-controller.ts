@@ -177,10 +177,11 @@ function applySettings(settings: ExtensionSettings): void {
 
     for (const settingKey of SETTING_KEYS) {
         const datasetKey = SETTING_TO_DATASET[settingKey];
-        if (settings[settingKey] === DEFAULT_SETTINGS[settingKey]) {
+        const value = settings[settingKey];
+        if (value === DEFAULT_SETTINGS[settingKey]) {
             delete root.dataset[datasetKey];
         } else {
-            root.dataset[datasetKey] = settings[settingKey] ? 'on' : 'off';
+            root.dataset[datasetKey] = typeof value === 'boolean' ? (value ? 'on' : 'off') : value;
         }
     }
 

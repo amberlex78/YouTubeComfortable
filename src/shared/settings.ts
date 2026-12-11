@@ -1,6 +1,11 @@
-import type { ExtensionSettings, SettingKey } from './types';
+import type { CommentFontSize, ExtensionSettings, SettingKey } from './types';
+
+export const COMMENT_FONT_SIZES: readonly CommentFontSize[] = Object.freeze([
+    'default', '16px', '18px', '20px', '22px'
+]);
 
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
+    commentFontSize: 'default',
     hideShorts: true,
     hideNativeSubscriptions: false,
     hideExplore: true,
@@ -17,6 +22,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
 });
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
+    commentFontSize: 'ytcCommentFontSize',
     hideShorts: 'ytcHideShorts',
     hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
     hideExplore: 'ytcHideExplore',
@@ -40,18 +46,29 @@ export function isSettingKey(key: string): key is SettingKey {
     return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
 }
 
+export function isToggleSettingKey(key: string): key is Exclude<SettingKey, 'commentFontSize'> {
+    return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === 'boolean';
+}
+
+export function isCommentFontSize(value: unknown): value is CommentFontSize {
+    return COMMENT_FONT_SIZES.some((size) => size === value);
+}
+
 export function resolveSettings(raw: unknown = {}): ExtensionSettings {
     const source: Record<string, unknown> =
         raw !== null && typeof raw === 'object' && !Array.isArray(raw)
             ? (raw as Record<string, unknown>)
             : {};
 
-    const resolved = {} as ExtensionSettings;
+    const resolved = { ...DEFAULT_SETTINGS };
 
     for (const key of SETTING_KEYS) {
-        resolved[key] = typeof source[key] === 'boolean'
-            ? (source[key] as boolean)
-            : DEFAULT_SETTINGS[key];
+        const value = source[key];
+        if (key === 'commentFontSize') {
+            if (isCommentFontSize(value)) resolved[key] = value;
+        } else if (typeof value === 'boolean') {
+            resolved[key] = value;
+        }
     }
 
     return resolved;

@@ -145,3 +145,21 @@ body {
     line-height: 1.35;
     color: #202124;
 }
+
+.watch-settings {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.setting-select {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding: 4px;
+    border: 1px solid #c4c7c5;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+}
