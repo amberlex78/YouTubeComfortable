@@ -1,7 +1,10 @@
 import { getChannelPagePath, parseChannelPageId } from './channel-page-parser';
 import { fetchYouTubeInitialPage } from './innertube-client';
+import { extractYtCfg } from './json-utils';
 import { closestAny, queryAll, YT_SELECTORS } from './selectors';
 import { onYtNavigation } from './spa';
+
+const SIGNED_OUT_ATTRIBUTE = 'yt-signed-out';
 
 export interface YouTubeChannelPage {
     row: HTMLElement;
@@ -12,11 +15,28 @@ export interface YouTubeChannelPage {
     resolveChannelId: Promise<string>;
 }
 
+function readInitialSignedOut(): boolean {
+    for (const script of Array.from(document.scripts).reverse()) {
+        const source = script.text;
+        if (!source.includes('"LOGGED_IN"')) continue;
+
+        const { LOGGED_IN } = extractYtCfg(source);
+        if (typeof LOGGED_IN === 'boolean') return !LOGGED_IN;
+    }
+    return false;
+}
+
 export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | null) => void): void {
     let path: string | null = null;
     let identity: Pick<YouTubeChannelPage, 'channelId' | 'loading' | 'resolveChannelId'> | undefined;
     let navigating = false;
     let timer: number | undefined;
+    let initiallySignedOut: boolean | undefined;
+
+    function isSignedOut(): boolean {
+        initiallySignedOut ??= readInitialSignedOut();
+        return initiallySignedOut || document.documentElement.hasAttribute(SIGNED_OUT_ATTRIBUTE);
+    }
 
     function sync(): void {
         if (navigating) return;
@@ -38,7 +58,7 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
             : browse && queryAll(browse, YT_SELECTORS.channelActions)
             .find((element) => element.getClientRects().length > 0 && element.children.length > 0);
 
-        if (!currentPath || !actions) {
+        if (!currentPath || !actions || isSignedOut()) {
             onChange(null);
             return;
         }
@@ -95,7 +115,10 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
         if (getChannelPagePath(location.pathname) || location.pathname === '/watch') {
             observer.observe(document.documentElement, {
                 childList: true, subtree: true, attributes: true,
-                attributeFilter: ['hidden', 'class', 'style', 'href', 'subscribed', 'page-subtype', 'lang', 'data-ytc-deck-page']
+                attributeFilter: [
+                    'hidden', 'class', 'style', 'href', 'subscribed', 'page-subtype',
+                    'lang', 'data-ytc-deck-page', SIGNED_OUT_ATTRIBUTE
+                ]
             });
         }
         schedule();
