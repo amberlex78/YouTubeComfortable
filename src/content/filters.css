@@ -202,7 +202,11 @@ ytd-guide-renderer :is(
         ),
         /* Ваші відео */
         html[data-ytc-you-videos="off"] &:has(
-            a[href*="studio.youtube.com"]
+            a[href*="studio.youtube.com"],
+            a[href="/create_channel"],
+            a[href^="/create_channel?"],
+            a[href="https://www.youtube.com/create_channel"],
+            a[href^="https://www.youtube.com/create_channel?"]
         ),
         /* Завантаження */
         html[data-ytc-you-downloads="off"] &:has(
@@ -269,7 +273,11 @@ ytd-popup-container :is(
         ),
         /* Ваші відео */
         html[data-ytc-you-videos="off"] &:has(
-            a[href*="studio.youtube.com"]
+            a[href*="studio.youtube.com"],
+            a[href="/create_channel"],
+            a[href^="/create_channel?"],
+            a[href="https://www.youtube.com/create_channel"],
+            a[href^="https://www.youtube.com/create_channel?"]
         ),
         /* Завантаження */
         html[data-ytc-you-downloads="off"] &:has(
