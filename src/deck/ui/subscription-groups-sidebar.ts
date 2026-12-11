@@ -7,6 +7,7 @@ interface SidebarChannel {
     href: string;
     title: string;
     avatar: string;
+    hasNewContent: boolean;
 }
 
 export interface SidebarGroup {
@@ -16,11 +17,13 @@ export interface SidebarGroup {
     channels: readonly SidebarChannel[];
     message: string;
     canRetry: boolean;
+    hasNewContent: boolean;
 }
 
 interface SidebarGroupRow {
     element: HTMLDetailsElement;
     label: HTMLSpanElement;
+    dot: HTMLSpanElement;
     body: HTMLDivElement;
     contentKey: string;
 }
@@ -46,6 +49,15 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     element.append(heading, list, saveError);
     const rows = new Map<string, SidebarGroupRow>();
 
+    function createNewContentDot(): HTMLSpanElement {
+        const dot = document.createElement('span');
+        dot.className = 'new-content-dot';
+        dot.setAttribute('role', 'img');
+        dot.setAttribute('aria-label', messages.sidebarNewContent);
+        dot.title = messages.sidebarNewContent;
+        return dot;
+    }
+
     function createRow(id: string): SidebarGroupRow {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -60,13 +72,14 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         chevron.setAttribute('aria-hidden', 'true');
         const body = document.createElement('div');
 
-        summary.append(folder, label, chevron);
+        const dot = createNewContentDot();
+        summary.append(folder, label, dot, chevron);
         summary.addEventListener('click', (event) => {
             event.preventDefault();
             onToggle(id, !details.open);
         });
         details.append(summary, body);
-        return { element: details, label, body, contentKey: '' };
+        return { element: details, label, dot, body, contentKey: '' };
     }
 
     function updateRowContent(row: SidebarGroupRow, group: SidebarGroup): void {
@@ -82,6 +95,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             label.className = 'label';
             label.textContent = channel.title;
             link.append(createChannelAvatarElement(channel.title, channel.avatar), label);
+            if (channel.hasNewContent) link.append(createNewContentDot());
             link.addEventListener('click', (event) => onChannelClick(event, channel.id));
             contents.append(link);
         }
@@ -115,6 +129,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             row.label.textContent = group.name;
             row.label.title = group.name;
             row.element.open = group.expanded;
+            row.dot.hidden = group.expanded || !group.hasNewContent;
             if (group.expanded) updateRowContent(row, group);
             if (row.element !== position) list.insertBefore(row.element, position);
             position = row.element.nextElementSibling;

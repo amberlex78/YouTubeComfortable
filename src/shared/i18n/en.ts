@@ -31,6 +31,7 @@ export const en: LocaleMessages = Object.freeze({
         groupsNoSearchResults: 'No groups found for “{query}”.',
         groupsCountTotal: 'Groups: {count}',
         sidebarSubscriptionGroups: 'Subscription groups',
+        sidebarNewContent: 'New content',
         sidebarGroupEmpty: 'This group has no channels yet.',
         sidebarGroupNoSubscriptions: 'This group has no available subscriptions.',
         groupsEmptyTitle: 'No groups yet',

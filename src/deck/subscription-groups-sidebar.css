@@ -72,6 +72,18 @@ a {
     text-overflow: ellipsis;
 }
 
+.new-content-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--yt-spec-call-to-action, #065fd4);
+}
+
+:host([data-ytc-dark]) .new-content-dot {
+    background: var(--yt-spec-call-to-action, #3ea6ff);
+}
+
 .chevron {
     width: 7px;
     height: 7px;

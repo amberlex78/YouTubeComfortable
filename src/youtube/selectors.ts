@@ -33,6 +33,9 @@ export const YT_SELECTORS = Object.freeze({
         'ytd-guide-entry-renderer',
         'yt-list-item-view-model'
     ],
+    guideNewContentLink: [
+        ':is(ytd-guide-entry-renderer, yt-list-item-view-model)[line-end-style="dot"] a[href]'
+    ],
 
     // Секція «Ви» та попап
     youGuideSection: [

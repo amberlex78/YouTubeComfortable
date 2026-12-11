@@ -2,7 +2,7 @@ import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
 import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
 import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckChannelGroup, SubscriptionChannel } from '../shared/types';
-import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide } from '../youtube/guide';
+import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide, readGuideNewContent } from '../youtube/guide';
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
@@ -41,24 +41,27 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         return pending.get(group.id)?.expanded ?? Boolean(group.sidebarExpanded);
     }
 
-    function syncGuide(): void {
+    function render(): void {
         if (isYtSignedOut() || !state.groups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
+            view.render([], false);
             return;
         }
 
-        if (!subscriptions && !loading && !loadFailed
-            && state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0)) {
-            void loadSubscriptions();
+        const { channelIds: updatedChannels, handles: updatedHandles } = readGuideNewContent();
+        const channels = subscriptions?.channels ?? [];
+        const byId = new Map(channels.map((channel) => [channel.channelId, channel]));
+        for (const channel of channels) {
+            if (updatedHandles.has(channel.handle.toLowerCase())) {
+                updatedChannels.add(channel.channelId);
+            }
         }
-    }
 
-    function render(): void {
-        const byId = new Map(subscriptions?.channels.map((channel) => [channel.channelId, channel]));
         const groups = sortChannelGroups(state.groups, locale).map((group): SidebarGroup => {
             const expanded = isExpanded(group);
             const row: SidebarGroup = {
-                id: group.id, name: group.name, expanded, channels: [], message: '', canRetry: false
+                id: group.id, name: group.name, expanded, channels: [], message: '', canRetry: false,
+                hasNewContent: group.channelIds.some((id) => updatedChannels.has(id))
             };
             if (!expanded) return row;
             if (!group.channelIds.length) {
@@ -78,14 +81,18 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
                     id: channel.channelId,
                     href: getGuideChannelPath(channel.channelId),
                     title: channel.title || channel.handle || channel.channelId,
-                    avatar: channel.avatar
+                    avatar: channel.avatar,
+                    hasNewContent: updatedChannels.has(channel.channelId)
                 }));
                 if (!channels.length) row.message = messages.sidebarGroupNoSubscriptions;
             }
             return row;
         });
         view.render(groups, saveFailed);
-        syncGuide();
+        if (!subscriptions && !loading && !loadFailed
+            && (updatedHandles.size > 0 || state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0))) {
+            void loadSubscriptions();
+        }
     }
 
     async function loadSubscriptions(): Promise<void> {
@@ -143,5 +150,5 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         subscriptions = getCachedSubscriptions();
         render();
     });
-    return syncGuide;
+    return render;
 }

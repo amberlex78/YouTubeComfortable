@@ -1,4 +1,5 @@
-import { queryFirst, YT_SELECTORS } from './selectors';
+import { safeDecodeHandle } from './json-utils';
+import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
 import { onYtNavigation } from './spa';
 
 const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
@@ -53,6 +54,23 @@ export function markSubscriptionsGuideSection(): void {
     markedSubscriptionsSection?.removeAttribute('data-ytc-native-subscriptions');
     section?.setAttribute('data-ytc-native-subscriptions', '');
     markedSubscriptionsSection = section;
+}
+
+export function readGuideNewContent(): { channelIds: Set<string>; handles: Set<string> } {
+    const channelIds = new Set<string>();
+    const handles = new Set<string>();
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
+    if (section) {
+        for (const link of queryAll<HTMLAnchorElement>(section, YT_SELECTORS.guideNewContentLink)) {
+            if (link.origin !== window.location.origin) continue;
+            const [, first, second] = link.pathname.split('/');
+            if (first === 'channel' && second) channelIds.add(second);
+            const handle = safeDecodeHandle(link.pathname);
+            if (handle) handles.add(handle.toLowerCase());
+        }
+    }
+    return { channelIds, handles };
 }
 
 export function closeOverlayGuideIfNeeded(): void {

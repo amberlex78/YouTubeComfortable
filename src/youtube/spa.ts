@@ -131,7 +131,7 @@ export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions)
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['href']
+        attributeFilter: ['href', 'line-end-style']
     });
 
     return () => {
