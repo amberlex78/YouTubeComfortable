@@ -1,4 +1,5 @@
 import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
+import { GET_YOUTUBE_SIGNED_OUT } from '../shared/messages';
 import { isSettingKey } from '../shared/settings';
 import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
 import type { ExtensionSettings, SupportedLocale } from '../shared/types';
@@ -10,6 +11,24 @@ const tabs = document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]');
 const panels = document.querySelectorAll<HTMLElement>('.tab-panel[data-panel]');
 const i18nElements = document.querySelectorAll<HTMLElement>('[data-i18n]');
 const i18nAriaElements = document.querySelectorAll<HTMLElement>('[data-i18n-aria]');
+
+async function syncYouTab(): Promise<void> {
+    const tab = document.querySelector<HTMLButtonElement>('#tab-you');
+    if (!tab) return;
+
+    try {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const signedOut = activeTab?.id === undefined
+            ? undefined
+            : await chrome.tabs.sendMessage(activeTab.id, GET_YOUTUBE_SIGNED_OUT, { frameId: 0 });
+        tab.hidden = signedOut === true;
+    } catch {
+        // On pages without the YouTube content script, keep the settings available.
+        tab.hidden = false;
+    }
+}
+
+void syncYouTab();
 
 function renderLocale(locale: SupportedLocale): void {
     document.documentElement.lang = locale;
