@@ -7,6 +7,7 @@ interface SidebarChannel {
     href: string;
     title: string;
     avatar: string;
+    active: boolean;
     hasNewContent: boolean;
 }
 
@@ -101,6 +102,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             const link = document.createElement('a');
             link.href = channel.href;
             link.title = channel.title;
+            if (channel.active) link.setAttribute('aria-current', 'page');
             const label = document.createElement('span');
             label.className = 'label';
             label.textContent = channel.title;

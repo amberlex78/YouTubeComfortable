@@ -179,6 +179,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
 
         closeOverlayGuideIfNeeded();
         updateNavActiveState();
+        options.onSidebarSynced?.();
     }
 
     function closeDeckPage({
@@ -204,6 +205,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         if (restoreScroll) {
             window.scrollTo(0, previousScrollY);
         }
+        options.onSidebarSynced?.();
     }
 
     function ensureSidebarEntries(): void {
@@ -263,7 +265,10 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             onNavigateStart: () => {
                 closeDeckPage({ clearHash: false });
             },
-            onHistoryStateChange: syncDeckWithHash,
+            onHistoryStateChange: () => {
+                syncDeckWithHash();
+                scheduleSidebarCheck();
+            },
             onNavigateFinish: () => {
                 scheduleSidebarCheck();
             },

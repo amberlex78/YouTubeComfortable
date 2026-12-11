@@ -2,10 +2,13 @@ import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
 import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
 import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckChannelGroup, SubscriptionChannel } from '../shared/types';
-import { getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide, readGuideNewContent } from '../youtube/guide';
+import {
+    getActiveGuideChannelId, getGuideChannelPath, mountBeforeGuideSubscriptions, navigateFromGuide, readGuideNewContent
+} from '../youtube/guide';
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { fetchSubscriptions, getCachedSubscriptions, subscribeSubscriptions } from '../youtube/subscriptions-service';
+import { DECK_HASH } from './deck-host-bridge';
 import { setChannelGroupsSidebarExpanded, sortChannelGroups, sortSubscriptionChannels } from './deck-store';
 import styles from './subscription-groups-sidebar.css';
 import { createSubscriptionGroupsSidebarView, type SidebarGroup } from './ui/subscription-groups-sidebar';
@@ -51,6 +54,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
 
         const { channelIds: updatedChannels, handles: updatedHandles } = readGuideNewContent();
         const channels = subscriptions?.channels ?? [];
+        const activeChannelId = window.location.hash === DECK_HASH ? undefined : getActiveGuideChannelId(channels);
         const byId = new Map(channels.map((channel) => [channel.channelId, channel]));
         for (const channel of channels) {
             if (updatedHandles.has(channel.handle.toLowerCase())) {
@@ -83,6 +87,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
                     href: getGuideChannelPath(channel.channelId),
                     title: channel.title || channel.handle || channel.channelId,
                     avatar: channel.avatar,
+                    active: channel.channelId === activeChannelId,
                     hasNewContent: updatedChannels.has(channel.channelId)
                 }));
                 if (!channels.length) row.message = messages.sidebarGroupNoSubscriptions;

@@ -1,3 +1,5 @@
+import type { SubscriptionChannel } from '../shared/types';
+import { findChannelIdForPage } from './channel-page-parser';
 import { safeDecodeHandle } from './json-utils';
 import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
 import { onYtNavigation } from './spa';
@@ -83,6 +85,10 @@ export function closeOverlayGuideIfNeeded(): void {
 
 export function getGuideChannelPath(channelId: string): string {
     return `/channel/${encodeURIComponent(channelId)}`;
+}
+
+export function getActiveGuideChannelId(channels: readonly SubscriptionChannel[]): string | undefined {
+    return findChannelIdForPage(window.location.pathname, channels);
 }
 
 export function navigateFromGuide(event: MouseEvent, channelId: string): void {

@@ -53,6 +53,11 @@ button:hover {
     background: var(--sidebar-hover);
 }
 
+a[aria-current="page"] {
+    background: var(--yt-spec-badge-chip-background, var(--sidebar-hover));
+    font-weight: 500;
+}
+
 summary:focus-visible,
 a:focus-visible,
 button:focus-visible {
