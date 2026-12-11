@@ -1,4 +1,4 @@
-import type { SubscriptionChannel } from '../shared/types';
+import type { SubscriptionChannel, YouGuideItems } from '../shared/types';
 import { findChannelIdForPage } from './channel-page-parser';
 import { safeDecodeHandle } from './json-utils';
 import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
@@ -7,6 +7,28 @@ import { onYtNavigation } from './spa';
 const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
 let cancelPendingNavigation: (() => void) | undefined;
 let markedSubscriptionsSection: Element | null = null;
+
+export function readYouGuideItems(): YouGuideItems | null {
+    const sections = [
+        ...queryAll(document, YT_SELECTORS.youGuideSection),
+        ...queryAll(document, YT_SELECTORS.youMiniPopupSheet)
+    ];
+    // The feed header can exist before the entries are populated.
+    const readySections = sections.filter((section) =>
+        queryFirst(section, YT_SELECTORS.youHistoryLink)
+        && queryFirst(section, YT_SELECTORS.youListLink)
+        && !queryAll(section, YT_SELECTORS.youCollapsibleEntry).some((row) =>
+            !row.hasAttribute('expanded') && queryFirst(row, YT_SELECTORS.youExpanderTrigger)
+        )
+    );
+    if (!readySections.length) return null;
+
+    return {
+        showYouChannel: readySections.some((section) => queryFirst(section, YT_SELECTORS.youChannelLink)),
+        showYouCourses: readySections.some((section) => queryFirst(section, YT_SELECTORS.youCoursesLink)),
+        showYouPodcasts: readySections.some((section) => queryFirst(section, YT_SELECTORS.youPodcastsLink))
+    };
+}
 
 function findPrimaryGuideSection(sections: Element): Element | undefined {
     return Array.from(sections.children).find(

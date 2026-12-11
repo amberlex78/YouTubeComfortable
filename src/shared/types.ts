@@ -19,7 +19,10 @@ export interface ExtensionSettings {
     showYouVideos: boolean;
     showYouDownloads: boolean;
     showYouCourses: boolean;
+    showYouPodcasts: boolean;
 }
+
+export type YouGuideItems = Pick<ExtensionSettings, 'showYouChannel' | 'showYouCourses' | 'showYouPodcasts'>;
 
 export type SettingKey = keyof ExtensionSettings;
 

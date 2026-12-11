@@ -1,5 +1,5 @@
 import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
-import { GET_YOUTUBE_SIGNED_OUT } from '../shared/messages';
+import { GET_YOUTUBE_POPUP_CONTEXT, type YouTubePopupContext } from '../shared/messages';
 import { COMMENT_FONT_SIZES, isCommentFontSize, isToggleSettingKey } from '../shared/settings';
 import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
 import type { ExtensionSettings, SupportedLocale } from '../shared/types';
@@ -12,20 +12,33 @@ const tabs = document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]');
 const panels = document.querySelectorAll<HTMLElement>('.tab-panel[data-panel]');
 const i18nElements = document.querySelectorAll<HTMLElement>('[data-i18n]');
 const i18nAriaElements = document.querySelectorAll<HTMLElement>('[data-i18n-aria]');
+let youContextRequest = 0;
 
 async function syncYouTab(): Promise<void> {
     const tab = document.querySelector<HTMLButtonElement>('#tab-you');
     if (!tab) return;
 
+    const request = ++youContextRequest;
+    let context: YouTubePopupContext | undefined;
     try {
         const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const signedOut = activeTab?.id === undefined
-            ? undefined
-            : await chrome.tabs.sendMessage(activeTab.id, GET_YOUTUBE_SIGNED_OUT, { frameId: 0 });
-        tab.hidden = signedOut === true;
+        if (activeTab?.id !== undefined) {
+            context = await chrome.tabs.sendMessage(activeTab.id, GET_YOUTUBE_POPUP_CONTEXT, { frameId: 0 });
+        }
     } catch {
         // On pages without the YouTube content script, keep the settings available.
-        tab.hidden = false;
+    }
+    if (request !== youContextRequest) return;
+
+    tab.hidden = context?.signedOut === true;
+    if (tab.hidden && tab.classList.contains('active')) {
+        document.querySelector<HTMLButtonElement>('#tab-settings')?.click();
+    }
+
+    for (const key of ['showYouChannel', 'showYouCourses', 'showYouPodcasts'] as const) {
+        const checkbox = document.querySelector(`[data-setting="${key}"]`);
+        const row = checkbox?.closest<HTMLElement>('.setting-row');
+        if (row) row.hidden = context?.youItems?.[key] === false;
     }
 }
 
@@ -92,6 +105,7 @@ commentFontSize?.addEventListener('change', () => {
 tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
         const target = tab.dataset.tab;
+        if (target === 'you') void syncYouTab();
         tabs.forEach((t) => {
             const isActive = t === tab;
             t.classList.toggle('active', isActive);

@@ -65,7 +65,8 @@ describe('settings normalization and dataset mapping', () => {
             showYouWatchLater: 'ytcYouWatchLater',
             showYouVideos: 'ytcYouVideos',
             showYouDownloads: 'ytcYouDownloads',
-            showYouCourses: 'ytcYouCourses'
+            showYouCourses: 'ytcYouCourses',
+            showYouPodcasts: 'ytcYouPodcasts'
         });
 
         const datasetValues = Object.values(SETTING_TO_DATASET);
@@ -104,6 +105,12 @@ describe('settings normalization and dataset mapping', () => {
         const updated = resolveSettings({ hideNativeSubscriptions: true });
         expect(updated.hideNativeSubscriptions).toBe(true);
         expect(areSettingsEqual(DEFAULT_SETTINGS, updated)).toBe(false);
+    });
+
+    it('keeps podcasts visible by default and accepts an explicit off value', () => {
+        expect(resolveSettings({}).showYouPodcasts).toBe(true);
+        expect(resolveSettings({ showYouPodcasts: 'false' }).showYouPodcasts).toBe(true);
+        expect(resolveSettings({ showYouPodcasts: false }).showYouPodcasts).toBe(false);
     });
 
     it('compares ExtensionSettings objects via areSettingsEqual', () => {

@@ -64,7 +64,8 @@ body {
 }
 
 .tab[hidden],
-.tab-panel[hidden] {
+.tab-panel[hidden],
+.setting-row[hidden] {
     display: none;
 }
 

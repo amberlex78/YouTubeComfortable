@@ -19,7 +19,8 @@ export const uk = Object.freeze({
         showYouWatchLater: 'Переглянути пізніше',
         showYouVideos: 'Ваші відео',
         showYouDownloads: 'Завантаження',
-        showYouCourses: 'Курси'
+        showYouCourses: 'Курси',
+        showYouPodcasts: 'Подкасти'
     }),
     deck: Object.freeze({
         navLabel: 'Відеодека',

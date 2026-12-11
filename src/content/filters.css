@@ -218,6 +218,13 @@ ytd-guide-renderer :is(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]
+        ),
+        /* Подкасти */
+        html[data-ytc-you-podcasts="off"] &:has(
+            a[href="/feed/podcasts"],
+            a[href^="/feed/podcasts?"],
+            a[href="https://www.youtube.com/feed/podcasts"],
+            a[href^="https://www.youtube.com/feed/podcasts?"]
         ) {
             display: none !important;
         }
@@ -289,6 +296,13 @@ ytd-popup-container :is(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]
+        ),
+        /* Подкасти */
+        html[data-ytc-you-podcasts="off"] &:has(
+            a[href="/feed/podcasts"],
+            a[href^="/feed/podcasts?"],
+            a[href="https://www.youtube.com/feed/podcasts"],
+            a[href^="https://www.youtube.com/feed/podcasts?"]
         ) {
             display: none !important;
         }

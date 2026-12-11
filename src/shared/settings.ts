@@ -18,7 +18,8 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     showYouWatchLater: true,
     showYouVideos: true,
     showYouDownloads: true,
-    showYouCourses: true
+    showYouCourses: true,
+    showYouPodcasts: true
 });
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
@@ -35,7 +36,8 @@ export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.f
     showYouWatchLater: 'ytcYouWatchLater',
     showYouVideos: 'ytcYouVideos',
     showYouDownloads: 'ytcYouDownloads',
-    showYouCourses: 'ytcYouCourses'
+    showYouCourses: 'ytcYouCourses',
+    showYouPodcasts: 'ytcYouPodcasts'
 });
 
 export const SETTING_KEYS: readonly SettingKey[] = Object.freeze(

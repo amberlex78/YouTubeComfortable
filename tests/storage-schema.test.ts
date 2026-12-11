@@ -50,13 +50,15 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                 hideShorts: false,
                 hideFooterInfo: false
             });
+            expect(parsed.showYouPodcasts).toBe(true);
         });
 
         it('serializes settings into canonical PersistedSettingsV1 envelope and roundtrips cleanly', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
                 hideExplore: false,
-                showYouPlaylists: false
+                showYouPlaylists: false,
+                showYouPodcasts: false
             };
 
             const persistedDefault = serializeSettings(custom);

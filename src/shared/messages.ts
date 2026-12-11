@@ -1,1 +1,8 @@
-export const GET_YOUTUBE_SIGNED_OUT = 'ytc:get-youtube-signed-out';
+import type { YouGuideItems } from './types';
+
+export const GET_YOUTUBE_POPUP_CONTEXT = 'ytc:get-youtube-popup-context';
+
+export interface YouTubePopupContext {
+    signedOut: boolean;
+    youItems: YouGuideItems | null;
+}

@@ -1,6 +1,6 @@
-const YOU_POPUP_REQUIRED_HISTORY = ':has(a[href="/feed/history"], a[href^="/feed/history?"])';
-const YOU_POPUP_REQUIRED_ITEMS =
-    ':has(a[href="/feed/playlists"], a[href^="/feed/playlists?"], a[href="/playlist?list=WL"], a[href^="/playlist?list=WL&"], a[href="/playlist?list=LL"], a[href^="/playlist?list=LL&"], a[href="/feed/you"], a[href^="/feed/you?"])';
+const YOU_HISTORY_LINK = 'a[href="/feed/history"], a[href^="/feed/history?"]';
+const YOU_LIST_LINK = 'a[href="/feed/playlists"], a[href^="/feed/playlists?"], a[href="/playlist?list=WL"], a[href^="/playlist?list=WL&"], a[href="/playlist?list=LL"], a[href^="/playlist?list=LL&"]';
+const YOU_POPUP_REQUIRED_ITEMS = `:has(${YOU_LIST_LINK}, a[href="/feed/you"], a[href^="/feed/you?"])`;
 const YOU_POPUP_EXCLUDED_MAIN =
     ':not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))';
 
@@ -50,8 +50,16 @@ export const YT_SELECTORS = Object.freeze({
         '#expander-item'
     ],
     youMiniPopupSheet: [
-        `ytd-popup-container yt-sheet-view-model${YOU_POPUP_REQUIRED_HISTORY}${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`,
-        `ytd-popup-container ytd-guide-section-renderer${YOU_POPUP_REQUIRED_HISTORY}${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`
+        `ytd-popup-container yt-sheet-view-model:has(${YOU_HISTORY_LINK})${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`,
+        `ytd-popup-container ytd-guide-section-renderer:has(${YOU_HISTORY_LINK})${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`
+    ],
+    youHistoryLink: [YOU_HISTORY_LINK],
+    youListLink: [YOU_LIST_LINK],
+    youChannelLink: ['a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"]'],
+    youCoursesLink: ['a[href="/feed/courses"], a[href^="/feed/courses?"], a[href^="/feed/courses_"]'],
+    youPodcastsLink: [
+        'a[href="/feed/podcasts"], a[href^="/feed/podcasts?"]',
+        'a[href="https://www.youtube.com/feed/podcasts"], a[href^="https://www.youtube.com/feed/podcasts?"]'
     ],
     ironDropdown: [
         'tp-yt-iron-dropdown'

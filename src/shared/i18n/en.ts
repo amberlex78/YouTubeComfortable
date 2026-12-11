@@ -21,7 +21,8 @@ export const en: LocaleMessages = Object.freeze({
         showYouWatchLater: 'Watch later',
         showYouVideos: 'Your videos',
         showYouDownloads: 'Downloads',
-        showYouCourses: 'Courses'
+        showYouCourses: 'Courses',
+        showYouPodcasts: 'Podcasts'
     }),
     deck: Object.freeze({
         navLabel: 'Video Deck',
