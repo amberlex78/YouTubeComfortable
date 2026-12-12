@@ -40,6 +40,23 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     display: none !important;
 }
 
+/* YouTube кешує зміщення спільної лінії. Прив'язуємо її до активної
+   вкладки в обох станах фільтра, щоб і повернення Shorts не зсувало лінію. */
+yt-tab-group-shape:has(yt-tab-shape[tab-title*="Shorts" i], yt-tab-shape a[href$="/shorts"]) {
+    &:has(yt-tab-shape[aria-selected="true"] .ytTabShapeTabSelected) > .tabGroupShapeSlider {
+        display: none !important;
+    }
+
+    & yt-tab-shape[aria-selected="true"] .ytTabShapeTabSelected::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        bottom: 1px;
+        height: 2px;
+        background-color: currentColor;
+    }
+}
+
 /* В історії переглядів («Усі») залишаємо переглянуті Shorts, щоб їх можна було відкрити за /shorts/<id> */
 html:not([data-ytc-hide-shorts="off"]) :is(
     ytd-reel-shelf-renderer,
