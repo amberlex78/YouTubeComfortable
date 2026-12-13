@@ -647,7 +647,10 @@ function mountDeckShadowUi(
         if (!bridge.ensurePageHost()) {
             return;
         }
-        subscriptionsModal.open({ mode: 'addColumn' });
+        subscriptionsModal.open({
+            mode: 'addColumn',
+            addedChannelIds: new Set(currentState.columns.map(({ channelId }) => channelId))
+        });
     };
 
     btnAddTop.addEventListener('click', openModal);

@@ -133,6 +133,8 @@ export const en: LocaleMessages = Object.freeze({
         deckCleanupSaveError: 'Unsubscribed, but the saved feeds and groups could not be updated.',
         noSearchResults: 'No channels found for "{query}".',
         noSubscriptions: 'No subscriptions found. Make sure you are signed in to YouTube.',
+        allFeedChannelsAdded: 'All subscribed channels are already in the Video Deck.',
+        noAvailableFeedChannels: 'No channels are available to add among the subscriptions loaded so far.',
         loggedOut: 'You are not signed in to YouTube. Sign in to view your subscriptions.',
         unrecognizedFormat:
             'Could not recognize the YouTube subscriptions format. Try refreshing the page or check for extension updates.',

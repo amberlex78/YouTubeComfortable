@@ -15,4 +15,5 @@
 
 ### Fixes
 
+- Hide channels already in the Video Deck from the add-feed picker.
 - Show ungrouped channels even while the default subscriptions list is visible.

@@ -19,7 +19,9 @@ import { createChannelAvatarElement } from './avatar';
 import { holdModalFocus, isolateKeyEvents } from './modal-focus';
 import { createSearchField } from './search-field';
 
-type SubscriptionsModalRequest = { mode: 'addColumn' } | { mode: 'groupMembers'; group: DeckChannelGroup };
+type SubscriptionsModalRequest =
+    | { mode: 'addColumn'; addedChannelIds: ReadonlySet<string> }
+    | { mode: 'groupMembers'; group: DeckChannelGroup };
 
 export interface SubscriptionsModalOptions {
     locale?: SupportedLocale;
@@ -165,6 +167,7 @@ export function createSubscriptionsModal(
     let isLoading = false;
     let allChannels: SubscriptionChannel[] = [];
     let isTruncated = false;
+    let addedChannelIds: ReadonlySet<string> | undefined;
     let group: DeckChannelGroup | undefined;
     let releaseFocus: (() => void) | undefined;
     let loadToken = 0;
@@ -236,9 +239,13 @@ export function createSubscriptionsModal(
             return;
         }
 
-        const total = allChannels.length;
+        const excludedIds = addedChannelIds;
+        const availableChannels = excludedIds
+            ? allChannels.filter((channel) => !excludedIds.has(resolveSubscriptionChannelId(channel)))
+            : allChannels;
+        const total = availableChannels.length;
         const trimmedQuery = search.input.value.trim();
-        const filtered = filterSubscriptionChannels(allChannels, trimmedQuery);
+        const filtered = filterSubscriptionChannels(availableChannels, trimmedQuery);
 
         if (group) {
             syncSelection();
@@ -261,9 +268,13 @@ export function createSubscriptionsModal(
             els.channelList.hidden = true;
             els.stateMessage.hidden = false;
             els.btnRetry.hidden = true;
-            els.messageText.textContent = trimmedQuery
-                ? formatMessage(msg.noSearchResults, { query: trimmedQuery })
-                : msg.noSubscriptions;
+            if (total === 0 && allChannels.length > 0) {
+                els.messageText.textContent = isTruncated ? msg.noAvailableFeedChannels : msg.allFeedChannelsAdded;
+            } else {
+                els.messageText.textContent = trimmedQuery
+                    ? formatMessage(msg.noSearchResults, { query: trimmedQuery })
+                    : msg.noSubscriptions;
+            }
             return;
         }
 
@@ -347,6 +358,7 @@ export function createSubscriptionsModal(
     function open(request: SubscriptionsModalRequest): void {
         if (modalOpen) close();
         modalOpen = true;
+        addedChannelIds = request.mode === 'addColumn' ? request.addedChannelIds : undefined;
         group = request.mode === 'groupMembers' ? request.group : undefined;
         footer.hidden = request.mode !== 'groupMembers';
         title.textContent = msg.modalTitle;
@@ -368,6 +380,7 @@ export function createSubscriptionsModal(
         }
         modalOpen = false;
         loadToken++;
+        addedChannelIds = undefined;
         group = undefined;
         pending.clear();
         checkboxes.clear();
