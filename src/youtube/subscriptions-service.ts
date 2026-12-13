@@ -121,6 +121,7 @@ async function loadSubscriptionsInternal(
     }
 
     let pagesLoaded = 0;
+    let interrupted = false;
     while (!isStale() && pendingTokens.length > 0 && pagesLoaded < MAX_CONTINUATION_PAGES) {
         const nextToken = pendingTokens.shift();
         if (!nextToken || visitedTokens.has(nextToken)) {
@@ -131,6 +132,7 @@ async function loadSubscriptionsInternal(
 
         const contData = await postInnerTubeBrowse({ continuation: nextToken }, ytcfg);
         if (!contData || isStale()) {
+            interrupted = true;
             break;
         }
         if (isLoggedOutResponse(contData, {})) {
@@ -160,7 +162,7 @@ async function loadSubscriptionsInternal(
     const hasUnvisitedTokens = pendingTokens.some(
         (token) => Boolean(token) && !visitedTokens.has(token)
     );
-    const truncated = pagesLoaded >= MAX_CONTINUATION_PAGES && hasUnvisitedTokens;
+    const truncated = interrupted || hasUnvisitedTokens;
 
     const channels = Array.from(channelsMap.values());
     const unrecognizedFormat = isUnrecognizedSubscriptionsPayload(
@@ -183,15 +185,25 @@ async function loadSubscriptionsInternal(
     };
 }
 
-// A subscribed channel can appear after YouTube replaces the entire header.
-// Keep cold sessions lazy and let an existing read finish before checking its snapshot.
-export async function reconcileSubscribedChannel(channelId: string): Promise<void> {
-    if (!channelId || isYtSignedOut()) return;
-    if (inFlightLoad) await inFlightLoad.promise;
-    if (!cachedResult || inFlightLoad || cachedResult.channels.some(
-        (channel) => channel.channelId === channelId || channel.id === channelId
-    )) return;
-    await fetchSubscriptions({ forceRefresh: true });
+// The native control may update before /feed/channels reflects the change.
+export async function confirmSubscriptionChange(
+    channelId: string, subscribed: boolean, isCurrent: () => boolean
+): Promise<boolean> {
+    for (const delay of [0, 600, 1600]) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        if (!channelId || !isCurrent() || isYtSignedOut()) return false;
+        try {
+            const result = await fetchSubscriptions({ forceRefresh: !inFlightLoad });
+            if (!isCurrent() || result.loggedOut) return false;
+            if (result.unrecognizedFormat || !cachedResult) continue;
+            const present = result.channels.some((channel) =>
+                channel.channelId === channelId || channel.id === channelId);
+            if (present === subscribed && (present || !result.truncated)) return true;
+        } catch {
+            // Retry transient failures within the same bounded window.
+        }
+    }
+    return false;
 }
 
 export async function fetchSubscriptions({

@@ -3,9 +3,9 @@ import type { FetchSubscriptionsResult } from '../src/shared/types';
 import * as innertubeClient from '../src/youtube/innertube-client';
 import { isYtSignedOut } from '../src/youtube/session';
 import {
+    confirmSubscriptionChange,
     fetchSubscriptions,
     getCachedSubscriptions,
-    reconcileSubscribedChannel,
     resetSubscriptionsServiceState,
     subscribeSubscriptions,
     unsubscribeFromChannel
@@ -81,31 +81,56 @@ describe('youtube/subscriptions-service', () => {
 
     afterEach(() => {
         resetSubscriptionsServiceState();
+        vi.useRealTimers();
         vi.unstubAllGlobals();
     });
 
-    it('refreshes missing subscriptions once and shares the fresh list with readers and listeners', async () => {
+    it.each([true, false])('shares a single refresh when the list already reflects the change (%s)', async (subscribed) => {
         const load = vi.mocked(innertubeClient.fetchYouTubeInitialPage);
-        await reconcileSubscribedChannel('UC_NEW');
-        expect(load).not.toHaveBeenCalled();
-        for (const ids of [['UC_OLD'], ['UC_OLD', 'UC_NEW']]) {
-            load.mockResolvedValueOnce({
-                ok: true, initialData: createInitialChannelsPayload(ids), ytcfg: MOCK_YTCFG
-            });
-        }
-        await fetchSubscriptions();
-        await reconcileSubscribedChannel('UC_OLD');
-        expect(load).toHaveBeenCalledTimes(1);
+        load.mockResolvedValueOnce({
+            ok: true,
+            initialData: createInitialChannelsPayload(subscribed ? ['UC_OTHER', 'UC_NEW'] : ['UC_OTHER']),
+            ytcfg: MOCK_YTCFG
+        });
         const listener = vi.fn();
         subscribeSubscriptions(listener);
-        const first = reconcileSubscribedChannel('UC_NEW');
-        const second = reconcileSubscribedChannel('UC_NEW');
+        const confirmation = confirmSubscriptionChange('UC_NEW', subscribed, () => true);
+        const secondConfirmation = confirmSubscriptionChange('UC_NEW', subscribed, () => true);
         const result = await fetchSubscriptions();
-        await Promise.all([first, second]);
-        expect(result.channels.map(channel => channel.channelId)).toContain('UC_NEW');
-        expect(listener).toHaveBeenCalledWith(result);
-        expect(getCachedSubscriptions()).toEqual(result);
+
+        await expect(confirmation).resolves.toBe(true);
+        await expect(secondConfirmation).resolves.toBe(true);
+        expect(listener).toHaveBeenCalledExactlyOnceWith(result);
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([true, false])('publishes native subscription changes after a stale response (%s)', async (subscribed) => {
+        vi.useFakeTimers();
+        const load = vi.mocked(innertubeClient.fetchYouTubeInitialPage);
+        for (const present of [!subscribed, subscribed]) {
+            load.mockResolvedValueOnce({
+                ok: true, initialData: createInitialChannelsPayload(present ? ['UC_OTHER', 'UC_NEW'] : ['UC_OTHER']),
+                ytcfg: MOCK_YTCFG
+            });
+        }
+        const listener = vi.fn();
+        subscribeSubscriptions(listener);
+        const confirmation = confirmSubscriptionChange('UC_NEW', subscribed, () => true);
+        await vi.runAllTimersAsync();
+        expect(await confirmation).toBe(true);
         expect(load).toHaveBeenCalledTimes(2);
+        expect(listener).toHaveBeenLastCalledWith(getCachedSubscriptions());
+        expect((await fetchSubscriptions()).channels.some(channel => channel.channelId === 'UC_NEW')).toBe(subscribed);
+    });
+
+    it('ignores an unsubscribe superseded while loading', async () => {
+        vi.mocked(innertubeClient.fetchYouTubeInitialPage).mockResolvedValueOnce({
+            ok: true, initialData: createInitialChannelsPayload(['UC_OTHER']), ytcfg: MOCK_YTCFG
+        });
+        let current = true;
+        const confirmation = confirmSubscriptionChange('UC_NEW', false, () => current);
+        current = false;
+        expect(await confirmation).toBe(false);
     });
 
     it('blocks guest reads and clears the previous session cache without fetching', async () => {

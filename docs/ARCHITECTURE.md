@@ -83,7 +83,13 @@ Check the target selector, adapter marker, and matching CSS in order. For guide 
 
 [subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the subscription cache and publishes fresh results through `subscribeSubscriptions`. The sidebar and Channels tab subscribe to updates. The group editor reads the same service when opened. Ordinary reads join an in-flight load before falling back to the cached result.
 
-### Unsubscribe sequence
+### Subscription changes on YouTube pages
+
+1. [channel-page.ts](../src/youtube/channel-page.ts) observes the native subscription control on channel and video pages. The coordinator starts a confirmation when it observes a state change for the same channel. Opening a channel or editing its group memberships does not trigger this refresh.
+2. The service joins a current subscription load or starts a fresh read of `/feed/channels`. YouTube can update its button before the list catches up. Start the first attempt immediately and, if needed, retry after pauses of 600 ms and 1,600 ms. Each pause starts after the preceding attempt finishes. Stop when the list confirms the change or a newer change for that channel supersedes it. A paginated list can require multiple requests per attempt.
+3. The sidebar and Channels tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then removes all its group memberships in one local storage mutation.
+
+### Unsubscribing from the Video Deck
 
 1. The service serializes unsubscribe operations and combines duplicate requests for a channel. A revision counter rejects reads started before a mutation.
 2. After confirmation, send one POST with the context from the subscription list. Keep endpoints and authorization out of the UI. The mutation parser checks `updateSubscribeButtonAction` for the matching channel ID and `subscribed: false`. This confirmation avoids polling.

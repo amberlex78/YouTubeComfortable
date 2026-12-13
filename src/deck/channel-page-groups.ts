@@ -4,9 +4,9 @@ import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckState } from '../shared/types';
 import { observeYouTubeChannelPage, type YouTubeChannelPage } from '../youtube/channel-page';
 import { getYtLanguage, isYtDarkTheme, observeYtTheme } from '../youtube/spa';
-import { reconcileSubscribedChannel } from '../youtube/subscriptions-service';
+import { confirmSubscriptionChange } from '../youtube/subscriptions-service';
 import deckShadowStyles from './deck-shadow.css';
-import { createChannelGroup, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
+import { createChannelGroup, removeChannelFromGroups, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
 import { createAnchoredPopover } from './ui/anchored-popover';
 import { createChannelGroupPicker } from './ui/channel-group-picker';
 import type { SaveGroupOutcome } from './ui/group-form';
@@ -84,16 +84,11 @@ export function initChannelPageGroups(): void {
         if (!receivedStorageChange) applyState(next);
     }).catch(() => undefined);
 
-    function syncSubscription(channelId: string): void {
-        void reconcileSubscribedChannel(channelId).catch(() => undefined);
-    }
-
     async function changeMembership(groupId: string, member: boolean): Promise<boolean> {
         if (!page?.subscribed || !page.channelId) return false;
         const id = page.channelId;
         try {
             applyState(await mutateDeckState((current) => setChannelGroupMembership(current, groupId, id, member)));
-            if (member) syncSubscription(id);
             return true;
         } catch {
             return false;
@@ -119,7 +114,6 @@ export function initChannelPageGroups(): void {
                 return channelId ? setChannelGroupMembership(created, id, channelId, true) : created;
             });
             applyState(next);
-            if (!rejected && channelId) syncSubscription(channelId);
             return rejected ?? { ok: true, groupId: id };
         } catch {
             return { ok: false, reason: 'saveFailed' };
@@ -154,6 +148,25 @@ export function initChannelPageGroups(): void {
         });
     });
 
+    // The same identity survives temporary header removal and async ID resolution.
+    let observed: YouTubeChannelPage | undefined;
+    const pending = new Map<string, YouTubeChannelPage>();
+
+    async function syncChange(source: YouTubeChannelPage): Promise<void> {
+        const id = await source.resolveChannelId;
+        if (!id) return;
+        pending.set(id, source);
+        const isCurrent = () => pending.get(id) === source;
+        try {
+            const confirmed = await confirmSubscriptionChange(id, source.subscribed, isCurrent);
+            if (confirmed && !source.subscribed) {
+                await mutateDeckState((current) => isCurrent() ? removeChannelFromGroups(current, id) : current);
+            }
+        } finally {
+            if (isCurrent()) pending.delete(id);
+        }
+    }
+
     observeYouTubeChannelPage((next) => {
         const previous = page;
         if (previous?.row !== next?.row) {
@@ -169,10 +182,11 @@ export function initChannelPageGroups(): void {
         if (!next) return;
         const moved = next.row.lastElementChild !== host;
         if (moved) next.row.append(host);
-        if (next.subscribed && next.channelId &&
-            (!previous?.subscribed || previous.channelId !== next.channelId)) {
-            syncSubscription(next.channelId);
+        const sameChannel = observed?.resolveChannelId === next.resolveChannelId;
+        if (sameChannel && observed?.subscribed !== next.subscribed) {
+            void syncChange(next).catch(() => undefined);
         }
+        observed = next;
         if (moved || previous?.subscribed !== next.subscribed || previous?.channelId !== next.channelId
             || previous?.loading !== next.loading || button.lang !== getYtLanguage()) {
             button.lang = getYtLanguage();

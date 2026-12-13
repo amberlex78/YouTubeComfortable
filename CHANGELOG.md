@@ -17,4 +17,4 @@
 
 - Hide channels already in the Video Deck from the add-feed picker.
 - Show ungrouped channels even while the default subscriptions list is visible.
-- Refresh subscriptions automatically when a newly subscribed channel is missing from the list, so it can appear in the sidebar, Channels tab, and group editor.
+- Show newly subscribed channels in «Без групи» (Ungrouped) and in the Video Deck’s Channels tab automatically. Unsubscribing on YouTube removes the channel from all groups and updates both views without a manual refresh.
