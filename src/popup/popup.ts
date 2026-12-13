@@ -1,5 +1,7 @@
 import { DEFAULT_LOCALE, getPopupMessages } from '../shared/i18n';
-import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
+import {
+    loadDeckState, loadSettingsState, subscribeDeckState, subscribeSettings, updateSetting
+} from '../shared/storage';
 import type { ExtensionSettings, SettingKey, SettingsState } from '../shared/types';
 import { readPopupContext } from './popup-context';
 import { createPopupView } from './popup-view';
@@ -51,6 +53,20 @@ async function initPopup(): Promise<void> {
     };
     renderSettings();
     void syncContext(initialContext);
+
+    function renderGroupsHint(hasGroups: boolean): void {
+        view.setSettingDescription('hideSubscriptionGroups', hasGroups ? undefined : messages.subscriptionGroupsHint);
+    }
+
+    let receivedDeckUpdate = false;
+    const unsubscribeDeck = subscribeDeckState(({ groups }) => {
+        receivedDeckUpdate = true;
+        renderGroupsHint(groups.length > 0);
+    });
+    window.addEventListener('pagehide', unsubscribeDeck, { once: true });
+    void loadDeckState().then(({ groups }) => {
+        if (!receivedDeckUpdate) renderGroupsHint(groups.length > 0);
+    }).catch(() => undefined);
 
     async function syncContext(request = readPopupContext()): Promise<void> {
         const revision = ++contextRequest;

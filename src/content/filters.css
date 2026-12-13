@@ -89,6 +89,10 @@ html[data-ytc-hide-native-subscriptions="on"] [data-ytc-native-subscriptions] {
     display: none !important;
 }
 
+html[data-ytc-hide-subscription-groups="on"] [data-ytc-subscription-groups] {
+    display: none !important;
+}
+
 /* === 2. Блок «Що нового» (Explore) у бічному меню === */
 html:not([data-ytc-hide-explore="off"]) ytd-guide-section-renderer:has(
     a[href="/gaming"],

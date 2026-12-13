@@ -14,6 +14,8 @@ export const en: LocaleMessages = Object.freeze({
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Explore',
         hideNativeSubscriptions: 'Default subscriptions',
+        hideSubscriptionGroups: 'Subscription groups',
+        subscriptionGroupsHint: 'Create groups in Video Deck',
         hideMoreFromYt: 'More from YouTube',
         hideReportHistory: 'Report history',
         hideFooterInfo: 'Footer info',

@@ -8,6 +8,7 @@ export interface ExtensionSettings {
     commentFontSize: CommentFontSize;
     hideShorts: boolean;
     hideNativeSubscriptions: boolean;
+    hideSubscriptionGroups: boolean;
     hideExplore: boolean;
     hideMoreFromYt: boolean;
     hideReportHistory: boolean;

@@ -12,6 +12,8 @@ export const uk = Object.freeze({
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Що нового',
         hideNativeSubscriptions: 'Стандартні підписки',
+        hideSubscriptionGroups: 'Групи підписок',
+        subscriptionGroupsHint: 'Створюйте групи у Відеодеці',
         hideMoreFromYt: 'Більше з YouTube',
         hideReportHistory: 'Історія скарг',
         hideFooterInfo: 'Інформація',

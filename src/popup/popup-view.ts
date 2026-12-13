@@ -26,6 +26,7 @@ export function createPopupView(options: {
 }) {
     const { tabList, content, messages } = options;
     const rows = new Map<SettingKey, HTMLLabelElement>();
+    const descriptions = new Map<SettingKey, HTMLParagraphElement>();
     const switches = new Map<Exclude<SettingKey, 'commentFontSize'>, HTMLInputElement>();
     const fontSize = createElement('select', 'setting-select');
     fontSize.replaceChildren(...COMMENT_FONT_SIZES.map((size) =>
@@ -131,6 +132,28 @@ export function createPopupView(options: {
         renderSettings(settings: ExtensionSettings): void {
             for (const [key, input] of switches) input.checked = settings[key];
             fontSize.value = settings.commentFontSize;
+        },
+        setSettingDescription(key: SettingKey, text: string | undefined): void {
+            const row = rows.get(key);
+            const control = key === 'commentFontSize' ? fontSize : switches.get(key);
+            if (!row || !control) return;
+
+            let description = descriptions.get(key);
+            if (text === undefined) {
+                description?.remove();
+                descriptions.delete(key);
+                control.removeAttribute('aria-describedby');
+                return;
+            }
+
+            if (!description) {
+                description = createElement('p', 'setting-description');
+                description.id = `description-${key}`;
+                descriptions.set(key, description);
+                row.after(description);
+                control.setAttribute('aria-describedby', description.id);
+            }
+            description.textContent = text;
         },
         renderContext(context: YouTubePopupContext | undefined): void {
             if (context?.signedOut && activeTab === youTab) {

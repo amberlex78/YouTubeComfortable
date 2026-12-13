@@ -55,6 +55,7 @@ describe('settings normalization and dataset mapping', () => {
             commentFontSize: 'ytcCommentFontSize',
             hideShorts: 'ytcHideShorts',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
+            hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
             hideExplore: 'ytcHideExplore',
             hideMoreFromYt: 'ytcHideMoreYt',
             hideReportHistory: 'ytcHideReportHistory',
@@ -105,6 +106,18 @@ describe('settings normalization and dataset mapping', () => {
         const updated = resolveSettings({ hideNativeSubscriptions: true });
         expect(updated.hideNativeSubscriptions).toBe(true);
         expect(areSettingsEqual(DEFAULT_SETTINGS, updated)).toBe(false);
+    });
+
+    it('keeps subscription groups and native subscriptions independently visible by default', () => {
+        expect(resolveSettings({}).hideSubscriptionGroups).toBe(false);
+        expect(resolveSettings({ hideSubscriptionGroups: true })).toMatchObject({
+            hideSubscriptionGroups: true,
+            hideNativeSubscriptions: false
+        });
+        expect(resolveSettings({ hideNativeSubscriptions: true, hideSubscriptionGroups: 'true' })).toMatchObject({
+            hideSubscriptionGroups: false,
+            hideNativeSubscriptions: true
+        });
     });
 
     it('keeps podcasts visible by default and accepts an explicit off value', () => {
