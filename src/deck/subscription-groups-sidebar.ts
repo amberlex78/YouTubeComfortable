@@ -164,7 +164,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     }
 
     function applySettings(settings: ExtensionSettings): void {
-        showUngrouped = settings.hideNativeSubscriptions && !settings.hideSubscriptionGroups;
+        showUngrouped = !settings.hideSubscriptionGroups;
         render();
     }
     let settingsChanged = false;
