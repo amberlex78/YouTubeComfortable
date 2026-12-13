@@ -10,6 +10,8 @@
 
 Follow your favorite YouTube channels side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
+![Video Deck showing three channel feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
+
 ## What you can do
 
 - **Build a personal video dashboard.** Give each channel its own column of recent videos. Drag columns to reorder them and refresh each feed independently.
@@ -18,6 +20,20 @@ Follow your favorite YouTube channels side by side in **Video Deck**, organize s
 - **Customize YouTube.** Hide Shorts, channel banners, sidebar sections, or individual items under You. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
+
+<details>
+<summary>View the Channels tab and subscription groups</summary>
+
+![The Channels tab lists seven subscriptions with group labels beside an expanded sidebar](docs/images/channels.png)
+
+</details>
+
+<details>
+<summary>View the extension settings on a channel page</summary>
+
+![The Sections tab hides Shorts and default subscriptions while keeping subscription groups visible](docs/images/popup.png)
+
+</details>
 
 ## Install from source
 
