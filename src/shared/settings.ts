@@ -52,6 +52,12 @@ export function isToggleSettingKey(key: string): key is Exclude<SettingKey, 'com
     return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === 'boolean';
 }
 
+// The popup always means "hide", while showYou settings store visibility.
+// The same conversion applies when reading and writing.
+export function convertHideToggle(key: Exclude<SettingKey, 'commentFontSize'>, value: boolean): boolean {
+    return key.startsWith('showYou') ? !value : value;
+}
+
 export function isCommentFontSize(value: unknown): value is CommentFontSize {
     return COMMENT_FONT_SIZES.some((size) => size === value);
 }

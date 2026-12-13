@@ -3,9 +3,11 @@ import type { LocaleMessages } from './uk';
 export const en: LocaleMessages = Object.freeze({
     popup: Object.freeze({
         tabsAriaLabel: 'Extension sections',
-        tabFilters: 'Filters',
-        tabYou: 'You',
-        sectionHideBlocks: 'Hide sections',
+        tabSections: 'Sections',
+        tabYou: '“You” section',
+        tabPage: 'Page',
+        sectionHide: 'Hide',
+        sectionHideSections: 'Hide sections',
         hidePageHeaderBanner: 'Channel banner',
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Explore',
@@ -15,7 +17,7 @@ export const en: LocaleMessages = Object.freeze({
         hideFooterInfo: 'Footer info',
         commentFontSize: 'Comment font size',
         commentFontSizeDefault: 'YouTube default',
-        sectionShowInMenu: 'Show in menu',
+        sectionHideInYou: 'Hide in this section',
         showYouChannel: 'Your channel',
         showYouPlaylists: 'Playlists',
         showYouWatchLater: 'Watch later',

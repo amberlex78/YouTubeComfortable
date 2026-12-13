@@ -52,7 +52,7 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(isSupportedLocale('__proto__')).toBe(false);
         expect(isSupportedLocale(null)).toBe(false);
 
-        expect(isPopupMessageKey('tabFilters')).toBe(true);
+        expect(isPopupMessageKey('tabSections')).toBe(true);
         expect(isPopupMessageKey('hideShorts')).toBe(true);
         expect(isPopupMessageKey('unknownKey')).toBe(false);
         expect(isPopupMessageKey('__proto__')).toBe(false);
@@ -115,8 +115,8 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
             }
         }
 
-        expect(getPopupMessages('uk').tabFilters).toBe('Фільтри');
-        expect(getPopupMessages('en').tabFilters).toBe('Filters');
+        expect(getPopupMessages('uk').tabSections).toBe('Розділи');
+        expect(getPopupMessages('en').tabSections).toBe('Sections');
         expect(getDeckMessages('uk').navLabel).toBe('Відеодека');
         expect(getDeckMessages('en').navLabel).toBe('Video Deck');
     });

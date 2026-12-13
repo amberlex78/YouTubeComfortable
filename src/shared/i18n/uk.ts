@@ -1,9 +1,11 @@
 export const uk = Object.freeze({
     popup: Object.freeze({
         tabsAriaLabel: 'Розділи розширення',
-        tabFilters: 'Фільтри',
-        tabYou: 'Ви',
-        sectionHideBlocks: 'Приховувати блоки',
+        tabSections: 'Розділи',
+        tabYou: 'Розділ «Ви»',
+        tabPage: 'Сторінка',
+        sectionHide: 'Приховувати',
+        sectionHideSections: 'Приховувати розділи',
         hidePageHeaderBanner: 'Банер каналу',
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Що нового',
@@ -13,7 +15,7 @@ export const uk = Object.freeze({
         hideFooterInfo: 'Інформація',
         commentFontSize: 'Розмір шрифту коментарів',
         commentFontSizeDefault: 'Як на YouTube',
-        sectionShowInMenu: 'Показувати в меню',
+        sectionHideInYou: 'Приховувати у розділі',
         showYouChannel: 'Ваш канал',
         showYouPlaylists: 'Списки відтворення',
         showYouWatchLater: 'Переглянути пізніше',

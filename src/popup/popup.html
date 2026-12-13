@@ -24,7 +24,7 @@
                 <circle cx="15" cy="12" r="2" fill="#ffffff"></circle>
                 <circle cx="10" cy="18" r="2" fill="#ffffff"></circle>
             </svg>
-            <span data-i18n="tabFilters">Фільтри</span>
+            <span data-i18n="tabSections">Розділи</span>
         </button>
 
         <button
@@ -41,20 +41,30 @@
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
             </svg>
-            <span data-i18n="tabYou">Ви</span>
+            <span data-i18n="tabYou">Розділ «Ви»</span>
+        </button>
+
+        <button
+            type="button"
+            id="tab-page"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-page"
+            data-tab="page"
+        >
+            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M3 9h18"></path>
+            </svg>
+            <span data-i18n="tabPage">Сторінка</span>
         </button>
     </header>
 
     <main id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings">
-        <div class="section-caption" data-i18n="sectionHideBlocks">Приховувати блоки</div>
+        <div class="section-caption" data-i18n="sectionHideSections">Приховувати розділи</div>
 
         <div class="settings-list">
-            <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="hidePageHeaderBanner" checked>
-                <span class="switch" aria-hidden="true"></span>
-                <span class="setting-label" data-i18n="hidePageHeaderBanner">Банер каналу</span>
-            </label>
-
             <label class="setting-row">
                 <input type="checkbox" class="setting-checkbox" data-setting="hideShorts" checked>
                 <span class="switch" aria-hidden="true"></span>
@@ -91,58 +101,70 @@
                 <span class="setting-label" data-i18n="hideFooterInfo">Інформація</span>
             </label>
         </div>
-        <div class="settings-list watch-settings">
-            <label class="setting-row">
-                <span class="setting-label" data-i18n="commentFontSize">Розмір шрифту коментарів</span>
-                <select id="comment-font-size" class="setting-select" disabled></select>
-            </label>
-        </div>
     </main>
 
     <main id="panel-you" class="tab-panel" role="tabpanel" aria-labelledby="tab-you" data-panel="you" hidden>
-        <div class="section-caption" data-i18n="sectionShowInMenu">Показувати в меню</div>
+        <div class="section-caption" data-i18n="sectionHideInYou">Приховувати у розділі</div>
 
         <div class="settings-list">
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouChannel" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouChannel">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouChannel">Ваш канал</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouPlaylists" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouPlaylists">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouPlaylists">Списки відтворення</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouWatchLater" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouWatchLater">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouWatchLater">Переглянути пізніше</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouVideos" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouVideos">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouVideos">Ваші відео</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouDownloads" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouDownloads">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouDownloads">Завантаження</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouCourses" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouCourses">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouCourses">Курси</span>
             </label>
 
             <label class="setting-row">
-                <input type="checkbox" class="setting-checkbox" data-setting="showYouPodcasts" checked>
+                <input type="checkbox" class="setting-checkbox" data-setting="showYouPodcasts">
                 <span class="switch" aria-hidden="true"></span>
                 <span class="setting-label" data-i18n="showYouPodcasts">Подкасти</span>
+            </label>
+        </div>
+    </main>
+
+    <main id="panel-page" class="tab-panel" role="tabpanel" aria-labelledby="tab-page" data-panel="page" hidden>
+        <div class="section-caption" data-i18n="sectionHide">Приховувати</div>
+
+        <div class="settings-list">
+            <label class="setting-row">
+                <input type="checkbox" class="setting-checkbox" data-setting="hidePageHeaderBanner" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="setting-label" data-i18n="hidePageHeaderBanner">Банер каналу</span>
+            </label>
+        </div>
+        <div class="settings-list watch-settings">
+            <label class="setting-row">
+                <span class="setting-label" data-i18n="commentFontSize">Розмір шрифту коментарів</span>
+                <select id="comment-font-size" class="setting-select" disabled></select>
             </label>
         </div>
     </main>

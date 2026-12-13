@@ -1,6 +1,6 @@
 import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
 import { GET_YOUTUBE_POPUP_CONTEXT, type YouTubePopupContext } from '../shared/messages';
-import { COMMENT_FONT_SIZES, isCommentFontSize, isToggleSettingKey } from '../shared/settings';
+import { COMMENT_FONT_SIZES, convertHideToggle, isCommentFontSize, isToggleSettingKey } from '../shared/settings';
 import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
 import type { ExtensionSettings, SupportedLocale } from '../shared/types';
 
@@ -71,7 +71,7 @@ function renderSettings(settings: ExtensionSettings): void {
     checkboxes.forEach((checkbox) => {
         const key = checkbox.dataset.setting;
         if (key && isToggleSettingKey(key)) {
-            checkbox.checked = settings[key];
+            checkbox.checked = convertHideToggle(key, settings[key]);
         }
     });
     if (commentFontSize) {
@@ -93,7 +93,7 @@ checkboxes.forEach((checkbox) => {
         if (!key || !isToggleSettingKey(key)) {
             return;
         }
-        void updateSetting(key, checkbox.checked);
+        void updateSetting(key, convertHideToggle(key, checkbox.checked));
     });
 });
 

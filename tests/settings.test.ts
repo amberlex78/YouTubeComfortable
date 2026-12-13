@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     areSettingsEqual,
     COMMENT_FONT_SIZES,
+    convertHideToggle,
     DEFAULT_SETTINGS,
     isSettingKey,
     isToggleSettingKey,
@@ -9,6 +10,15 @@ import {
     SETTING_KEYS,
     SETTING_TO_DATASET
 } from '../src/shared/settings';
+
+it('maps hide switches to stored settings in both directions', () => {
+    for (const value of [true, false]) {
+        expect(convertHideToggle('showYouChannel', value)).toBe(!value);
+        expect(convertHideToggle('showYouPlaylists', value)).toBe(!value);
+        expect(convertHideToggle('hidePageHeaderBanner', value)).toBe(value);
+        expect(convertHideToggle('hideShorts', value)).toBe(value);
+    }
+});
 
 describe('settings normalization and dataset mapping', () => {
     it('returns all default values when storage input is empty or invalid', () => {
