@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
     areSettingsEqual,
     COMMENT_FONT_SIZES,
-    convertHideToggle,
     DEFAULT_SETTINGS,
     isSettingKey,
     isToggleSettingKey,
@@ -10,15 +9,6 @@ import {
     SETTING_KEYS,
     SETTING_TO_DATASET
 } from '../src/shared/settings';
-
-it('maps hide switches to stored settings in both directions', () => {
-    for (const value of [true, false]) {
-        expect(convertHideToggle('showYouChannel', value)).toBe(!value);
-        expect(convertHideToggle('showYouPlaylists', value)).toBe(!value);
-        expect(convertHideToggle('hidePageHeaderBanner', value)).toBe(value);
-        expect(convertHideToggle('hideShorts', value)).toBe(value);
-    }
-});
 
 describe('settings normalization and dataset mapping', () => {
     it('returns all default values when storage input is empty or invalid', () => {
@@ -39,8 +29,8 @@ describe('settings normalization and dataset mapping', () => {
             hideMoreFromYt: null,
             hideReportHistory: false,
             hidePageHeaderBanner: false,
-            showYouPlaylists: false,
-            showYouCourses: { nested: true },
+            hideYouPlaylists: false,
+            hideYouCourses: { nested: true },
             unknownExtraKey: true
         });
 
@@ -48,7 +38,7 @@ describe('settings normalization and dataset mapping', () => {
             ...DEFAULT_SETTINGS,
             hideReportHistory: false,
             hidePageHeaderBanner: false,
-            showYouPlaylists: false
+            hideYouPlaylists: false
         });
         expect('enabled' in resolved).toBe(false);
         expect('unknownExtraKey' in resolved).toBe(false);
@@ -70,13 +60,13 @@ describe('settings normalization and dataset mapping', () => {
             hideReportHistory: 'ytcHideReportHistory',
             hideFooterInfo: 'ytcHideFooterInfo',
             hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
-            showYouChannel: 'ytcYouChannel',
-            showYouPlaylists: 'ytcYouPlaylists',
-            showYouWatchLater: 'ytcYouWatchLater',
-            showYouVideos: 'ytcYouVideos',
-            showYouDownloads: 'ytcYouDownloads',
-            showYouCourses: 'ytcYouCourses',
-            showYouPodcasts: 'ytcYouPodcasts'
+            hideYouChannel: 'ytcHideYouChannel',
+            hideYouPlaylists: 'ytcHideYouPlaylists',
+            hideYouWatchLater: 'ytcHideYouWatchLater',
+            hideYouVideos: 'ytcHideYouVideos',
+            hideYouDownloads: 'ytcHideYouDownloads',
+            hideYouCourses: 'ytcHideYouCourses',
+            hideYouPodcasts: 'ytcHideYouPodcasts'
         });
 
         const datasetValues = Object.values(SETTING_TO_DATASET);
@@ -89,7 +79,7 @@ describe('settings normalization and dataset mapping', () => {
     it('validates setting keys via isSettingKey', () => {
         expect(isSettingKey('hideShorts')).toBe(true);
         expect(isSettingKey('hidePageHeaderBanner')).toBe(true);
-        expect(isSettingKey('showYouCourses')).toBe(true);
+        expect(isSettingKey('hideYouCourses')).toBe(true);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);
         expect(isSettingKey('commentFontSize')).toBe(true);
@@ -118,9 +108,9 @@ describe('settings normalization and dataset mapping', () => {
     });
 
     it('keeps podcasts visible by default and accepts an explicit off value', () => {
-        expect(resolveSettings({}).showYouPodcasts).toBe(true);
-        expect(resolveSettings({ showYouPodcasts: 'false' }).showYouPodcasts).toBe(true);
-        expect(resolveSettings({ showYouPodcasts: false }).showYouPodcasts).toBe(false);
+        expect(resolveSettings({}).hideYouPodcasts).toBe(false);
+        expect(resolveSettings({ hideYouPodcasts: 'false' }).hideYouPodcasts).toBe(false);
+        expect(resolveSettings({ hideYouPodcasts: true }).hideYouPodcasts).toBe(true);
     });
 
     it('compares ExtensionSettings objects via areSettingsEqual', () => {

@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { POPUP_TABS } from '../src/popup/popup-config';
 import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_LOCALE,
@@ -121,17 +120,23 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(getDeckMessages('en').navLabel).toBe('Video Deck');
     });
 
-    it('matches every data-i18n and data-i18n-aria attribute in popup.html to a valid popup dictionary key', () => {
-        const htmlPath = path.resolve(__dirname, '../src/popup/popup.html');
-        const html = readFileSync(htmlPath, 'utf8');
+    it('uses unique popup tabs and includes every setting once with valid translations', () => {
+        expect(new Set(POPUP_TABS.map(({ id }) => id)).size).toBe(POPUP_TABS.length);
 
-        const attrMatches = [...html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)];
-        expect(attrMatches.length).toBeGreaterThan(0);
-
-        for (const match of attrMatches) {
-            const key = match[1];
-            expect(isPopupMessageKey(key), `missing i18n key "${key}" in dictionaries`).toBe(true);
+        const settings: string[] = [];
+        for (const { title, groups } of POPUP_TABS) {
+            expect(isPopupMessageKey(title)).toBe(true);
+            for (const group of groups) {
+                if ('caption' in group) expect(isPopupMessageKey(group.caption)).toBe(true);
+                settings.push(...group.settings);
+            }
         }
+        expect(settings.sort()).toEqual([...SETTING_KEYS].sort());
+        expect(POPUP_TABS.find(({ id }) => id === 'page')?.groups)
+            .toEqual([
+                { caption: 'sectionHide', settings: ['hidePageHeaderBanner'] },
+                { settings: ['commentFontSize'] }
+            ]);
     });
 });
 

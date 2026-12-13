@@ -16,8 +16,10 @@ export const STORAGE_KEYS = Object.freeze({
 
 export const CURRENT_SCHEMA_VERSION = 1;
 
-export interface PersistedSettingsV1 {
-    version: typeof CURRENT_SCHEMA_VERSION;
+export const SETTINGS_SCHEMA_VERSION = 2;
+
+export interface PersistedSettingsV2 {
+    version: typeof SETTINGS_SCHEMA_VERSION;
     locale: SupportedLocale;
     settings: ExtensionSettings;
 }
@@ -30,10 +32,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV1 {
+export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV2 {
     return (
         isPlainObject(rawEntry) &&
-        rawEntry.version === CURRENT_SCHEMA_VERSION &&
+        rawEntry.version === SETTINGS_SCHEMA_VERSION &&
         isSupportedLocale(rawEntry.locale) &&
         isPlainObject(rawEntry.settings)
     );
@@ -48,8 +50,29 @@ export function isCanonicalDeckEnvelope(rawEntry: unknown): rawEntry is Persiste
     );
 }
 
+const V1_VISIBILITY_KEYS = {
+    hideYouChannel: 'showYouChannel',
+    hideYouPlaylists: 'showYouPlaylists',
+    hideYouWatchLater: 'showYouWatchLater',
+    hideYouVideos: 'showYouVideos',
+    hideYouDownloads: 'showYouDownloads',
+    hideYouCourses: 'showYouCourses',
+    hideYouPodcasts: 'showYouPodcasts'
+} as const;
+
+function migrateSettingsV1(raw: unknown): unknown {
+    if (!isPlainObject(raw)) return raw;
+
+    const migrated = { ...raw };
+    for (const [hideKey, showKey] of Object.entries(V1_VISIBILITY_KEYS)) {
+        const visible = raw[showKey];
+        migrated[hideKey] = typeof visible === 'boolean' ? !visible : undefined;
+    }
+    return migrated;
+}
+
 export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
-    if (!isPlainObject(rawEntry) || rawEntry.version !== CURRENT_SCHEMA_VERSION) {
+    if (!isPlainObject(rawEntry) || (rawEntry.version !== 1 && rawEntry.version !== SETTINGS_SCHEMA_VERSION)) {
         return {
             settings: { ...DEFAULT_SETTINGS },
             locale: DEFAULT_LOCALE
@@ -57,7 +80,7 @@ export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
     }
 
     return {
-        settings: 'settings' in rawEntry ? resolveSettings(rawEntry.settings) : { ...DEFAULT_SETTINGS },
+        settings: resolveSettings(rawEntry.version === 1 ? migrateSettingsV1(rawEntry.settings) : rawEntry.settings),
         locale: isSupportedLocale(rawEntry.locale) ? rawEntry.locale : DEFAULT_LOCALE
     };
 }
@@ -69,9 +92,9 @@ export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
 export function serializeSettings(
     settings: ExtensionSettings,
     locale: SupportedLocale = DEFAULT_LOCALE
-): PersistedSettingsV1 {
+): PersistedSettingsV2 {
     return {
-        version: CURRENT_SCHEMA_VERSION,
+        version: SETTINGS_SCHEMA_VERSION,
         locale: isSupportedLocale(locale) ? locale : DEFAULT_LOCALE,
         settings: resolveSettings(settings)
     };

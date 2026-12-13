@@ -1,118 +1,79 @@
-import { getPopupMessages, isPopupMessageKey } from '../shared/i18n';
-import { GET_YOUTUBE_POPUP_CONTEXT, type YouTubePopupContext } from '../shared/messages';
-import { COMMENT_FONT_SIZES, convertHideToggle, isCommentFontSize, isToggleSettingKey } from '../shared/settings';
+import { DEFAULT_LOCALE, getPopupMessages } from '../shared/i18n';
 import { loadSettingsState, subscribeSettings, updateSetting } from '../shared/storage';
-import type { ExtensionSettings, SupportedLocale } from '../shared/types';
+import type { ExtensionSettings, SettingKey, SettingsState } from '../shared/types';
+import { readPopupContext } from './popup-context';
+import { createPopupView } from './popup-view';
 
-const checkboxes = document.querySelectorAll<HTMLInputElement>(
-    '.setting-checkbox[data-setting]'
-);
-const commentFontSize = document.querySelector<HTMLSelectElement>('#comment-font-size');
-const tabs = document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]');
-const panels = document.querySelectorAll<HTMLElement>('.tab-panel[data-panel]');
-const i18nElements = document.querySelectorAll<HTMLElement>('[data-i18n]');
-const i18nAriaElements = document.querySelectorAll<HTMLElement>('[data-i18n-aria]');
-let youContextRequest = 0;
+async function initPopup(): Promise<void> {
+    const tabList = document.querySelector<HTMLElement>('.tabs-bar');
+    const content = document.querySelector<HTMLElement>('#popup-content');
+    const alert = document.querySelector<HTMLElement>('.settings-error');
+    if (!tabList || !content || !alert) return;
+    const error = alert;
 
-async function syncYouTab(): Promise<void> {
-    const tab = document.querySelector<HTMLButtonElement>('#tab-you');
-    if (!tab) return;
+    let latestSettings: ExtensionSettings | undefined;
+    let renderSettings = () => {};
+    const unsubscribe = subscribeSettings((settings) => {
+        latestSettings = settings;
+        renderSettings();
+    });
+    window.addEventListener('pagehide', unsubscribe, { once: true });
 
-    const request = ++youContextRequest;
-    let context: YouTubePopupContext | undefined;
+    const initialContext = readPopupContext();
+    let initialState: SettingsState;
     try {
-        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (activeTab?.id !== undefined) {
-            context = await chrome.tabs.sendMessage(activeTab.id, GET_YOUTUBE_POPUP_CONTEXT, { frameId: 0 });
-        }
+        initialState = await loadSettingsState();
     } catch {
-        // On pages without the YouTube content script, keep the settings available.
-    }
-    if (request !== youContextRequest) return;
-
-    tab.hidden = context?.signedOut === true;
-    if (tab.hidden && tab.classList.contains('active')) {
-        document.querySelector<HTMLButtonElement>('#tab-settings')?.click();
+        unsubscribe();
+        error.textContent = getPopupMessages(DEFAULT_LOCALE).loadError;
+        return;
     }
 
-    for (const key of ['showYouChannel', 'showYouCourses', 'showYouPodcasts'] as const) {
-        const checkbox = document.querySelector(`[data-setting="${key}"]`);
-        const row = checkbox?.closest<HTMLElement>('.setting-row');
-        if (row) row.hidden = context?.youItems?.[key] === false;
-    }
-}
-
-void syncYouTab();
-
-function renderLocale(locale: SupportedLocale): void {
+    latestSettings ??= initialState.settings;
+    const { locale } = initialState;
     document.documentElement.lang = locale;
     const messages = getPopupMessages(locale);
+    let contextRequest = 0;
+    const pending = new Map<SettingKey, { apply: (settings: ExtensionSettings) => void }>();
 
-    i18nElements.forEach((element) => {
-        const key = element.dataset.i18n;
-        if (key && isPopupMessageKey(key)) {
-            element.textContent = messages[key];
-        }
+    const view = createPopupView({
+        tabList,
+        content,
+        messages,
+        onOpenYou: () => { void syncContext(); },
+        onChange: (key, value) => { void saveSetting(key, value); }
     });
 
-    i18nAriaElements.forEach((element) => {
-        const key = element.dataset.i18nAria;
-        if (key && isPopupMessageKey(key)) {
-            element.setAttribute('aria-label', messages[key]);
-        }
-    });
+    renderSettings = () => {
+        const settings = { ...(latestSettings ?? initialState.settings) };
+        for (const { apply } of pending.values()) apply(settings);
+        view.renderSettings(settings);
+    };
+    renderSettings();
+    void syncContext(initialContext);
 
-    commentFontSize?.replaceChildren(...COMMENT_FONT_SIZES.map((size) =>
-        new Option(size === 'default' ? messages.commentFontSizeDefault : size, size)
-    ));
-}
+    async function syncContext(request = readPopupContext()): Promise<void> {
+        const revision = ++contextRequest;
+        const context = await request;
+        if (revision === contextRequest) view.renderContext(context);
+    }
 
-function renderSettings(settings: ExtensionSettings): void {
-    checkboxes.forEach((checkbox) => {
-        const key = checkbox.dataset.setting;
-        if (key && isToggleSettingKey(key)) {
-            checkbox.checked = convertHideToggle(key, settings[key]);
+    async function saveSetting<K extends SettingKey>(key: K, value: ExtensionSettings[K]): Promise<void> {
+        const change = { apply: (settings: ExtensionSettings) => { settings[key] = value; } };
+        const beforeSave = latestSettings;
+        pending.set(key, change);
+        error.textContent = '';
+
+        try {
+            const saved = await updateSetting(key, value);
+            if (latestSettings === beforeSave) latestSettings = saved;
+        } catch {
+            if (pending.get(key) === change) error.textContent = messages.saveError;
+        } finally {
+            if (pending.get(key) === change) pending.delete(key);
+            renderSettings();
         }
-    });
-    if (commentFontSize) {
-        commentFontSize.value = settings.commentFontSize;
     }
 }
 
-void loadSettingsState().then(({ settings, locale }) => {
-    renderLocale(locale);
-    renderSettings(settings);
-    if (commentFontSize) commentFontSize.disabled = false;
-});
-
-subscribeSettings(renderSettings);
-
-checkboxes.forEach((checkbox) => {
-    checkbox.addEventListener('change', () => {
-        const key = checkbox.dataset.setting;
-        if (!key || !isToggleSettingKey(key)) {
-            return;
-        }
-        void updateSetting(key, convertHideToggle(key, checkbox.checked));
-    });
-});
-
-commentFontSize?.addEventListener('change', () => {
-    const size = commentFontSize.value;
-    if (isCommentFontSize(size)) void updateSetting('commentFontSize', size);
-});
-
-tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-        const target = tab.dataset.tab;
-        if (target === 'you') void syncYouTab();
-        tabs.forEach((t) => {
-            const isActive = t === tab;
-            t.classList.toggle('active', isActive);
-            t.setAttribute('aria-selected', String(isActive));
-        });
-        panels.forEach((panel) => {
-            panel.hidden = panel.dataset.panel !== target;
-        });
-    });
-});
+void initPopup();

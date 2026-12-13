@@ -9,16 +9,18 @@ import {
     parseStoredSettingsState,
     serializeDeckState,
     serializeSettings,
+    SETTINGS_SCHEMA_VERSION,
     STORAGE_KEYS
 } from '../src/shared/storage-schema';
 
-describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
+describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
     it('exposes atomic storage keys and schema constants', () => {
         expect(STORAGE_KEYS).toEqual({
             settings: 'ytc_settings',
             deck: 'ytc_deck'
         });
         expect(CURRENT_SCHEMA_VERSION).toBe(1);
+        expect(SETTINGS_SCHEMA_VERSION).toBe(2);
     });
 
     describe('parseStoredSettings & serializeSettings', () => {
@@ -28,7 +30,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             expect(parseStoredSettings('corrupted')).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings([])).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings({ hideShorts: false })).toEqual(DEFAULT_SETTINGS);
-            expect(parseStoredSettings({ version: 2, settings: { hideShorts: false } })).toEqual(
+            expect(parseStoredSettings({ version: 3, settings: { hideShorts: false } })).toEqual(
                 DEFAULT_SETTINGS
             );
             expect(parseStoredSettings({ version: 1 })).toEqual(DEFAULT_SETTINGS);
@@ -50,20 +52,56 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
                 hideShorts: false,
                 hideFooterInfo: false
             });
-            expect(parsed.showYouPodcasts).toBe(true);
+            expect(parsed.hideYouPodcasts).toBe(false);
         });
 
-        it('serializes settings into canonical PersistedSettingsV1 envelope and roundtrips cleanly', () => {
+        it('migrates v1 visibility settings and keeps unrelated settings and locale', () => {
+            const legacy = {
+                version: 1,
+                locale: 'en',
+                settings: {
+                    showYouChannel: true,
+                    showYouPlaylists: false,
+                    showYouWatchLater: false,
+                    showYouVideos: false,
+                    showYouDownloads: false,
+                    showYouCourses: false,
+                    showYouPodcasts: false,
+                    hideExplore: false,
+                    commentFontSize: '20px'
+                }
+            };
+            expect(isCanonicalSettingsEnvelope(legacy)).toBe(false);
+            const migrated = parseStoredSettingsState(legacy);
+            expect(migrated).toEqual({
+                locale: 'en',
+                settings: {
+                    ...DEFAULT_SETTINGS,
+                    hideYouPlaylists: true,
+                    hideYouWatchLater: true,
+                    hideYouVideos: true,
+                    hideYouDownloads: true,
+                    hideYouCourses: true,
+                    hideYouPodcasts: true,
+                    hideExplore: false,
+                    commentFontSize: '20px'
+                }
+            });
+            expect(parseStoredSettingsState(serializeSettings(migrated.settings, migrated.locale)))
+                .toEqual(migrated);
+        });
+
+        it('serializes settings into canonical PersistedSettingsV2 envelope and roundtrips cleanly', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
                 hideExplore: false,
-                showYouPlaylists: false,
-                showYouPodcasts: false
+                hideYouPlaylists: true,
+                hideYouPodcasts: true
             };
 
             const persistedDefault = serializeSettings(custom);
             expect(persistedDefault).toEqual({
-                version: 1,
+                version: 2,
                 locale: 'uk',
                 settings: custom
             });
@@ -75,7 +113,7 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
 
             const persistedEn = serializeSettings(custom, 'en');
             expect(persistedEn).toEqual({
-                version: 1,
+                version: 2,
                 locale: 'en',
                 settings: custom
             });
@@ -87,15 +125,15 @@ describe('storage-schema (ytc_settings & ytc_deck v1)', () => {
             expect(parseStoredSettings(persistedEn)).toEqual(custom);
         });
 
-        it('normalizes missing or invalid locale in PersistedSettingsV1 to default uk', () => {
+        it('normalizes missing or invalid locale in PersistedSettingsV2 to default uk', () => {
             expect(parseStoredSettingsState(undefined).locale).toBe('uk');
             expect(isCanonicalSettingsEnvelope(undefined)).toBe(false);
             expect(
-                isCanonicalSettingsEnvelope({ version: 1, settings: DEFAULT_SETTINGS })
+                isCanonicalSettingsEnvelope({ version: 2, settings: DEFAULT_SETTINGS })
             ).toBe(false);
             expect(
                 parseStoredSettingsState({
-                    version: 1,
+                    version: 2,
                     locale: 'unsupported',
                     settings: { hideShorts: false }
                 })

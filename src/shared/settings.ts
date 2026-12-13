@@ -13,13 +13,13 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     hideReportHistory: true,
     hideFooterInfo: true,
     hidePageHeaderBanner: true,
-    showYouChannel: true,
-    showYouPlaylists: true,
-    showYouWatchLater: true,
-    showYouVideos: true,
-    showYouDownloads: true,
-    showYouCourses: true,
-    showYouPodcasts: true
+    hideYouChannel: false,
+    hideYouPlaylists: false,
+    hideYouWatchLater: false,
+    hideYouVideos: false,
+    hideYouDownloads: false,
+    hideYouCourses: false,
+    hideYouPodcasts: false
 });
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
@@ -31,13 +31,13 @@ export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.f
     hideReportHistory: 'ytcHideReportHistory',
     hideFooterInfo: 'ytcHideFooterInfo',
     hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
-    showYouChannel: 'ytcYouChannel',
-    showYouPlaylists: 'ytcYouPlaylists',
-    showYouWatchLater: 'ytcYouWatchLater',
-    showYouVideos: 'ytcYouVideos',
-    showYouDownloads: 'ytcYouDownloads',
-    showYouCourses: 'ytcYouCourses',
-    showYouPodcasts: 'ytcYouPodcasts'
+    hideYouChannel: 'ytcHideYouChannel',
+    hideYouPlaylists: 'ytcHideYouPlaylists',
+    hideYouWatchLater: 'ytcHideYouWatchLater',
+    hideYouVideos: 'ytcHideYouVideos',
+    hideYouDownloads: 'ytcHideYouDownloads',
+    hideYouCourses: 'ytcHideYouCourses',
+    hideYouPodcasts: 'ytcHideYouPodcasts'
 });
 
 export const SETTING_KEYS: readonly SettingKey[] = Object.freeze(
@@ -50,12 +50,6 @@ export function isSettingKey(key: string): key is SettingKey {
 
 export function isToggleSettingKey(key: string): key is Exclude<SettingKey, 'commentFontSize'> {
     return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === 'boolean';
-}
-
-// The popup always means "hide", while showYou settings store visibility.
-// The same conversion applies when reading and writing.
-export function convertHideToggle(key: Exclude<SettingKey, 'commentFontSize'>, value: boolean): boolean {
-    return key.startsWith('showYou') ? !value : value;
 }
 
 export function isCommentFontSize(value: unknown): value is CommentFontSize {

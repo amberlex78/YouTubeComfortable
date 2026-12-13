@@ -438,6 +438,7 @@ function isPureNodeModule(relPath: string): boolean {
         relPath === 'src/shared/types.ts' ||
         relPath.startsWith('src/shared/i18n/') ||
         relPath === 'src/shared/settings.ts' ||
+        relPath === 'src/popup/popup-config.ts' ||
         relPath === 'src/shared/storage-schema.ts' ||
         relPath === 'src/youtube/json-utils.ts' ||
         relPath === 'src/youtube/sapisid.ts' ||

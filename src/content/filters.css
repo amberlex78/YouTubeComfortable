@@ -201,24 +201,24 @@ ytd-guide-renderer :is(
 
     & ytd-guide-entry-renderer {
         /* Ваш канал */
-        html[data-ytc-you-channel="off"] &:has(
+        html[data-ytc-hide-you-channel="on"] &:has(
             a[href^="/@"],
             a[href^="/channel/"],
             a[href^="/c/"],
             a[href^="/user/"]
         ),
         /* Списки відтворення */
-        html[data-ytc-you-playlists="off"] &:has(
+        html[data-ytc-hide-you-playlists="on"] &:has(
             a[href="/feed/playlists"],
             a[href^="/feed/playlists?"]
         ),
         /* Переглянути пізніше */
-        html[data-ytc-you-watch-later="off"] &:has(
+        html[data-ytc-hide-you-watch-later="on"] &:has(
             a[href="/playlist?list=WL"],
             a[href^="/playlist?list=WL&"]
         ),
         /* Ваші відео */
-        html[data-ytc-you-videos="off"] &:has(
+        html[data-ytc-hide-you-videos="on"] &:has(
             a[href*="studio.youtube.com"],
             a[href="/create_channel"],
             a[href^="/create_channel?"],
@@ -226,18 +226,18 @@ ytd-guide-renderer :is(
             a[href^="https://www.youtube.com/create_channel?"]
         ),
         /* Завантаження */
-        html[data-ytc-you-downloads="off"] &:has(
+        html[data-ytc-hide-you-downloads="on"] &:has(
             a[href="/feed/downloads"],
             a[href^="/feed/downloads?"]
         ),
         /* Курси */
-        html[data-ytc-you-courses="off"] &:has(
+        html[data-ytc-hide-you-courses="on"] &:has(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]
         ),
         /* Подкасти */
-        html[data-ytc-you-podcasts="off"] &:has(
+        html[data-ytc-hide-you-podcasts="on"] &:has(
             a[href="/feed/podcasts"],
             a[href^="/feed/podcasts?"],
             a[href="https://www.youtube.com/feed/podcasts"],
@@ -279,24 +279,24 @@ ytd-popup-container :is(
 
     & :is(yt-list-item-view-model, ytd-guide-entry-renderer) {
         /* Ваш канал */
-        html[data-ytc-you-channel="off"] &:has(
+        html[data-ytc-hide-you-channel="on"] &:has(
             a[href^="/@"],
             a[href^="/channel/"],
             a[href^="/c/"],
             a[href^="/user/"]
         ),
         /* Списки відтворення */
-        html[data-ytc-you-playlists="off"] &:has(
+        html[data-ytc-hide-you-playlists="on"] &:has(
             a[href="/feed/playlists"],
             a[href^="/feed/playlists?"]
         ),
         /* Переглянути пізніше */
-        html[data-ytc-you-watch-later="off"] &:has(
+        html[data-ytc-hide-you-watch-later="on"] &:has(
             a[href="/playlist?list=WL"],
             a[href^="/playlist?list=WL&"]
         ),
         /* Ваші відео */
-        html[data-ytc-you-videos="off"] &:has(
+        html[data-ytc-hide-you-videos="on"] &:has(
             a[href*="studio.youtube.com"],
             a[href="/create_channel"],
             a[href^="/create_channel?"],
@@ -304,18 +304,18 @@ ytd-popup-container :is(
             a[href^="https://www.youtube.com/create_channel?"]
         ),
         /* Завантаження */
-        html[data-ytc-you-downloads="off"] &:has(
+        html[data-ytc-hide-you-downloads="on"] &:has(
             a[href="/feed/downloads"],
             a[href^="/feed/downloads?"]
         ),
         /* Курси */
-        html[data-ytc-you-courses="off"] &:has(
+        html[data-ytc-hide-you-courses="on"] &:has(
             a[href="/feed/courses"],
             a[href^="/feed/courses?"],
             a[href^="/feed/courses_"]
         ),
         /* Подкасти */
-        html[data-ytc-you-podcasts="off"] &:has(
+        html[data-ytc-hide-you-podcasts="on"] &:has(
             a[href="/feed/podcasts"],
             a[href^="/feed/podcasts?"],
             a[href="https://www.youtube.com/feed/podcasts"],

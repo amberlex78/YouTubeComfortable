@@ -13,16 +13,20 @@ export interface ExtensionSettings {
     hideReportHistory: boolean;
     hideFooterInfo: boolean;
     hidePageHeaderBanner: boolean;
-    showYouChannel: boolean;
-    showYouPlaylists: boolean;
-    showYouWatchLater: boolean;
-    showYouVideos: boolean;
-    showYouDownloads: boolean;
-    showYouCourses: boolean;
-    showYouPodcasts: boolean;
+    hideYouChannel: boolean;
+    hideYouPlaylists: boolean;
+    hideYouWatchLater: boolean;
+    hideYouVideos: boolean;
+    hideYouDownloads: boolean;
+    hideYouCourses: boolean;
+    hideYouPodcasts: boolean;
 }
 
-export type YouGuideItems = Pick<ExtensionSettings, 'showYouChannel' | 'showYouCourses' | 'showYouPodcasts'>;
+export interface YouGuideItems {
+    channel: boolean;
+    courses: boolean;
+    podcasts: boolean;
+}
 
 export type SettingKey = keyof ExtensionSettings;
 

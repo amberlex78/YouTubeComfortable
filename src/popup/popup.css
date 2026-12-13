@@ -1,3 +1,13 @@
+:root {
+    --popup-background: #ffffff;
+    --popup-text: #202124;
+    --popup-muted: #5f6368;
+    --popup-accent: #1a73e8;
+    --popup-border: #e0e0e0;
+    --popup-hover: #f5f7fa;
+    --popup-control-border: #c4c7c5;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -8,8 +18,8 @@ body {
     min-width: 300px;
     width: max-content;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #ffffff;
-    color: #202124;
+    background: var(--popup-background);
+    color: var(--popup-text);
     user-select: none;
 }
 
@@ -18,8 +28,8 @@ body {
     align-items: stretch;
     gap: 6px;
     padding: 0 12px;
-    background: #ffffff;
-    border-bottom: 1px solid #e0e0e0;
+    background: var(--popup-background);
+    border-bottom: 1px solid var(--popup-border);
 }
 
 .tab {
@@ -32,7 +42,7 @@ body {
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
-    color: #5f6368;
+    color: var(--popup-muted);
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -41,7 +51,7 @@ body {
 }
 
 .tab:hover {
-    color: #1a73e8;
+    color: var(--popup-accent);
 }
 
 .tab:focus-visible {
@@ -50,9 +60,9 @@ body {
     border-radius: 6px 6px 0 0;
 }
 
-.tab.active {
-    color: #1a73e8;
-    border-bottom-color: #1a73e8;
+.tab[aria-selected="true"] {
+    color: var(--popup-accent);
+    border-bottom-color: var(--popup-accent);
 }
 
 .tab-icon {
@@ -76,7 +86,7 @@ body {
     font-size: 11.5px;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: #5f6368;
+    color: var(--popup-muted);
 }
 
 .settings-list {
@@ -96,7 +106,7 @@ body {
 }
 
 .setting-row:hover {
-    background: #f5f7fa;
+    background: var(--popup-hover);
 }
 
 .setting-checkbox {
@@ -111,7 +121,7 @@ body {
     position: relative;
     width: 36px;
     height: 20px;
-    background: #c4c7c5;
+    background: var(--popup-control-border);
     border-radius: 999px;
     transition: background-color 0.18s ease;
     flex-shrink: 0;
@@ -124,14 +134,14 @@ body {
     left: 2px;
     width: 16px;
     height: 16px;
-    background: #ffffff;
+    background: var(--popup-background);
     border-radius: 50%;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
     transition: transform 0.18s ease;
 }
 
 .setting-checkbox:checked + .switch {
-    background: #1a73e8;
+    background: var(--popup-accent);
 }
 
 .setting-checkbox:checked + .switch::after {
@@ -146,24 +156,33 @@ body {
 .setting-label {
     font-size: 13.5px;
     line-height: 1.35;
-    color: #202124;
+    color: var(--popup-text);
 }
 
-.watch-settings {
-    contain: inline-size;
+.settings-group + .settings-group {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid var(--popup-border);
+}
+
+.setting-row:has(.setting-select) {
+    contain: inline-size;
 }
 
 .setting-select {
     flex-shrink: 0;
     margin-inline-start: auto;
     padding: 4px;
-    border: 1px solid #c4c7c5;
+    border: 1px solid var(--popup-control-border);
     border-radius: 6px;
-    background: #fff;
+    background: var(--popup-background);
     color: inherit;
     font: inherit;
     font-size: 12px;
+}
+
+.settings-error:not(:empty) {
+    padding: 8px 18px 12px;
+    color: #b3261e;
+    font-size: 13px;
 }

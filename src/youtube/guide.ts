@@ -24,9 +24,9 @@ export function readYouGuideItems(): YouGuideItems | null {
     if (!readySections.length) return null;
 
     return {
-        showYouChannel: readySections.some((section) => queryFirst(section, YT_SELECTORS.youChannelLink)),
-        showYouCourses: readySections.some((section) => queryFirst(section, YT_SELECTORS.youCoursesLink)),
-        showYouPodcasts: readySections.some((section) => queryFirst(section, YT_SELECTORS.youPodcastsLink))
+        channel: readySections.some((section) => queryFirst(section, YT_SELECTORS.youChannelLink)),
+        courses: readySections.some((section) => queryFirst(section, YT_SELECTORS.youCoursesLink)),
+        podcasts: readySections.some((section) => queryFirst(section, YT_SELECTORS.youPodcastsLink))
     };
 }
 

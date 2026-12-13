@@ -1,5 +1,7 @@
 export const uk = Object.freeze({
     popup: Object.freeze({
+        loadError: 'Не вдалося завантажити налаштування.',
+        saveError: 'Не вдалося зберегти налаштування.',
         tabsAriaLabel: 'Розділи розширення',
         tabSections: 'Розділи',
         tabYou: 'Розділ «Ви»',
@@ -16,13 +18,13 @@ export const uk = Object.freeze({
         commentFontSize: 'Розмір шрифту коментарів',
         commentFontSizeDefault: 'Як на YouTube',
         sectionHideInYou: 'Приховувати у розділі',
-        showYouChannel: 'Ваш канал',
-        showYouPlaylists: 'Списки відтворення',
-        showYouWatchLater: 'Переглянути пізніше',
-        showYouVideos: 'Ваші відео',
-        showYouDownloads: 'Завантаження',
-        showYouCourses: 'Курси',
-        showYouPodcasts: 'Подкасти'
+        hideYouChannel: 'Ваш канал',
+        hideYouPlaylists: 'Списки відтворення',
+        hideYouWatchLater: 'Переглянути пізніше',
+        hideYouVideos: 'Ваші відео',
+        hideYouDownloads: 'Завантаження',
+        hideYouCourses: 'Курси',
+        hideYouPodcasts: 'Подкасти'
     }),
     deck: Object.freeze({
         navLabel: 'Відеодека',

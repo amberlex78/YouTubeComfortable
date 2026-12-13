@@ -1,0 +1,151 @@
+import type { PopupMessages } from '../shared/i18n';
+import type { YouTubePopupContext } from '../shared/messages';
+import { COMMENT_FONT_SIZES, isCommentFontSize } from '../shared/settings';
+import type { ExtensionSettings, SettingKey } from '../shared/types';
+import { OPTIONAL_YOU_ITEMS, POPUP_TABS } from './popup-config';
+
+type ChangeSetting = <K extends SettingKey>(key: K, value: ExtensionSettings[K]) => void;
+
+function createElement<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className: string,
+    text?: string
+): HTMLElementTagNameMap[K] {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+}
+
+export function createPopupView(options: {
+    tabList: HTMLElement;
+    content: HTMLElement;
+    messages: PopupMessages;
+    onChange: ChangeSetting;
+    onOpenYou: () => void;
+}) {
+    const { tabList, content, messages } = options;
+    const rows = new Map<SettingKey, HTMLLabelElement>();
+    const switches = new Map<Exclude<SettingKey, 'commentFontSize'>, HTMLInputElement>();
+    const fontSize = createElement('select', 'setting-select');
+    fontSize.replaceChildren(...COMMENT_FONT_SIZES.map((size) =>
+        new Option(size === 'default' ? messages.commentFontSizeDefault : size, size)
+    ));
+    fontSize.addEventListener('change', () => {
+        if (isCommentFontSize(fontSize.value)) options.onChange('commentFontSize', fontSize.value);
+    });
+
+    function createSetting(key: SettingKey): HTMLLabelElement {
+        const row = createElement('label', 'setting-row');
+        const label = createElement('span', 'setting-label', messages[key]);
+        if (key === 'commentFontSize') {
+            row.append(label, fontSize);
+        } else {
+            const input = createElement('input', 'setting-checkbox');
+            input.type = 'checkbox';
+            input.addEventListener('change', () => options.onChange(key, input.checked));
+            switches.set(key, input);
+
+            const indicator = createElement('span', 'switch');
+            indicator.setAttribute('aria-hidden', 'true');
+            row.append(input, indicator, label);
+        }
+        rows.set(key, row);
+        return row;
+    }
+
+    const tabs = POPUP_TABS.map(({ id, title, groups }) => {
+        const button = createElement('button', 'tab');
+        button.type = 'button';
+        button.id = `tab-${id}`;
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-controls', `panel-${id}`);
+        button.hidden = id === 'you';
+
+        const icon = document.querySelector<HTMLTemplateElement>(`#icon-${id}`);
+        if (icon) button.append(icon.content.cloneNode(true));
+        button.append(messages[title]);
+        tabList.append(button);
+
+        const panel = createElement('section', 'tab-panel');
+        panel.id = `panel-${id}`;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', button.id);
+
+        for (const group of groups) {
+            const section = createElement('div', 'settings-group');
+            if ('caption' in group) {
+                section.append(createElement('div', 'section-caption', messages[group.caption]));
+            }
+            const list = createElement('div', 'settings-list');
+            list.append(...group.settings.map(createSetting));
+            section.append(list);
+            panel.append(section);
+        }
+        content.append(panel);
+        return { id, button, panel };
+    });
+
+    type Tab = typeof tabs[number];
+    const firstTab = tabs[0];
+    const youTab = tabs.find(({ id }) => id === 'you')!;
+    let activeTab = firstTab;
+
+    function activate(tab: Tab, focus = false): void {
+        activeTab = tab;
+        for (const item of tabs) {
+            const selected = item === tab;
+            item.button.setAttribute('aria-selected', String(selected));
+            item.button.tabIndex = selected ? 0 : -1;
+            item.panel.hidden = !selected;
+        }
+        if (focus) tab.button.focus();
+    }
+
+    function openTab(tab: Tab, focus = false): void {
+        activate(tab, focus);
+        if (tab === youTab) options.onOpenYou();
+    }
+
+    tabList.setAttribute('aria-label', messages.tabsAriaLabel);
+    for (const tab of tabs) {
+        tab.button.addEventListener('click', () => openTab(tab));
+        tab.button.addEventListener('keydown', (event) => {
+            const visible = tabs.filter(({ button }) => !button.hidden);
+            const index = visible.indexOf(tab);
+            let target: Tab;
+            switch (event.key) {
+                case 'Home': target = visible[0]; break;
+                case 'End': target = visible[visible.length - 1]; break;
+                case 'ArrowLeft': target = visible[(index + visible.length - 1) % visible.length]; break;
+                case 'ArrowRight': target = visible[(index + 1) % visible.length]; break;
+                default: return;
+            }
+            event.preventDefault();
+            openTab(target, true);
+        });
+    }
+    activate(firstTab);
+
+    return {
+        renderSettings(settings: ExtensionSettings): void {
+            for (const [key, input] of switches) input.checked = settings[key];
+            fontSize.value = settings.commentFontSize;
+        },
+        renderContext(context: YouTubePopupContext | undefined): void {
+            if (context?.signedOut && activeTab === youTab) {
+                const focus = document.activeElement === youTab.button ||
+                    youTab.panel.contains(document.activeElement);
+                activate(firstTab, focus);
+            }
+            youTab.button.hidden = context?.signedOut === true;
+            for (const key of ['channel', 'courses', 'podcasts'] as const) {
+                const row = rows.get(OPTIONAL_YOU_ITEMS[key]);
+                if (!row) continue;
+                const hidden = context?.youItems?.[key] === false;
+                if (hidden && row.contains(document.activeElement)) youTab.button.focus();
+                row.hidden = hidden;
+            }
+        }
+    };
+}

@@ -2,6 +2,8 @@ import type { LocaleMessages } from './uk';
 
 export const en: LocaleMessages = Object.freeze({
     popup: Object.freeze({
+        loadError: 'Could not load settings.',
+        saveError: 'Could not save settings.',
         tabsAriaLabel: 'Extension sections',
         tabSections: 'Sections',
         tabYou: '“You” section',
@@ -18,13 +20,13 @@ export const en: LocaleMessages = Object.freeze({
         commentFontSize: 'Comment font size',
         commentFontSizeDefault: 'YouTube default',
         sectionHideInYou: 'Hide in this section',
-        showYouChannel: 'Your channel',
-        showYouPlaylists: 'Playlists',
-        showYouWatchLater: 'Watch later',
-        showYouVideos: 'Your videos',
-        showYouDownloads: 'Downloads',
-        showYouCourses: 'Courses',
-        showYouPodcasts: 'Podcasts'
+        hideYouChannel: 'Your channel',
+        hideYouPlaylists: 'Playlists',
+        hideYouWatchLater: 'Watch later',
+        hideYouVideos: 'Your videos',
+        hideYouDownloads: 'Downloads',
+        hideYouCourses: 'Courses',
+        hideYouPodcasts: 'Podcasts'
     }),
     deck: Object.freeze({
         navLabel: 'Video Deck',
