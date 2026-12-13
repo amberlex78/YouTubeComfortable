@@ -1,4 +1,6 @@
 :root {
+    color-scheme: light;
+    --popup-error: #b3261e;
     --popup-background: #ffffff;
     --popup-text: #202124;
     --popup-muted: #5f6368;
@@ -6,6 +8,18 @@
     --popup-border: #e0e0e0;
     --popup-hover: #f5f7fa;
     --popup-control-border: #c4c7c5;
+}
+
+:root.dark {
+    color-scheme: dark;
+    --popup-background: #202124;
+    --popup-text: #e8eaed;
+    --popup-muted: #bdc1c6;
+    --popup-accent: #8ab4f8;
+    --popup-border: #484b50;
+    --popup-hover: #303134;
+    --popup-control-border: #858a91;
+    --popup-error: #f28b82;
 }
 
 * {
@@ -55,7 +69,7 @@ body {
 }
 
 .tab:focus-visible {
-    outline: 2px solid rgba(26, 115, 232, 0.45);
+    outline: 2px solid var(--popup-accent);
     outline-offset: -2px;
     border-radius: 6px 6px 0 0;
 }
@@ -149,7 +163,7 @@ body {
 }
 
 .setting-checkbox:focus-visible + .switch {
-    outline: 2px solid rgba(26, 115, 232, 0.45);
+    outline: 2px solid var(--popup-accent);
     outline-offset: 2px;
 }
 
@@ -190,6 +204,6 @@ body {
 
 .settings-error:not(:empty) {
     padding: 8px 18px 12px;
-    color: #b3261e;
+    color: var(--popup-error);
     font-size: 13px;
 }

@@ -7,6 +7,15 @@ import { readPopupContext } from './popup-context';
 import { createPopupView } from './popup-view';
 
 async function initPopup(): Promise<void> {
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+    let darkTheme: boolean | undefined;
+    function applyTheme(): void {
+        document.documentElement.classList.toggle('dark', darkTheme ?? systemTheme.matches);
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+    window.addEventListener('pagehide', () => systemTheme.removeEventListener('change', applyTheme), { once: true });
+
     const tabList = document.querySelector<HTMLElement>('.tabs-bar');
     const content = document.querySelector<HTMLElement>('#popup-content');
     const alert = document.querySelector<HTMLElement>('.settings-error');
@@ -71,7 +80,10 @@ async function initPopup(): Promise<void> {
     async function syncContext(request = readPopupContext()): Promise<void> {
         const revision = ++contextRequest;
         const context = await request;
-        if (revision === contextRequest) view.renderContext(context);
+        if (revision !== contextRequest) return;
+        darkTheme = context?.darkTheme;
+        applyTheme();
+        view.renderContext(context);
     }
 
     async function saveSetting<K extends SettingKey>(key: K, value: ExtensionSettings[K]): Promise<void> {

@@ -42,7 +42,7 @@ A checked hide switch means `hide*: true`. When reading version 1 settings, [sto
 
 ## YouTube context
 
-On opening and whenever the user activates the You tab, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the session state and the guide adapter’s findings.
+On opening and whenever the user activates the You tab, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the session state, page theme, and guide adapter’s findings. The popup follows the system color scheme until the active YouTube tab supplies its theme.
 
 - Confirmed sign-out hides the You tab. If selected, the popup switches to Sections.
 - `OPTIONAL_YOU_ITEMS` maps Your channel, Courses, and Podcasts to their switches. A switch disappears only when the adapter confirms that the entry is absent. Rows hidden by extension filters still count.

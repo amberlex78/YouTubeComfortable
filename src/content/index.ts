@@ -2,6 +2,7 @@ import { initDeck } from '../deck/deck';
 import { GET_YOUTUBE_POPUP_CONTEXT, type YouTubePopupContext } from '../shared/messages';
 import { readYouGuideItems } from '../youtube/guide';
 import { isYtSignedOut } from '../youtube/session';
+import { isYtDarkTheme } from '../youtube/spa';
 import { initContentController, syncGuideSections } from './content-controller';
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
@@ -11,6 +12,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
         const signedOut = isYtSignedOut();
         const context: YouTubePopupContext = {
             signedOut,
+            darkTheme: isYtDarkTheme(),
             youItems: signedOut ? null : readYouGuideItems()
         };
         respond(context);
