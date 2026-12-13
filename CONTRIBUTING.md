@@ -23,7 +23,19 @@ Record user-visible changes in the unreleased section of [the changelog](CHANGEL
 | Backward-compatible feature | v1.1.0 |
 | Breaking change | v2.0.0 |
 
-Run `npm version patch --no-git-tag-version` (or use `minor` or `major`) to update the package and lockfile. Copy the numeric version to `manifest.json` and update both READMEs. At publication, date the changelog entry and use the matching Git tag with a leading `v`.
+Run one of `npm run version:patch`, `npm run version:minor`, or `npm run version:major` for the next release. The command updates the package, lockfile, extension manifest, and both READMEs. It moves the Unreleased notes under the new version and leaves earlier entries intact. Review the diff, run `npm run version:check`, and commit the changes. The first version, v1.0.0, is already prepared.
+
+## Publish a release
+
+After merging into main, tag the verified release commit. For v1.0.0, run these commands from the updated main branch.
+
+```sh
+npm run version:check -- v1.0.0
+git tag -a v1.0.0 -m "YouTube Comfortable v1.0.0"
+git push origin v1.0.0
+```
+
+Pushing the tag triggers [CI](.github/workflows/ci.yml). It verifies the tag and version files, runs the checks, builds the extension, and packages the contents of `dist/` with the manifest at the ZIP root. The publish job uses GitHub's runner and token to attach the ZIP to a draft and publish it with the matching changelog entry. Rerunning a failed publish job can resume an existing draft. Published releases are skipped.
 
 ## Before opening a pull request
 

@@ -5,6 +5,10 @@
     "description": "YouTube Comfortable browser extension (Manifest V3)",
     "type": "module",
     "scripts": {
+        "version:check": "node scripts/version.mjs check",
+        "version:patch": "node scripts/version.mjs patch",
+        "version:minor": "node scripts/version.mjs minor",
+        "version:major": "node scripts/version.mjs major",
         "build": "node scripts/build.mjs",
         "watch": "node scripts/build.mjs --watch",
         "typecheck": "tsc --noEmit",

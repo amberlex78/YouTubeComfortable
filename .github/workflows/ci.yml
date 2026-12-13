@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -21,8 +22,60 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: npm run version:check
+      - if: github.ref_type == 'tag' && github.event_name == 'push'
+        run: npm run version:check -- "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: test -f dist/manifest.json
+      - name: Package the tagged extension
+        if: github.ref_type == 'tag' && github.event_name == 'push'
+        run: |
+          archive="youtube-comfortable-${GITHUB_REF_NAME#v}.zip"
+          (cd dist && python3 -m zipfile -c "../$archive" .)
+          unzip -t "$archive"
+          unzip -p "$archive" manifest.json | cmp - manifest.json
+          awk -v heading="## $GITHUB_REF_NAME" '/^## / {active = ($0 == heading); next} active' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "YouTube Comfortable $GITHUB_REF_NAME" > notes.md
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' && github.event_name == 'push'
+        with:
+          name: extension
+          path: |
+            youtube-comfortable-*.zip
+            notes.md
+          retention-days: 7
+
+  release:
+    needs: verify
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+      - name: Publish the verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          archive="youtube-comfortable-${tag#v}.zip"
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then
+              echo "$tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --verify-tag --draft --title "YouTube Comfortable $tag" --notes-file notes.md
+          fi
+          gh release upload "$tag" "$archive" --clobber
+          gh release edit "$tag" --draft=false
