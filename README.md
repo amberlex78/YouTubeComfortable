@@ -12,6 +12,12 @@ Follow your favorite YouTube channels side by side in **Video Deck**, organize s
 
 ![Video Deck showing three channel feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
 
+## Why I built YouTube Comfortable
+
+I used to use [PocketTube](https://pockettube.io). It had plenty of features I never touched, but the few I wanted required a paid subscription. I wanted to see feeds from several channels side by side, but at the time the free version only let me add one column. So I decided to build my own extension to group my subscriptions and browse new videos the way I like.
+
+I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me. I still plan to add backups so I can restore my subscription groups and other data after reinstalling my operating system.
+
 ## What you can do
 
 - **Build a personal video dashboard.** Give each channel its own column of recent videos. Drag columns to reorder them and refresh each feed independently.
