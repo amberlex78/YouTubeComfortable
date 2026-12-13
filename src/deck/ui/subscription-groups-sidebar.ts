@@ -10,6 +10,7 @@ interface SidebarChannel {
     avatar: string;
     active: boolean;
     hasNewContent: boolean;
+    isLive: boolean;
 }
 
 export interface SidebarGroup {
@@ -20,12 +21,14 @@ export interface SidebarGroup {
     message: string;
     canRetry: boolean;
     hasNewContent: boolean;
+    isLive: boolean;
 }
 
 interface SidebarGroupRow {
     element: HTMLDetailsElement;
     label: HTMLSpanElement;
     dot: HTMLSpanElement;
+    liveIndicator: HTMLSpanElement;
     body: HTMLDivElement;
     contentKey: string;
 }
@@ -61,6 +64,16 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     element.append(header, list, saveError);
     const rows = new Map<string, SidebarGroupRow>();
 
+    function createLiveIndicator(): HTMLSpanElement {
+        const indicator = document.createElement('span');
+        indicator.className = 'live-indicator';
+        indicator.setAttribute('role', 'img');
+        indicator.setAttribute('aria-label', messages.sidebarLive);
+        indicator.title = messages.sidebarLive;
+        indicator.innerHTML = iconMarkup('live');
+        return indicator;
+    }
+
     function createRow(id: string): SidebarGroupRow {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -76,13 +89,14 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         const body = document.createElement('div');
 
         const dot = createNewContentDot(messages.sidebarNewContent);
-        summary.append(folder, label, dot, chevron);
+        const liveIndicator = createLiveIndicator();
+        summary.append(folder, label, liveIndicator, dot, chevron);
         summary.addEventListener('click', (event) => {
             event.preventDefault();
             onToggle(id, !details.open);
         });
         details.append(summary, body);
-        return { element: details, label, dot, body, contentKey: '' };
+        return { element: details, label, dot, liveIndicator, body, contentKey: '' };
     }
 
     function updateRowContent(row: SidebarGroupRow, group: SidebarGroup): void {
@@ -99,7 +113,8 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             label.className = 'label';
             label.textContent = channel.title;
             link.append(createChannelAvatarElement(channel.title, channel.avatar), label);
-            if (channel.hasNewContent) link.append(createNewContentDot(messages.sidebarNewContent));
+            if (channel.isLive) link.append(createLiveIndicator());
+            else if (channel.hasNewContent) link.append(createNewContentDot(messages.sidebarNewContent));
             link.addEventListener('click', (event) => onChannelClick(event, channel.id));
             contents.append(link);
         }
@@ -142,6 +157,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             row.label.title = group.name;
             row.element.open = group.expanded;
             row.dot.hidden = group.expanded || !group.hasNewContent;
+            row.liveIndicator.hidden = group.expanded || !group.isLive;
             if (group.expanded) updateRowContent(row, group);
             if (row.element !== position) list.insertBefore(row.element, position);
             position = row.element.nextElementSibling;

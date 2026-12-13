@@ -1,4 +1,4 @@
-import type { SubscriptionChannel, YouGuideItems } from '../shared/types';
+import type { ChannelMarkers, SubscriptionChannel, YouGuideItems } from '../shared/types';
 import { findChannelIdForPage } from './channel-page-parser';
 import { safeDecodeHandle } from './json-utils';
 import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
@@ -80,13 +80,11 @@ export function markSubscriptionsGuideSection(): void {
     markedSubscriptionsSection = section;
 }
 
-export function readGuideNewContent(): { channelIds: Set<string>; handles: Set<string> } {
+function readGuideChannelMarkers(section: Element | null, selectors: readonly string[]): ChannelMarkers {
     const channelIds = new Set<string>();
     const handles = new Set<string>();
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
     if (section) {
-        for (const link of queryAll<HTMLAnchorElement>(section, YT_SELECTORS.guideNewContentLink)) {
+        for (const link of queryAll<HTMLAnchorElement>(section, selectors)) {
             if (link.origin !== window.location.origin) continue;
             const [, first, second] = link.pathname.split('/');
             if (first === 'channel' && second) channelIds.add(second);
@@ -95,6 +93,15 @@ export function readGuideNewContent(): { channelIds: Set<string>; handles: Set<s
         }
     }
     return { channelIds, handles };
+}
+
+export function readGuideChannelActivity() {
+    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
+    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
+    return {
+        newContent: readGuideChannelMarkers(section, YT_SELECTORS.guideNewContentLink),
+        live: readGuideChannelMarkers(section, YT_SELECTORS.guideLiveLink)
+    };
 }
 
 export function closeOverlayGuideIfNeeded(): void {

@@ -7,12 +7,36 @@ import {
 import type {
     ChannelGroupFilter,
     ChannelGroupNameError,
+    ChannelMarkers,
     ChannelSortDirection,
     DeckChannelGroup,
     DeckColumnConfig,
     DeckState,
     SubscriptionChannel
 } from '../shared/types';
+
+export function resolveMarkedChannelIds(
+    markers: ChannelMarkers,
+    channels: readonly Pick<SubscriptionChannel, 'channelId' | 'handle'>[]
+): ReadonlySet<string> {
+    if (!markers.handles.size) return markers.channelIds;
+    const ids = new Set(markers.channelIds);
+    for (const { channelId, handle } of channels) {
+        if (channelId && markers.handles.has(handle.toLowerCase())) ids.add(channelId);
+    }
+    return ids;
+}
+
+export function getGroupActivity(
+    channelIds: readonly string[],
+    updated: ReadonlySet<string>,
+    live: ReadonlySet<string>
+) {
+    return {
+        hasNewContent: channelIds.some((id) => updated.has(id)),
+        isLive: channelIds.some((id) => live.has(id))
+    };
+}
 
 export function resolveSubscriptionChannelId(
     channel: Pick<SubscriptionChannel, 'id' | 'channelId'>

@@ -8,6 +8,8 @@ import {
     filterChannelGroups,
     filterChannelsByGroup,
     getCanonicalChannelId,
+    getGroupActivity,
+    resolveMarkedChannelIds,
     filterSubscriptionChannels,
     filterSubscriptionChannelsByTitle,
     hasChannelColumn,
@@ -401,5 +403,32 @@ describe('channel groups', () => {
         expect(resolveChannelGroupFilter(filter, [])).toEqual({ kind: 'all' });
         expect(areChannelGroupsEqual(groups, groups.map((group) => ({ ...group, channelIds: [...group.channelIds] })))).toBe(true);
         expect(areChannelGroupsEqual(groups, [{ ...groups[0], channelIds: ['UC_BETA'] }, groups[1]])).toBe(false);
+    });
+});
+
+describe('subscription group activity', () => {
+    it('resolves handles case-insensitively without leaking matches between consumers', () => {
+        const markers = { channelIds: new Set(['direct']), handles: new Set(['@music']) };
+        const subscriptions = [{ channelId: 'music', handle: '@Music' }];
+        const columns = [{ channelId: 'other', handle: '@Other' }];
+
+        expect(resolveMarkedChannelIds(markers, subscriptions)).toEqual(new Set(['direct', 'music']));
+        expect(resolveMarkedChannelIds(markers, columns)).toEqual(new Set(['direct']));
+        expect(resolveMarkedChannelIds(markers, [])).toEqual(new Set(['direct']));
+    });
+
+    it('shows both indicators independently across groups sharing a live channel', () => {
+        const updated = new Set(['news']);
+        const live = new Set(['music']);
+        expect(getGroupActivity(['news', 'music'], updated, live)).toEqual({ hasNewContent: true, isLive: true });
+        expect(getGroupActivity(['music'], updated, live)).toEqual({ hasNewContent: false, isLive: true });
+        expect(getGroupActivity([], updated, live)).toEqual({ hasNewContent: false, isLive: false });
+    });
+
+    it('clears a finished stream while keeping the new content marker', () => {
+        const updated = new Set(['news']);
+        const members = ['music', 'news'];
+        expect(getGroupActivity(members, updated, new Set(['music'])).isLive).toBe(true);
+        expect(getGroupActivity(members, updated, new Set())).toEqual({ hasNewContent: true, isLive: false });
     });
 });

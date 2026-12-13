@@ -42,6 +42,7 @@ export const en: LocaleMessages = Object.freeze({
         sidebarSubscriptionGroups: 'Subscription groups',
         sidebarExpandAll: 'Expand all groups',
         sidebarCollapseAll: 'Collapse all groups',
+        sidebarLive: 'Live now',
         sidebarNewContent: 'New content',
         sidebarGroupEmpty: 'This group has no channels yet.',
         sidebarGroupNoSubscriptions: 'This group has no available subscriptions.',

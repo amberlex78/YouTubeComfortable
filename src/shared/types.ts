@@ -36,6 +36,11 @@ export interface SettingsState {
     locale: SupportedLocale;
 }
 
+export interface ChannelMarkers {
+    readonly channelIds: ReadonlySet<string>;
+    readonly handles: ReadonlySet<string>;
+}
+
 export interface SubscriptionChannel {
     id: string;
     channelId: string;

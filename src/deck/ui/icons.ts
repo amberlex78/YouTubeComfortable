@@ -4,6 +4,7 @@ const shapes = {
     groupAdd: '<path d="M3 6h11M3 11h11M3 16h7m8-5v9m-4.5-4.5h9"/>',
     groupAssigned: '<path d="M3 6h11M3 11h11M3 16h7m3 0 3 3 5-6"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    live: '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7M5.7 5.5a9 9 0 0 0 0 13m12.6 0a9 9 0 0 0 0-13"/>',
     plus: '<path d="M5 12h14M12 5v14"/>',
     minus: '<path d="M5 12h14"/>',
     tag: '<path d="M5 20V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v15l-7-4z"/>',

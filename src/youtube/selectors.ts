@@ -37,6 +37,10 @@ export const YT_SELECTORS = Object.freeze({
         ':is(ytd-guide-entry-renderer, yt-list-item-view-model)[line-end-style="dot"] a[href]'
     ],
 
+    guideLiveLink: [
+        ':is(ytd-guide-entry-renderer, yt-list-item-view-model)[line-end-style="badge"] a[href]'
+    ],
+
     // Секція «Ви» та попап
     youGuideSection: [
         'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"])',

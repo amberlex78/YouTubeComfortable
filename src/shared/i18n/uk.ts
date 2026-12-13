@@ -40,6 +40,7 @@ export const uk = Object.freeze({
         sidebarSubscriptionGroups: 'Групи підписок',
         sidebarExpandAll: 'Розгорнути всі групи',
         sidebarCollapseAll: 'Згорнути всі групи',
+        sidebarLive: 'У прямому ефірі',
         sidebarNewContent: 'Новий контент',
         sidebarGroupEmpty: 'У цій групі ще немає каналів.',
         sidebarGroupNoSubscriptions: 'У цій групі немає доступних підписок.',

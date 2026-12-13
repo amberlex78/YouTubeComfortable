@@ -11,6 +11,7 @@ import type {
     DeckState,
     DeckVideoItem,
     FetchSubscriptionsResult,
+    ChannelMarkers,
     SubscriptionChannel
 } from '../shared/types';
 import {
@@ -18,7 +19,7 @@ import {
     fetchChannelVideosInitial,
     fetchChannelVideosMore
 } from '../youtube/channel-videos-service';
-import { readGuideNewContent } from '../youtube/guide';
+import { readGuideChannelActivity } from '../youtube/guide';
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { getYtLanguage } from '../youtube/spa';
 import {
@@ -41,6 +42,7 @@ import {
     removeChannelColumn,
     removeChannelFromDeck,
     renameChannelGroup,
+    resolveMarkedChannelIds,
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
     shiftChannelColumn,
@@ -101,7 +103,7 @@ function mountDeckShadowUi(
     shadowRoot: ShadowRoot,
     bridge: DeckHostBridge,
     locale: SupportedLocale
-): () => void {
+): (markers?: ChannelMarkers) => void {
     const msg = getDeckMessages(locale);
     const styleEl = document.createElement('style');
     styleEl.textContent = deckShadowStyles;
@@ -559,17 +561,12 @@ function mountDeckShadowUi(
         }
     });
 
-    function syncDeckNewContent(): void {
+    function syncDeckNewContent(markers?: ChannelMarkers): void {
         const { columns } = currentState;
         if (signedOut || !columns.length) return;
 
-        const { channelIds, handles } = readGuideNewContent();
-        for (const column of columns) {
-            if (handles.has(column.handle.toLowerCase())) {
-                channelIds.add(column.channelId);
-            }
-        }
-        board.setUpdatedChannels(channelIds);
+        const newContent = markers ?? readGuideChannelActivity().newContent;
+        board.setUpdatedChannels(resolveMarkedChannelIds(newContent, columns));
     }
 
     feedsPanel.appendChild(board.element);
@@ -713,7 +710,7 @@ function startDeck(options: InitDeckOptions): void {
         });
         const locale = resolveLocale(getYtLanguage());
         const syncSubscriptionGroups = createSubscriptionGroupsSidebar(locale);
-        let syncDeckNewContent: (() => void) | undefined;
+        let syncDeckNewContent: ((markers?: ChannelMarkers) => void) | undefined;
         const bridge = createDeckHostBridge({
             navLabel: getDeckMessages(locale).navLabel,
             onMountShadowRoot: (shadowRoot) => {
@@ -723,8 +720,8 @@ function startDeck(options: InitDeckOptions): void {
                 closeDeckOverlays?.();
             },
             onSidebarSynced: () => {
-                syncSubscriptionGroups();
-                syncDeckNewContent?.();
+                const newContent = syncSubscriptionGroups();
+                syncDeckNewContent?.(newContent);
                 options.onSidebarSynced?.();
             }
         });
