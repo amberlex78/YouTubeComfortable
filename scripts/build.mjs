@@ -11,6 +11,8 @@ const isWatch = process.argv.includes('--watch');
 
 const STATIC_ASSETS = [
     { src: 'manifest.json', dest: 'manifest.json' },
+    { src: '_locales/en/messages.json', dest: '_locales/en/messages.json' },
+    { src: '_locales/uk/messages.json', dest: '_locales/uk/messages.json' },
     { src: 'icons/icon16.png', dest: 'icons/icon16.png' },
     { src: 'icons/icon32.png', dest: 'icons/icon32.png' },
     { src: 'icons/icon48.png', dest: 'icons/icon48.png' },
