@@ -1,0 +1,35 @@
+name: Bug report
+description: Report unexpected behavior in YouTube Comfortable.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues, follow the [security policy](https://github.com/amberlex78/YouTubeComfortable/security/policy).
+        Remove personal details from screenshots. Never include cookies or authorization headers.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system, and extension version
+      placeholder: Firefox version, OS version, extension version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page type, relevant settings, and whether you were signed in.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include a redacted screenshot if it helps explain the issue.
+    validations:
+      required: true

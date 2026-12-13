@@ -1,296 +1,146 @@
-# Архітектура та стійкість до змін YouTube — YouTube Comfortable
+# YouTube Comfortable architecture
 
-> **Призначення документа:** актуальний архітектурний довідник проєкту для розробника та AI-агентів у будь-яких наступних сесіях (нові фільтри, розвиток «Відеодеки», рефакторинг або адаптація до оновлень YouTube).
+Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose a YouTube layout or response change. The [popup guide](ARCHITECTURE_POPUP.md) covers toolbar controls, state, and keyboard navigation.
 
----
+## 1. Project map and dependency boundaries
 
-Розмітку, стан і типові зміни спливаючого меню описано в [ARCHITECTURE_POPUP.md](ARCHITECTURE_POPUP.md).
+[manifest.json](../manifest.json) declares a Manifest V3 toolbar popup and a content script that starts at document start. [scripts/build.mjs](../scripts/build.mjs) bundles two entry points with esbuild, copies static assets, and regenerates `dist/`. The bundles are `content/content.js` and `popup/popup.js`. Runtime dependencies are limited to platform APIs.
 
-## Структура проєкту
-
-```text
-├── manifest.json                                # Маніфест розширення (Manifest V3)
-├── package.json                                 # Скрипти збірки, перевірки типів і тестування
-├── package-lock.json                            # Зафіксовані версії залежностей для npm ci
-├── tsconfig.json                                # Конфігурація TypeScript (strict, noUnusedLocals/Parameters)
-├── vitest.config.ts                             # Конфігурація Vitest (environment: node)
-├── docs/
-│   └── ARCHITECTURE.md                          # Архітектурний гайд, межі шарів і стратегія стійкості до змін YouTube
-├── scripts/
-│   └── build.mjs                                # Скрипт esbuild (build + watch + копіювання статики в dist/)
-├── icons/                                       # Іконки розширення (16, 32, 48, 128)
-├── src/
-│   ├── env.d.ts                                 # Декларація імпорту CSS як тексту
-│   ├── shared/
-│   │   ├── i18n/
-│   │   │   ├── uk.ts                            # Український словник і типи повідомлень
-│   │   │   ├── en.ts                            # Англійський словник
-│   │   │   └── index.ts                         # Визначення мови, форматування повідомлень і множини
-│   │   ├── types.ts                             # Спільні інтерфейси налаштувань, підписок і Відеодеки
-│   │   ├── settings.ts                          # Значення за замовчуванням, мапінг data-ytc-* та resolveSettings()
-│   │   ├── messages.ts                          # Тип повідомлення між меню розширення та контент-скриптом
-│   │   ├── storage-schema.ts                    # Версіоновані схеми та валідація ytc_settings (v2) і ytc_deck (v1)
-│   │   └── storage.ts                           # Типізований клієнт chrome.storage.local із чергами атомарних мутацій
-│   ├── youtube/
-│   │   ├── selectors.ts                         # Реєстр DOM-селекторів YouTube із fallback-масивами та query-хелпери
-│   │   ├── guide.ts                             # Монтування груп, позначки нового контенту й навігація бічного меню
-│   │   ├── session.ts                           # Стан входу й спостереження за його змінами у вкладці YouTube
-│   │   ├── spa.ts                               # Адаптер SPA-навігації, теми html[dark] і спостерігача меню YouTube
-│   │   ├── json-utils.ts                        # Чисті утиліти витягування ytInitialData, ytcfg, текстів і URL
-│   │   ├── sapisid.ts                           # Чистий генератор заголовка SAPISIDHASH / 1P / 3P
-│   │   ├── innertube-client.ts                  # Єдиний HTTP-шлюз: завантаження сторінок YouTube, заголовки сесії та POST InnerTube
-│   │   ├── subscriptions-parser.ts              # Чистий парсер підписок (*Renderer + *ViewModel), параметрів відписки й діагностики
-│   │   ├── subscriptions-mutation-parser.ts     # Формування запиту й перевірка підтвердження відписки (updateSubscribeButtonAction)
-│   │   ├── subscriptions-service.ts             # Завантаження й кеш підписок, черга відписок, контроль ревізій і підписка UI
-│   │   ├── channel-page-parser.ts               # Чисте розпізнавання адреси сторінки каналу й канонічного ID
-│   │   ├── channel-page.ts                      # Адаптер дій каналу в шапці й під відео, стану підписки та SPA
-│   │   ├── channel-videos-parser.ts             # Чистий парсер відео каналу (*Renderer + lockupViewModel) і URL /videos
-│   │   └── channel-videos-service.ts            # Завантаження /videos каналу, буфер сесії, пагінація та ліміт паралельності
-│   ├── content/
-│   │   ├── index.ts                             # Єдина точка входу контент-скрипту (Composition Root)
-│   │   ├── content-controller.ts                # Застосування data-ytc-*, розгортання «Ви», редірект /shorts → /videos
-│   │   └── filters.css                          # CSS-правила приховування Shorts, банерів, блоків меню та секції «Ви»
-│   ├── deck/
-│   │   ├── deck-store.ts                        # Чиста логіка колонок, груп, пошуку й сортування
-│   │   ├── deck-host-bridge.ts                  # Монтування пунктів меню, роутинг #ytc-deck, Shadow DOM хост і тема
-│   │   ├── subscription-groups-sidebar.ts       # Синхронізація груп у бічному меню зі сховищем, підписками й навігацією
-│   │   ├── subscription-groups-sidebar.css      # Стилі Shadow DOM груп підписок
-│   │   ├── channel-page-groups.ts               # Кнопка груп на каналі й під відео, попап і збереження
-│   │   ├── ui/
-│   │   │   ├── anchored-popover.ts              # Спільний попап із прив'язкою до кнопки та керуванням фокусом
-│   │   │   ├── avatar.ts                        # Спільний компонент аватарки каналу з ініціалом-фолбеком
-│   │   │   ├── channel-column.ts                # Колонка каналу (шапка, скелетони, картки відео, пагінація +5, стани)
-│   │   │   ├── channel-group-picker.ts          # Спільний вибір груп, пошук, створення й кнопка «Готово»
-│   │   │   ├── channel-groups-picker.ts         # Адаптер додавання груп із рядка таблиці каналів
-│   │   │   ├── channels-panel.ts                # Таблиця підписок, фільтр груп, призначення груп і відписка
-│   │   │   ├── columns-board.ts                 # Адаптивна сітка колонок і Drag-and-Drop сортування
-│   │   │   ├── confirmation-dialog.ts           # Спільний модальний діалог підтвердження з ізоляцією фокусу та inert
-│   │   │   ├── group-filter-menu.ts             # Меню фільтрації каналів за групами
-│   │   │   ├── group-form.ts                    # Форма створення й перейменування груп
-│   │   │   ├── groups-panel.ts                  # Таблиця груп і спільна форма створення та перейменування
-│   │   │   ├── icons.ts                         # SVG-іконки елементів керування Відеодеки
-│   │   │   ├── modal-focus.ts                   # Утримання й повернення фокуса, ізоляція клавіш
-│   │   │   ├── search-field.ts                  # Спільне поле пошуку
-│   │   │   ├── sort-header.ts                   # Спільний заголовок сортування таблиць
-│   │   │   ├── subscriptions-modal.ts           # Вибір каналу для стрічки та редагування складу групи
-│   │   │   ├── subscription-groups-sidebar.ts   # Список груп, канали, індикатори й кнопка згортання всіх груп
-│   │   │   └── toast.ts                         # Короткі сповіщення всередині Shadow DOM
-│   │   ├── deck.ts                              # Координатор сторінки «Відеодека»
-│   │   ├── deck-host.css                        # Хост-стилі пункту «Відеодека» в меню YouTube та контейнера сторінки
-│   │   └── deck-shadow.css                      # Ізольовані стилі Shadow DOM Відеодеки, сітки колонок і модального вікна
-│   └── popup/
-│       ├── popup.html                           # Каркас спливаючого вікна та іконки вкладок
-│       ├── popup.css                            # Стилі спливаючого вікна
-│       ├── popup-config.ts                      # Порядок вкладок, груп і налаштувань
-│       ├── popup-view.ts                        # Створення елементів, відображення стану й навігація клавіатурою
-│       ├── popup-context.ts                     # Запит контексту активної вкладки YouTube
-│       └── popup.ts                             # Завантаження, збереження й синхронізація стану
-├── tests/                                       # Модульні й архітектурні тести Vitest та фікстури відповідей YouTube
-└── dist/                                        # Зібране розширення для завантаження в браузер (генерується автоматично)
-```
-
----
-
-## 1. Модульні шари та напрямок залежностей
-
-Проєкт побудований за принципом ізольованих шарів із односторонніми залежностями (нуль runtime-бібліотек, збірка через `esbuild` у два бандли: `content/content.js` та `popup/popup.js`):
-
-```text
-src/shared/          <── Базовий шар (типи, налаштування, версіоновані схеми та chrome.storage.local)
-   ▲      ▲              НЕ знає нічого про DOM, CSS чи JSON-структури YouTube.
-   │      │
-   │   src/popup/    <── Спливаюче вікно налаштувань (працює виключно через src/shared/*).
-   │
-src/youtube/         <── Anti-Corruption Layer (УСЯ взаємодія з DOM, SPA, куками та InnerTube YouTube).
-   ▲
-   ├──────────────┐
-src/content/   src/deck/  <── Продуктові фічі (фільтри сторінки та «Відеодека» у Shadow DOM).
-                              НЕ містять захардкоджених тегів YouTube чи парсерів ytInitialData.
-```
-
-### Суворі межі між модулями
-1. **`src/shared/`** не імпортує нічого з `youtube/`, `content/`, `deck/` чи `popup/`.
-2. **`src/popup/`** імпортує тільки `src/shared/*`. Стан входу й доступність пунктів меню «Ви» отримує від контент-скрипту через повідомлення `GET_YOUTUBE_POPUP_CONTEXT`, визначене в `shared/messages.ts`.
-3. **`src/youtube/`** імпортує лише доменні типи з `src/shared/types.ts` та внутрішні утиліти свого шару.
-4. **`src/content/`** та **`src/deck/`** звертаються до елементів сторінки, теми, SPA-подій і даних YouTube **виключно** через `src/youtube/*` та не імпортують одне одного напряму (їх з'єднує лише точка входу `src/content/index.ts`).
-5. **`src/deck/ui/*`** — чисті UI-компоненти Shadow DOM: отримують дані та колбеки через параметри й не імпортують `src/youtube/*` або `src/shared/storage.ts`.
-6. **Чисті модулі для Node (`Vitest`, `environment: 'node'` без `jsdom`):**
-   - `src/shared/types.ts`
-   - `src/shared/i18n/*`
-   - `src/shared/settings.ts`
-   - `src/shared/storage-schema.ts`
-   - `src/youtube/json-utils.ts`
-   - `src/youtube/sapisid.ts`
-   - `src/youtube/*-parser.ts`, зокрема парсери підписок, відписок, відео й адрес сторінок каналів
-   - `src/deck/deck-store.ts`
-   У цих файлах **заборонено** імпортувати нечисті модулі та звертатися до `window`, `document`, `Element`, `HTMLElement`, `MutationObserver`, `localStorage`, `sessionStorage`, `fetch` або `chrome.*`.
-
-### Автоматичний контроль архітектури (`tests/architecture.test.ts`)
-Усі перелічені вище межі та інваріанти перевіряються **автоматично** під час кожного запуску `npm test`:
-- відсутність runtime npm-залежностей у `package.json` і сторонніх імпортів у `src/`, а також мінімальні дозволи в `manifest.json` (`["storage"]` та `*://*.youtube.com/*`);
-- односторонній напрямок імпортів між `shared/`, `popup/`, `youtube/`, `content/`, `deck/` і `deck/ui/`;
-- відсутність браузерних/DOM/мережевих глобалів і нечистих імпортів у чистих Node-модулях;
-- відсутність захардкоджених тегів і SPA-подій YouTube (`ytd-*`, `tp-yt-*`, `ytm-*`, `yt-*`), `ytInitialData`, `ytcfg` та `/youtubei/v1/` у `.ts`-файлах `src/content/` і `src/deck/`;
-- інкапсуляція `chrome.storage` виключно всередині `src/shared/storage.ts` та заборона неключових викликів `storage.local.get(null)`;
-- використання лише префікса `data-ytc-*` для `data-*` селекторів у `src/content/filters.css`.
-
-Додатково `tsconfig.json` увімкнено з `strict: true`, `noUnusedLocals: true` та `noUnusedParameters: true`, щоб `npm run typecheck` одразу відловлював мертвий код і невикористані імпорти.
-
----
-
-## 2. Карта стійкості до змін YouTube (де сильні місця і де ризики)
-
-Оскільки YouTube не має публічного Extension API, розширення працює поверх живого DOM та внутрішніх відповідей YouTube. Архітектура спроєктована так, щоб мінімізувати поломки, а у разі змін YouTube — локалізувати виправлення в одному файлі.
-
-### 🟢 Висока стійкість (низький ризик)
-- **Внутрішній UI «Відеодеки» (`src/deck/ui/*`, `deck-shadow.css`):** ізольований у **Shadow DOM** (`#yt-comfortable-page-host`). Глобальні стилі YouTube не впливають на верстку деки й навпаки. Для монтування деки потрібен контейнер `#page-manager` (fallback `#content`), для теми — атрибут `html[dark]`. Кнопка груп у шапці каналу та її попап мають окремі Shadow DOM хости зі спільними стилями; пошук місця для кнопки залежить від адаптера шапки в `src/youtube/channel-page.ts`.
-- **Незалежність від мови інтерфейсу YouTube:** CSS-фільтри (`src/content/filters.css`) та селектори (`src/youtube/selectors.ts`) спираються на незмінні URL-маркери (`href="/feed/history"`, `href="/playlist?list=WL"`, `href="/reporthistory"`, `href^="/shorts/"`, `studio.youtube.com`), а не на локалізовані назви пунктів меню.
-- **SPA-навігація та редірект Shorts (`src/youtube/spa.ts`, `content-controller.ts`):** події `yt-navigate-start` / `yt-navigate-finish` підстраховані стандартними `popstate` / `hashchange`. Редірект `/@channel/shorts` → `/videos` має двоступеневий guard у `sessionStorage` (`4000ms`), який перенаправляє в корінь каналу, якщо вкладки `/videos` на каналі не існує (захист від нескінченного циклу).
-- **Гнучкий парсинг JSON (`collectFromTree`):** парсер не прив'язаний до крихкого шляху вкладеності (`tabs[0].tabRenderer.content...`), а рекурсивно обходить дерево й знаходить потрібні вузли на будь-якій глибині.
-
-### 🟡 Зони підвищеної уваги (середній ризик — що може змінювати YouTube)
-1. **Поступова міграція YouTube з Polymer на фреймворк Wiz:**
-   - На живому YouTube одночасно співіснують старі Polymer-компоненти (`ytd-*` у DOM, `*Renderer` у JSON) та нові Wiz-компоненти (`yt-*-view-model` у DOM, `*ViewModel` / `lockupViewModel` у JSON), часто в межах A/B-тестів.
-   - **Правило:** ніколи не видаляйте підтримку `*Renderer` / `ytd-*` заради `*ViewModel` (і навпаки) — підтримуйте обидва формати паралельно.
-   - Якщо зміниться верстка лівого меню, перевірити селектори контейнерів, заголовків секцій і позначок нового контенту в `YT_SELECTORS`, а також стилі в `filters.css` та `deck-host.css`. Склад секцій і їх порядок визначає адаптер `youtube/guide.ts`.
-   - Для шапки каналу точки адаптації — масиви `channelBrowse`, `channelActions`, `channelActionRow` і `channelSubscribed` у `YT_SELECTORS`. Зміни структури шапки виправляються в шарі `src/youtube/`, без перенесення селекторів YouTube у спільний picker.
-2. **Нові обгортки полиць Shorts у стрічках:**
-   - Картки з посиланнями `href^="/shorts/"` ховаються автоматично, але якщо YouTube створить новий тег-контейнер полиці із заголовком поза посиланням, його слід додати до секції Shorts у `src/content/filters.css`.
-3. **Авторизовані POST-запити InnerTube (`src/youtube/innertube-client.ts`):**
-   - Перша сторінка `/feed/channels` завантажується простим same-origin `GET` HTML (дуже надійно). Пагінація `POST /youtubei/v1/browse` та відписка `POST /youtubei/v1/subscription/unsubscribe` використовують спільний POST-шлюз і вимагають `SAPISIDHASH` (`+ SAPISID1PHASH / SAPISID3PHASH`), `X-Goog-AuthUser`, `X-Goog-PageId` (критично для Brand-акаунтів) та `X-Goog-Visitor-Id`. Усі ці заголовки централізовані в `buildInnerTubeHeaders()`.
-4. **Graceful Degradation (м'яка деградація):**
-   - Жоден селектор чи мережевий запит не повинен кидати необроблених винятків, що ламають сторінку YouTube.
-   - Будь-які автоматичні кліки в DOM (як-от розгортання секції «Ви») зобов'язані мати ліміт спроб і cooldown (`attempts < 5`, `>= 250ms`), а `MutationObserver` — дебаунс.
-   - Якщо парсер даних отримує непорожню відповідь YouTube, з якої витягнуто `0` елементів без стандартних маркерів порожнього стану (`messageRenderer` / `feedNudgeRenderer`), сервіс має повертати прапорець `unrecognizedFormat: true` і показувати користувачу зрозуміле повідомлення українською.
-
----
-
-## 3. Ключові інваріанти кодової бази
-
-1. **Єдиний префікс `data-ytc-*` у DOM YouTube:**
-   - Усі власні `data-*` атрибути, які розширення ставить на `<html>` або елементи YouTube (`data-ytc-hide-shorts`, `data-ytc-deck-page`, `data-ytc-nav`, `data-ytc-all-hidden` тощо), мають починатися з `data-ytc-`.
-2. **Атомарне версіоноване сховище (`src/shared/storage-schema.ts`, `src/shared/storage.ts`):**
-   - У `chrome.storage.local` зберігаються лише два кореневі ключі: `ytc_settings` (`version: 2`) та `ytc_deck` (`version: 1`).
-   - Жодних викликів `chrome.storage.local.get(null)` або плоских розрізнених ключів.
-   - Підписки `subscribeSettings` / `subscribeDeckState` читають нове значення напряму з `changes[key].newValue` за O(1).
-   - Усі зміни стану записуються послідовно через атомарні черги мутацій (`updateSetting`, `updateLocale`, `mutateDeckState`), а тимчасові списки відео кешуються лише в пам'яті сесії й не роздувають `chrome.storage.local`.
-3. **Ізоляція гарячих клавіш YouTube у власних полях вводу:**
-   - Будь-який `<input>` або `<textarea>` всередині Shadow DOM розширення повинен викликати `event.stopPropagation()` на `keydown`, `keyup` і `keypress`, інакше під час набору тексту спрацьовуватимуть глобальні хоткеї плеєра YouTube (`/`, `f`, `k`, `m`, пробіл).
-
----
-
-## 4. Практичні сценарії розширення (Playbooks)
-
-### Сценарій А. Додати перемикач для фільтра YouTube
-
-1. Додати булеве поле до `ExtensionSettings` і запис у `DEFAULT_SETTINGS` та `SETTING_TO_DATASET` у [settings.ts](../src/shared/settings.ts). `resolveSettings()` заповнює відсутнє поле типовим значенням і під час читання вже збережених налаштувань.
-2. Узгодити правило в [filters.css](../src/content/filters.css) з `applySettings()` у `content-controller.ts`. Для типового значення атрибут на `<html>` відсутній, а для зміненого має значення `on` або `off`. Тому Shorts приховуються за `:not([data-ytc-hide-shorts="off"])`, а стандартні підписки — лише за `[data-ytc-hide-native-subscriptions="on"]`. Якщо ціль треба визначати за структурою, позначити її через адаптер у `src/youtube/` власним атрибутом `data-ytc-*`. Для меню прикладом є `markSubscriptionsGuideSection()` у `guide.ts`.
-3. Додати ключ налаштування до потрібної групи в [popup-config.ts](../src/popup/popup-config.ts) і до словників `uk` та `en`. `popup-view.ts` створює елемент керування, а `tests/i18n.test.ts` перевіряє повноту конфігурації та перекладів.
-4. Покрити типове значення та нормалізацію в `tests/settings.test.ts`. Якщо змінюється формат збереження, оновити `tests/storage-schema.test.ts`. У браузері перевірити обидва положення перемикача на відкритій вкладці без перезавантаження та після SPA-переходу. Для фільтра меню також перевірити повторне відкриття меню.
-
-### Сценарій Б. Додати або змінити завантаження даних YouTube
-
-1. Почати з відповідного сервісу в `src/youtube/`. У [innertube-client.ts](../src/youtube/innertube-client.ts) `fetchYouTubeInitialPage()` виконує same-origin GET і витягує `ytInitialData` та `ytcfg`, а `postInnerTubeBrowse()` виконує browse POST, зокрема для продовження списку. Для операцій запису прикладом є `postInnerTubeUnsubscribe()` і підтвердження відповіді в розділі 5.
-2. Тримати розбір відповідей у чистому `src/youtube/*-parser.ts`. Зберегти підтримку наявних варіантів Polymer і Wiz для цих даних. Додати знеособлені JSON/HTML зразки до `tests/fixtures/` та покрити новий формат, відомий порожній стан і нерозпізнану відповідь. Якщо є пагінація, покрити також токени продовження й дублікати між сторінками на рівні, де вони обробляються.
-3. Розрізняти порожній результат, вихід із сесії, `unrecognizedFormat` і помилку запиту. Для підписок `unrecognizedFormat` є полем результату, для початкової сторінки відео — значенням `status`. Кеш і пагінацію тримати в сервісі в пам’яті вкладки. Для підписок використовувати спільний `subscriptions-service.ts` із його сповіщеннями, перевіркою сесії та ревізією, яка відкидає застарілі відповіді (розділи 5 і 7).
-
-### Сценарій В. Змінити вкладки, колонки або групи «Відеодеки»
-
-1. Координувати вкладки й операції в [deck.ts](../src/deck/deck.ts). Передавати дані та колбеки в компоненти `src/deck/ui/`. Використовувати спільні `search-field.ts`, `sort-header.ts` і `channel-group-picker.ts` для відповідних дій. Наявні точки використання й перевірки вибору груп описано в розділі 6.
-2. Зміни `DeckState`, сортування й фільтрацію реалізовувати чистими функціями в `deck-store.ts` і покривати в `tests/deck-store.test.ts`. Для збереження та синхронізації використовувати `loadDeckState`, `mutateDeckState` і `subscribeDeckState` зі `shared/storage.ts`. Для нового збереженого поля перевірити читання записів, де його ще немає, у `tests/storage-schema.test.ts`.
-3. Додати тексти до обох словників `shared/i18n/`, а стилі вкладок — до `deck-shadow.css`. У браузері перевірити змінену дію у світлій і темній темах, фокус та ізоляцію гарячих клавіш у полях вводу. Для змін збереженого стану перевірити синхронізацію між вкладками, для дій із підписками — стан після входу й стан гостя.
-
-### Сценарій Г. Швидко полагодити розширення після оновлення YouTube
-
-1. **Фільтр або DOM-інтеграція.** Перевірити, чи знаходять ціль CSS-селектор і `YT_SELECTORS` та чи адаптер правильно її позначає. Для бічного меню починати з `guide.ts`, для кнопок на каналі чи відео — з `channel-page.ts`. Зберегти робочі варіанти Polymer і Wiz. Перевірити відкриття сторінки напряму та SPA-перехід. Для меню також перевірити, чи інтеграція відновлюється після того, як YouTube перебудує меню.
-2. **Завантаження даних.** Перевірити початковий HTML, відповідь на POST, пагінацію та результат парсера, щоб локалізувати збій. Якщо змінилася структура відповіді, додати фікстуру й перевірити старий та новий формати. Якщо збій пов’язаний із входом, перевірити ознаки виходу в `session.ts` та відповіді сервісу за сценарієм із розділу 7.
-
-### Сценарій Д. Змінити інтеграцію груп із меню, каналом або відео
-
-1. Для бічного меню змінювати пошук секцій, нативні індикатори й навігацію в [guide.ts](../src/youtube/guide.ts). `deck/subscription-groups-sidebar.ts` поєднує стан груп, кеш підписок і дані меню, а `deck/ui/subscription-groups-sidebar.ts` рендерить готові рядки. Для кнопки біля дій каналу або автора відео використовувати `youtube/channel-page.ts`, координатор `deck/channel-page-groups.ts` і спільний `channel-group-picker.ts`.
-2. Перевірити монтування й оновлення після SPA-переходу та зміни стану входу. Для меню перевірити активний канал, позначки нового контенту й обидва стани фільтра «Стандартні підписки». Для кнопки груп перевірити підписаний і непідписаний канал та перехід між відео різних авторів. Повні перевірки цих інтеграцій наведено в розділі 6.
-
-Після змін коду запустити `npm run typecheck`, `npm test` і `npm run build`. Для змін UI або контент-скрипту перевірити відповідний сценарій у браузері зі збіркою з `dist/`.
-
----
-
-## 5. Керування підписками у «Відеодеці»
-
-`deck.ts` координує вкладки й передає дані та операції в `ui/channels-panel.ts`. Панель відповідає за таблицю з аватарками (спільний `ui/avatar.ts`), сортування й стани рядків. Чисте сортування знаходиться в `deck-store.ts`. Активність вкладок, видимість панелей і дій узгоджуються одним `syncTabs()`; перемикання не перемонтовує колонки.
-
-`ui/confirmation-dialog.ts` — спільний діалог із переданими текстами й результатом підтвердження. Він ізолює фокус, робить сусідні елементи inert на час відкриття та повертає фокус після закриття.
-
-`subscriptions-service.ts` володіє кешем і сповіщає споживачів через `subscribeSubscriptions`. Відписки виконуються послідовно, повторні операції одного каналу об'єднуються. Ревізія відкидає результати читання, розпочатого до мутації. Чистий `subscriptions-mutation-parser.ts` перевіряє `updateSubscribeButtonAction` із відповідним `channelId` та `subscribed: false`. Після підтвердження сервіс прибирає канал із кешу й повідомляє UI. Координатор `deck.ts` застосовує `removeChannelFromDeck` в одній операції `mutateDeckState`, яка прибирає колонку й членство каналу в усіх групах. Зміна синхронізується між відкритими Відеодеками. Помилка збереження стану Відеодеки повідомляється окремо від результату відписки. Відписка виконується одним POST із контекстом, отриманим під час завантаження списку; повторних читань і таймерів немає. HTTP POST для browse і відписки має спільну приватну реалізацію в `innertube-client.ts`. UI не має доступу до endpoint-ів або контексту авторизації.
-
-## 6. Групи каналів
-
-### Стан і збереження
-
-У `ytc_deck` групи зберігаються поряд із колонками. Для записів без поля `groups` схема повертає порожній масив. Назви нормалізуються, а членство зберігається як унікальні канонічні ідентифікатори каналів у кожній групі. Зворотний індекс для таблиці «Канали» будує чистий `deck-store.ts`.
-
-`validateChannelGroupName` у `deck-store.ts` — спільна перевірка назви для форми й попапів: непорожнє значення, унікальність нормалізованої назви й ліміт `MAX_GROUP_NAME_LENGTH`. Координатори повторюють перевірку всередині мутації актуального стану. Під час перейменування перевірка враховує лише назви інших груп. `renameChannelGroup` зберігає ID групи та її склад, тому вибраний за ID фільтр продовжує діяти після зміни назви.
-
-`deck.ts` координує збереження з панелей і модального вікна підписок; `deck/channel-page-groups.ts` — зі сторінки каналу. Зміни складу застосовують ідемпотентну операцію `setChannelGroupMembership` до однієї пари «група, канал» через `mutateDeckState`. Створення групи з одночасним додаванням каналу виконується в одній мутації. Після помилки збереження UI відновлює фактичне членство. Лічильники груп використовують збережене членство, тому працюють до завантаження підписок.
-
-### Спільні UI-компоненти
-
-Шляхи в цьому підрозділі наведено відносно `src/deck/ui/`.
-
-| Компонент | Відповідальність і споживачі |
+| Layer | Responsibilities and allowed dependencies |
 | --- | --- |
-| `channel-group-picker.ts` | Спільний список груп, пошук і створення, повідомлення про помилки, кнопка «Готово», збереження DOM рядків за ID та підбір висоти списку. Отримує стан і колбеки, не звертається до сховища або YouTube. |
-| `channel-groups-picker.ts` | Тонкий адаптер режиму `add` для `channels-panel.ts`: передає поточний канал, перевірку членства та дії додавання й створення. Власної розмітки списку або поля пошуку не має. |
-| `search-field.ts` | Поле з іконкою пошуку, очищенням та ізоляцією гарячих клавіш. У попапі Escape спочатку очищує введене, а на порожньому полі викликає `onEscapeEmpty` для закриття. |
-| `group-form.ts` | Одна форма створення й перейменування для `groups-panel.ts`: валідація, помилки й стан асинхронного збереження. Тип результату `SaveGroupOutcome` також використовують попапи. |
-| `anchored-popover.ts` | Прив'язка до кнопки, вибір боку, закриття й повернення фокуса. Не містить логіки груп. |
+| [shared](../src/shared/) | Domain types, typed messages, locale dictionaries, settings, schema validation, and storage. Independent of feature layers and YouTube formats. |
+| [popup](../src/popup/) | Toolbar configuration, view, context requests, and coordinator. External imports come from shared. |
+| [youtube](../src/youtube/) | Adapters for YouTube DOM, navigation, session, cookies, and InnerTube. Uses its own utilities and shared domain types. |
+| [content](../src/content/) | Applies settings, controls guide expansion and Shorts redirects, and loads filters. |
+| [deck](../src/deck/) | Coordinates feeds, channels, groups, and host integration through shared and YouTube adapters. |
+| [deck/ui](../src/deck/ui/) | Shadow DOM components receive data and callbacks. Coordinators handle storage and YouTube access. |
 
-`channel-group-picker.ts` має два режими:
+[content/index.ts](../src/content/index.ts) is the only composition point joining content and deck. Route host interactions through YouTube adapters. The popup gets session and guide context through `GET_YOUTUBE_POPUP_CONTEXT` in `shared/messages.ts`.
 
-- **`toggle` (типовий):** на сторінці каналу показує групи з маркерами стану й `role="checkbox"`. Клік по всьому рядку додає або видаляє канал; не потрібно влучати в маркер.
-- **`add`:** у таблиці «Канали» показує лише групи, до яких канал ще не входить, без чекбоксів. Клік додає канал; видалення доступне через хрестики тегів у рядку таблиці. Панель враховує незавершені зміни членства оптимістично.
+### Build and test contracts
 
-Обидва режими мають поле «Знайти або створити» й кнопку «Готово», без видимого заголовка. Введення фільтрує список. Для допустимої нової назви одразу під полем з’являється акцентна кнопка «Створити» з назвою групи на всю ширину. Enter також створює групу. Точний збіг із наявною нормалізованою назвою приховує кнопку створення. Зміни членства зберігаються одразу. «Готово» закриває попап і повертає фокус на кнопку відкриття.
+- `package.json` defines the scripts. Use `npm ci` with the committed lockfile. Register new copied assets in `STATIC_ASSETS`. The CSS text import declaration lives in `src/env.d.ts`. Extension icons live in `icons/`.
+- `tsconfig.json` enables strict typing and unused local and parameter checks. Vitest runs `tests/**/*.test.ts` in Node. Store sanitized response samples in [tests/fixtures](../tests/fixtures/).
+- Keep shared types, dictionaries, settings, storage schemas, popup configuration, YouTube JSON utilities, SAPISID helpers, parsers, and `deck-store.ts` pure. These modules must run without browser globals, DOM constructors, observers, web storage, network calls, extension APIs, or imports that require them.
+- [Architecture tests](../tests/architecture.test.ts) enforce dependency direction, pure modules, zero runtime packages, minimal permissions, storage access, and attribute naming. They also keep YouTube tags, SPA event names, initial page variables, and API paths out of content and deck TypeScript. Extend the pure module list when needed.
 
-Стилі обох режимів спільні в `deck-shadow.css`. Обидві кнопки використовують `.deck-control`. «Створити» має акцентний клас `.btn-add`, як і у формі на вкладці «Групи». Поки кнопка створення видима, «Готово» має нейтральний клас `.confirm-btn-cancel`, в інших станах — `.btn-add`. Рядки списку мають висоту 36 px, а режим `add` показує до семи рядків. `anchored-popover.ts` передає доступну висоту через `onPositioned`, а `fitRows()` віднімає фактичну висоту `.channel-page-groups-footer` з полем пошуку та видимими кнопками й обмежує список цілою кількістю рядків. Нові точки використання мають змінювати режим або колбеки спільного компонента, без копіювання розмітки та стилів.
+## 2. Adapting to YouTube changes
 
-### Інтеграція зі сторінкою каналу
+### DOM, navigation, and themes
 
-`youtube/channel-page.ts` знаходить видиму шапку та рядок дій через `YT_SELECTORS`, визначає стан підписки й сповіщає координатор. Адаптер підтримує SPA-навігацію й дебаунсить зміни DOM; спостереження активне на сторінках каналів і відео (`/watch`). `channel-page-parser.ts` містить чисті функції розпізнавання адреси й канонічного ID. Для `/channel/UC…` ID береться з адреси, для інших адрес — із метаданих same-origin HTML через `fetchYouTubeInitialPage`.
+[selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/history`, `/playlist?list=WL`, `/reporthistory`, `/shorts/`, or the Studio host. Labels vary by locale.
 
-`deck/channel-page-groups.ts` додає кнопку в кінець знайденого рядка дій, без залежності від назв, кількості чи порядку нативних кнопок («Підписатися», «Стати спонсором», «Спільнота» тощо). Він передає дані у спільний picker, синхронізує тему й стан сховища. Членство доступне лише для підписаного каналу з визначеним ID. Без підписки попап показує підказку, а створення групи залишається доступним і створює порожню групу. Для підписаного каналу створення очікує визначення ID та одразу додає канал до нової групи.
+Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`, including `lockupViewModel`) together. YouTube can serve both in one session. For changes to guide containers, headings, or activity markers, inspect selectors, `guide.ts`, `filters.css`, and `deck-host.css`. When a new Shorts shelf leaves its heading visible, target the enclosing shelf in the Shorts section of the stylesheet.
 
-Кнопка й попап мають окремі Shadow DOM хости з атрибутами `data-ytc-channel-groups` і `data-ytc-channel-groups-popup`. Хост попапа монтується в `document.body`: трансформації шапки YouTube можуть змінювати систему координат `position: fixed` і зміщувати попап. Обидва хости використовують той самий `deck-shadow.css`. Режим `followAnchor` у `anchored-popover.ts` оновлює позицію під час прокрутки й зміни розміру вікна; вихід зі сторінки каналу закриває попап і прибирає кнопку.
+[spa.ts](../src/youtube/spa.ts) handles YouTube navigation events, history and hash changes, guide observation, language, and the `html[dark]` theme. Test direct loads and in-page transitions. Debounce observers and bound automatic actions. The You section expansion uses a five-attempt limit and a 250 ms cooldown. The channel Shorts redirect uses a two-stage, four-second session storage guard. If a channel redirects back from Videos, the channel root provides an escape route.
 
-На сторінці відео той самий адаптер знаходить видимий блок автора через `watchOwner` і його посилання через `watchOwnerChannelLink` у `YT_SELECTORS`. Підтримуються контейнери `ytd-watch-flexy` / `ytd-watch-grid` та блоки автора `ytd-video-owner-renderer` / `yt-video-owner-view-model`. Адреса автора проходить через ті самі функції визначення канонічного ID; назва відео й рекомендовані канали не використовуються. Зміни `href` і заміна блоку автора повторно оновлюють контекст. Координатор монтує ту саму кнопку після дій автора й використовує режим `toggle` спільного picker без окремого UI або логіки збереження для відео.
+[deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
-У живій watch-верстці `#subscribe-button` може бути **сусідом** `ytd-video-owner-renderer` у контейнері `#owner`, а спонсорство — всередині renderer. `watchOwnerActions` визначає спільний контейнер для монтування кнопки й перевірки підписки; якщо підписка всередині блоку автора, використовується сам блок. CSS `order` не переносить елемент за межі його flex-контейнера, тому вставлення лише всередину renderer залишить кнопку перед дзвіночком незалежно від значення `order`. Приховані через `visibility` заготовки дзвіночка не означають активну підписку. Скорочений зразок цієї структури для браузерної перевірки — `tests/fixtures/watch-owner.html`; перевіряти три стани: «Підписатися», підписаний канал і спонсорство разом із підпискою.
+### Requests and response formats
 
-### Групи підписок у бічному меню
+[innertube-client.ts](../src/youtube/innertube-client.ts) owns same-origin requests using the active YouTube session.
 
-За стандартних налаштувань видно звичайні підписки й блок груп, якщо є створені групи або підписки без групи. Перемикачі `hideNativeSubscriptions` та `hideSubscriptionGroups` незалежно приховують відповідні блоки через CSS. Приховування груп у сайдбарі зберігає доступ до них у Відеодеці.
+1. `fetchYouTubeInitialPage()` reads HTML for pages such as `/feed/channels` and channel video pages. `json-utils.ts` extracts `ytInitialData`, `ytcfg`, text, and URLs. Tree traversal with `collectFromTree` tolerates changed nesting.
+2. `postInnerTubeBrowse()` loads continuations. `postInnerTubeUnsubscribe()` shares the private POST implementation. `buildInnerTubeHeaders()` centralizes session headers, including SAPISID hashes from `sapisid.ts`, auth user, visitor ID, and page ID for Brand Accounts.
+3. Pure parsers extract domain objects, continuation tokens, and diagnostics. The subscription parser also extracts unsubscribe parameters. The channel video parser normalizes Videos URLs. The video service buffers results in tab memory, paginates, and limits concurrent requests to four.
+4. Distinguish signed-out responses, request failures, known empty states, and unexpected formats. If a nonempty response yields no items, check for recognized empty markers such as `messageRenderer` or `feedNudgeRenderer`. Surface unknown formats through the subscription result’s `unrecognizedFormat` flag or the initial video page’s `unrecognizedFormat` status. Show a localized message and contain failures inside the extension.
 
-- `deck/subscription-groups-sidebar.ts` монтує окремий Shadow DOM хост `[data-ytc-subscription-groups]`. Координатор поєднує збережене членство з каналами зі спільного `subscriptions-service.ts` і використовує сортування за назвою з `deck-store.ts`. Компонент `deck/ui/subscription-groups-sidebar.ts` отримує готові рядки та колбеки. Розділова лінія входить до стилів хоста.
-- `youtube/guide.ts` знаходить основну секцію за посиланням на головну, а стандартний блок підписок визначає за посиланням на список каналів або стрічку за межами основної секції. Групи й стандартний блок монтуються послідовно після основної секції. Поза цією парою порядок інших секцій зберігається. `markSubscriptionsGuideSection` ставить `data-ytc-native-subscriptions`, а фільтр `hideNativeSubscriptions` приховує блок через CSS. Пункт стрічки підписок в основній навігації лишається доступним.
-- У видимому блоці груп останнім рядком показується «Без групи», якщо є підписки поза групами. Склад обчислюється зі списку підписок навіть за відсутності створених груп і не залежить від видимості стандартних підписок. Зберігається лише стан розгортання `ytc_deck.ungroupedExpanded`.
-- Стан кожної групи зберігається в `ytc_deck.groups[].sidebarExpanded`. Відсутнє поле означає згорнутий стан. Кнопка «+» розгортає всі групи, якщо хоча б одна згорнута. «−» згортає всі відкриті групи. `setChannelGroupsSidebarExpanded` оновлює вибрані групи за одну мутацію `mutateDeckState`, яку отримують і решта відкритих вкладок.
-- `readGuideChannelActivity` читає `line-end-style="dot"` для нового контенту та `line-end-style="badge"` для прямого ефіру із завантажених рядків стандартного блоку, навіть якщо він прихований через CSS. Рядки зіставляються за ID або `@handle`, для якого використовується спільний список підписок. Індикатор показується біля каналу в розгорнутій групі або біля назви згорнутої групи, якщо позначений хоча б один її канал. Згорнута група може показувати обидва індикатори. У рядку каналу пріоритет має ефір. Якщо YouTube не завантажив рядок, позначка відсутня. Окремих запитів по каналах і власного обліку переглядів немає.
-- Посилання ведуть на `/channel/<ID>`. `navigateFromGuide` запускає SPA-перехід YouTube для звичайного кліку й зберігає поведінку браузера для кліків із модифікаторами. Активний рядок має `aria-current="page"` і визначається за поточною адресою каналу, його `@handle` або іншою відомою адресою зі списку підписок. Синхронізація меню після SPA-переходів і навігації історією оновлює виділення. У відкритій «Відеодеці» виділяється її пункт меню.
+## 3. State and UI contracts
 
-У браузері перевіряти порядок секцій після перебудови меню YouTube, обидва стани фільтра стандартних підписок, збереження згортання після перезавантаження, оновлення синіх крапок та виділення каналу після переходу й повернення. Перевіряти групи у світлій і темній темах.
+- Prefix extension attributes on host elements with `data-ytc-*`. Examples include `data-ytc-hide-shorts`, `data-ytc-deck-page`, and `data-ytc-nav`.
+- [storage.ts](../src/shared/storage.ts) owns all access to `chrome.storage.local`. Read only `ytc_settings` (v2) and `ytc_deck` (v1). [storage-schema.ts](../src/shared/storage-schema.ts) validates values. Version 1 boolean `showYou*` settings are inverted during migration. The next settings write uses v2.
+- Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
+- Every shadow input and textarea must stop propagation of `keydown`, `keyup`, and `keypress` to isolate YouTube shortcuts such as slash, F, K, M, and Space.
+- Keep messages in both [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts). The Ukrainian dictionary defines the message shape. The locale resolver handles selection, formatting, and plurals.
 
-### Фільтрація й перевірка змін
+## 4. Change guides
 
-Таблиця «Канали» застосовує фільтр групи перед пошуком за назвою. Скидання хрестиком змінює лише фільтр групи. Повідомлення про нуль збігів розташоване під шапкою таблиці, щоб фільтр лишався доступним.
+### Add a filter
 
-`anchored-popover.ts` повторно знаходить кнопку після рендеру таблиці. Панель груп також зберігає DOM рядків за ідентифікатором групи. Модальне вікно підписок і підтвердження використовують спільний `modal-focus.ts` для утримання й повернення фокуса та ізоляції клавіш.
+1. Extend `ExtensionSettings` in `shared/types.ts`, then update `DEFAULT_SETTINGS` and `SETTING_TO_DATASET` in [settings.ts](../src/shared/settings.ts). Test missing and invalid values in `tests/settings.test.ts`. Cover persistence changes in `tests/storage-schema.test.ts`.
+2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Overrides write `on` or `off`. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
+3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
-Після змін спільного picker перевіряти в браузері **усі точки використання** (сторінка каналу, сторінка відео й таблиця «Канали»): клік по назві й маркеру, додавання та видалення через відповідні елементи, пошук, створення кліком і Enter, дубль назви, «Готово», Escape та фокус після оновлення списку. У світлій і темній темах перевіряти розташування «Створити» одразу під пошуком на всю ширину та зміну акценту «Готово» залежно від видимості «Створити». Окремо перевіряти цілі рядки й доступність нижніх дій у малому вікні, шапку з кількома нативними кнопками, стан без підписки, заміну блоку автора відео та SPA-перехід між відео різних каналів. Node-тести перевіряють чисту логіку й межі шарів, але не покривають геометрію, Shadow DOM і кліки в браузері.
+### Add a data source or repair a parser
 
-## 7. Стан входу в YouTube
+Trace the initial HTML, POST response, continuation, and parser output separately. Extend the relevant YouTube service and pure parser. Add anonymized fixtures covering existing and new layouts, empty and unknown responses, continuation tokens, and cross-page duplicates. Keep cache and pagination in the service. Check session detection when results differ by sign-in state.
 
-- `youtube/session.ts` визначає вихід із YouTube за `LOGGED_IN: false` у початковій конфігурації або за атрибутом `yt-signed-out` на `<html>`. Зміни атрибута спостерігаються в межах відкритої вкладки. Контент-скрипт відповідає на запит меню розширення після готовності DOM, якщо запит надійшов під час завантаження сторінки.
-- `popup.ts` запитує стан у головному фреймі активної вкладки. Підтверджений вихід приховує вкладку «Розділ „Ви“», залишаючи доступними «Розділи» та «Сторінка». Увімкнений перемикач відповідає значенню `hideYou*: true`. Схема сховища перетворює булеві значення `showYou*` з версії 1 під час читання і записує наступні зміни у версію 2. Адаптер меню визначає наявність пунктів «Ваш канал», «Курси» та «Подкасти» за посиланнями, зокрема в рядках, прихованих фільтрами. Поки меню не готове або контент-скрипт недоступний, усі три перемикачі доступні.
-- Для гостя `deck.ts` відкриває «Канали» зі станом `loggedOut`. Таблиця підписок і дії недоступні, а збережені стрічки та групи не відображаються. Хости груп у бічному меню та кнопки груп на сторінках каналу й відео монтуються лише після входу.
-- Сервіс підписок пропускає мережеве завантаження за відомого виходу. При виході він скидає кеш, контекст авторизації запитів і посилання на поточне завантаження в пам’яті вкладки. Ревізія захищає кеш від запізнілих відповідей, а ознаки виходу у відповіді YouTube переводять завантаження в `loggedOut`. `ytc_settings`, `ytc_deck` та cookies залишаються у своїх сховищах. Вхід і вихід виконує YouTube.
+### Change tabs, columns, or groups
 
-Для браузерної перевірки відкрити «Відеодеку» й меню розширення у вкладці гостя та у вкладці після входу. Перевірити, що гість одразу бачить повідомлення про вхід, а після входу відновлюється доступ до збережених груп і налаштувань.
+Coordinate actions in [deck.ts](../src/deck/deck.ts). Implement state transitions, sorting, and filtering in [deck-store.ts](../src/deck/deck-store.ts) and test them in `tests/deck-store.test.ts`. Cover saved records missing any new field. Reuse the shared search, sort, and group controls. Check focus, hotkeys, themes, cross-tab updates, and guest behavior.
+
+### Repair host integration
+
+Check the target selector, adapter marker, and matching CSS in order. For guide issues start with [guide.ts](../src/youtube/guide.ts). For channel and video actions start with [channel-page.ts](../src/youtube/channel-page.ts). Verify remounting after guide replacement, account changes, direct loads, and SPA transitions.
+
+## 5. Video Deck and subscriptions
+
+`syncTabs()` updates selected tabs, panels, and actions without remounting columns. In `deck/ui/`, `columns-board.ts` handles the responsive grid and drag ordering. `channel-column.ts` renders headers, loading skeletons, video cards, status messages, and five-item pagination. `subscriptions-modal.ts` supports feed selection and group editing. `avatar.ts` provides an initial fallback, `icons.ts` provides controls, and `toast.ts` shows short notices.
+
+`channels-panel.ts` renders subscription rows and sorting controls. Apply the group filter before name search. Clearing the group filter preserves the search. Keep the header and controls available above an empty result. `confirmation-dialog.ts` accepts localized text, makes siblings inert, and shares focus trapping, keyboard isolation, and focus restoration with the subscription modal via `modal-focus.ts`.
+
+### Unsubscribe sequence
+
+1. [subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the cache and notifies consumers through `subscribeSubscriptions`. It serializes unsubscribe operations and combines duplicate requests for a channel. A revision counter rejects reads started before a mutation.
+2. After confirmation, send one POST with the context from the subscription list. Keep endpoints and authorization out of the UI. The mutation parser checks `updateSubscribeButtonAction` for the matching channel ID and `subscribed: false`. This confirmation avoids polling.
+3. On confirmation the service removes the channel from cache and notifies listeners. The coordinator calls `removeChannelFromDeck` in one `mutateDeckState` operation to remove its column and all group memberships. Other open decks receive the update. Report local save failures separately from the YouTube result.
+
+## 6. Channel groups
+
+### Persistence
+
+Store groups alongside columns. Missing groups deserialize as an empty array. Normalize names and deduplicate canonical channel IDs within each group. The store builds the reverse membership index for the Channels table. Saved membership provides counts before subscriptions load.
+
+`validateChannelGroupName` checks for a nonempty normalized name, uniqueness, and `MAX_GROUP_NAME_LENGTH`. Repeat validation against current state inside the mutation. Renaming excludes the group itself and preserves its ID, members, and active filter.
+
+The deck and [channel-page-groups.ts](../src/deck/channel-page-groups.ts) coordinators use idempotent `setChannelGroupMembership` updates for one group and channel pair. Create a group and add its initial channel in one mutation. Restore confirmed membership on save failure.
+
+### Shared controls
+
+| Component in [deck/ui](../src/deck/ui/) | Behavior |
+| --- | --- |
+| `channel-group-picker.ts` | Search, creation, errors, Done, ID-keyed rows, and height fitting |
+| `channel-groups-picker.ts` | Channels table adapter for adding memberships |
+| `search-field.ts` | Search icon, clearing, and shortcut isolation. Escape clears input first, then invokes `onEscapeEmpty`. |
+| `group-form.ts` | Creation and renaming in `groups-panel.ts`, validation, pending state, and shared `SaveGroupOutcome` |
+| `anchored-popover.ts` | Anchor lookup after rerenders, side selection, positioning, dismissal, and focus restoration |
+| `group-filter-menu.ts` and `sort-header.ts` | Group filtering and reusable sortable headings |
+
+In default `toggle` mode the whole checkbox row toggles membership on channel and watch pages. The Channels table uses `add` mode, showing only missing groups and accounting for pending edits optimistically. Remove membership through the tag’s close button. The Groups panel preserves row elements by ID.
+
+Both modes share a search/create field and Done button. A valid new name shows a full-width Create action directly below the field. Enter also creates the group. An exact normalized match suppresses creation. Membership changes save immediately. Done closes the popover and restores focus.
+
+Both actions use `.deck-control`. Create uses `.btn-add`. Done uses `.confirm-btn-cancel` while Create is visible and `.btn-add` otherwise. Rows are 36 px tall with up to seven in add mode. The popover supplies available height through `onPositioned`. The picker’s `fitRows()` subtracts the measured `.channel-page-groups-footer` height and fits whole rows.
+
+### Channel and watch pages
+
+The channel adapter observes visible action rows and subscription state on channel and watch pages. Debounce DOM changes and refresh on navigation. Inspect `channelBrowse`, `channelActions`, `channelActionRow`, and `channelSubscribed` in the selector registry. The pure channel page parser reads canonical IDs from direct channel URLs. Other URLs use metadata from same-origin HTML through the HTTP gateway.
+
+Append the button after native actions regardless of their labels or order. A subscribed channel needs a resolved ID before membership changes or creation with initial membership. An unsubscribed channel shows a hint and allows empty group creation.
+
+The button and popover use separate shadow hosts marked `data-ytc-channel-groups` and `data-ytc-channel-groups-popup`. Both share deck styles. Mount the popover on the document body to avoid transformed headers shifting fixed coordinates. The `followAnchor` option tracks scroll and resize. Clean up both hosts on exit.
+
+On watch pages, use `watchOwner` and `watchOwnerChannelLink` to identify the visible author. Support `ytd-watch-flexy` and `ytd-watch-grid`, with `ytd-video-owner-renderer` or `yt-video-owner-view-model`. Refresh on link changes or owner replacement. Reuse the channel ID resolver and toggle picker.
+
+The subscribe button can be a sibling of the owner renderer inside `#owner` while sponsorship is nested. Use `watchOwnerActions` to select their common container for placement and subscription checks. CSS order only applies within a flex container. Ignore hidden bell placeholders. Exercise [the owner fixture](../tests/fixtures/watch-owner.html) with an unsubscribed channel, a subscription, and a subscription plus sponsorship.
+
+### Sidebar groups
+
+- [The sidebar coordinator](../src/deck/subscription-groups-sidebar.ts) mounts a shadow host marked `data-ytc-subscription-groups`, joins saved memberships with shared subscriptions, and sorts by name through the store. Its UI component receives rows and callbacks. The sidebar stylesheet owns the divider.
+- The guide adapter identifies the main section by its Home link and native subscriptions by channel-list or feed links outside that section. Place groups and native subscriptions consecutively after the main section, preserving other sections’ relative order. Mark native subscriptions with `data-ytc-native-subscriptions`. Keep the main feed link accessible.
+- `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
+- Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
+- `readGuideChannelActivity` reads loaded native rows even when hidden by CSS. Match IDs or handles through subscriptions. A `line-end-style` of `dot` means new content and `badge` means live. Live takes priority on a channel. Collapsed groups can show both indicators. Unloaded rows yield no indicator. This uses existing guide data without individual requests or watch tracking.
+- Links target `/channel/<ID>`. `navigateFromGuide` handles ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
+
+### Browser checks
+
+Check all three picker locations, row and marker clicks, tag removal, duplicate names, creation by click and Enter, Escape, Done, and restored focus. Test short windows, whole rows, footer access, button emphasis, and both themes. Navigate between videos by different authors. Check sidebar ordering after a rebuild, independent visibility switches, expansion after reload, activity indicators, and active links after Back.
+
+## 7. Sign-in state
+
+[session.ts](../src/youtube/session.ts) recognizes `LOGGED_IN: false` in initial configuration or `yt-signed-out` on the root element and observes attribute changes. The content script waits for DOM readiness before answering early popup requests. See [popup context](ARCHITECTURE_POPUP.md#youtube-context) for optional entries.
+
+Guests see the Channels tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. Sidebar and channel group hosts mount after sign-in. The subscription service skips loading on known sign-out, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
+
+Check guest and signed-in tabs, then verify access returns after signing in. Run the [contributor checks](../CONTRIBUTING.md) after code changes. Node tests cover pure logic and boundaries. Browser checks cover geometry, shadow roots, storage events, and clicks.

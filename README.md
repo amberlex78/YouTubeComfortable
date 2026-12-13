@@ -1,45 +1,54 @@
-# <img src="icons/icon48.png" alt="" width="32"> YouTube Comfortable
+# <img src="icons/icon48.png" width="32" alt=""> YouTube Comfortable
 
-Браузерне розширення, яке прибирає Shorts і зайві блоки YouTube, допомагає впорядкувати підписки за темами й показує нові відео вибраних каналів у колонках.
+**English** · [Українська](README.uk.md)
 
-## Можливості
+[![CI](https://github.com/amberlex78/YouTubeComfortable/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/amberlex78/YouTubeComfortable/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-555)
 
-- **Фільтри YouTube.** Приховуйте Shorts, банери каналів і непотрібні розділи бічного меню. У вкладці «Ви» вибирайте, які пункти цієї секції показувати. Зміни діють одразу, без перезавантаження сторінки.
-- **Відеодека.** Додавайте окрему колонку з останніми відео для кожного улюбленого каналу. Колонки можна переставляти й оновлювати окремо. У вкладці «Канали» можна шукати, фільтрувати й керувати підписками.
-- **Групи підписок.** Створюйте тематичні групи й відкривайте їх прямо з бічного меню. Канал можна додати до кількох груп із Відеодеки, зі сторінки каналу або зі сторінки відео.
+Follow your favorite YouTube channels side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
-Розширення має український та англійський інтерфейси й підтримує світлу та темну теми YouTube.
+## What you can do
 
-## Встановлення
+- **Build a personal video dashboard.** Give each channel its own column of recent videos. Drag columns to reorder them and refresh each feed independently.
+- **Group your subscriptions.** Add a channel to several groups from Video Deck, a channel page, or a video. Expand groups in the YouTube sidebar to see channels and any live or new-video indicators YouTube provides.
+- **Manage channels.** Search subscriptions, filter by group, find ungrouped channels, and unsubscribe from the Channels tab.
+- **Customize YouTube.** Hide Shorts, channel banners, sidebar sections, or individual items under You. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
 
-Для збірки підійдуть Node.js 24 і npm. Склонуйте репозиторій і запустіть ці команди з його папки.
+The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
 
-```bash
+## Install from source
+
+Use Node.js 24 and npm. From a terminal, run
+
+```sh
+git clone https://github.com/amberlex78/YouTubeComfortable.git
+cd YouTubeComfortable
 npm ci
 npm run build
 ```
 
-Готове розширення з’явиться в папці `dist/`.
-
-| Браузер | Як завантажити |
+| Browser | Load the build |
 | --- | --- |
-| **Chrome** та інші браузери на базі Chromium | Відкрийте сторінку керування розширеннями (у Chrome — `chrome://extensions/`), увімкніть **Режим розробника** (*Developer mode*) і через **Load unpacked** виберіть папку `dist/`. |
-| **Firefox 121+** | Відкрийте `about:debugging#/runtime/this-firefox`, натисніть **Load Temporary Add-on…** і виберіть файл `dist/manifest.json`. |
+| Chrome and Chromium-based browsers | Open `chrome://extensions/` in Chrome, enable **Developer mode**, choose **Load unpacked**, and select `dist/`. |
+| Firefox 121+ | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `dist/manifest.json`. Reload the temporary add-on after restarting Firefox. |
 
-Відкрийте YouTube і натисніть іконку розширення, щоб налаштувати фільтри. Для роботи з підписками увійдіть у свій акаунт YouTube, відкрийте **Відеодеку** в бічному меню й натисніть **Додати стрічку**, щоб вибрати перший канал.
+## Get started
 
-## Приватність
+1. Open YouTube and click the extension icon in the browser toolbar. Turn on a hide switch to remove that item from view.
+2. Sign in to YouTube for subscription features. Open **Video Deck** in the sidebar and choose **+ Add feed** to select your first channel.
+3. Create a group in **Groups**, then assign channels in **Channels**. You can hide the default subscriptions list and the group list independently.
 
-Налаштування, групи й порядок колонок зберігаються локально в браузері. Розширення запитує лише дозвіл `storage` і працює на сторінках YouTube. Підписки й відео завантажуються напряму з YouTube у вашій поточній сесії. Розширення не збирає аналітику й не надсилає дані на сторонні сервери.
+## Privacy
 
-## Розробка
+Settings, groups, and column order stay in your browser. The extension uses your current YouTube session to load subscriptions and videos and to carry out confirmed unsubscribe requests. It has no analytics or developer-operated backend. [Privacy details](PRIVACY.md)
 
-- `npm run watch` — автоматична перезбірка після змін.
-- `npm run typecheck` — перевірка типів TypeScript.
-- `npm test` — модульні й архітектурні тести.
+## Development
 
-Будову проєкту та сценарії його розширення описано в [архітектурному довіднику](docs/ARCHITECTURE.md).
+Run `npm run watch` to rebuild on changes. Run `npm run typecheck`, `npm test`, and `npm run build` before submitting a change.
 
-## Ліцензія
+[Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Popup architecture](docs/ARCHITECTURE_POPUP.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+
+## License
 
 [Apache License 2.0](LICENSE)

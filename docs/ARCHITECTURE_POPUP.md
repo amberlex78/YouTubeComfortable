@@ -1,83 +1,68 @@
-# Архітектура меню розширення
+# Toolbar popup architecture
 
-Довідник для змін у спливаючому меню, яке відкривається з панелі браузера. Загальні межі шарів і правила інтеграції з YouTube описані в [ARCHITECTURE.md](ARCHITECTURE.md).
+The toolbar popup edits extension settings and asks the active YouTube tab which controls apply. See the [architecture guide](ARCHITECTURE.md) for layer boundaries and YouTube integration.
 
-## 1. Призначення й точки входу
+## Entry points
 
-У [manifest.json](../manifest.json) для `action.default_popup` задано `popup/popup.html`. Скрипт [build.mjs](../scripts/build.mjs) копіює HTML і CSS та збирає `popup.ts` у `dist/popup/popup.js`. Вихідні файли меню лежать у `src/popup/`. Вміст `dist/` генерується під час збірки.
+The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.html`. The [build script](../scripts/build.mjs) copies the HTML and CSS and bundles `popup.ts` as `dist/popup/popup.js`. Edit the sources in `src/popup/`.
 
-| Вкладка | Вміст |
+| Tab | Controls |
 | --- | --- |
-| **Розділи** | Загальні фільтри, серед яких Shorts, стандартні підписки та групи підписок. |
-| **Розділ «Ви»** | Перемикачі приховування окремих пунктів розділу «Ви». |
-| **Сторінка** | Приховування банера каналу та вибір розміру шрифту коментарів. |
+| Sections | Hide Shorts, default subscriptions, subscription groups, and other sidebar sections. |
+| “You” section | Hide individual entries in You. |
+| Page | Hide the channel banner and choose the comment font size. |
 
-## 2. Відповідальність файлів
+## Files and configuration
 
-| Файл | Роль |
+| Source | Responsibility |
 | --- | --- |
-| [popup.html](../src/popup/popup.html) | Каркас меню, область повідомлень і шаблони іконок вкладок. |
-| [popup-config.ts](../src/popup/popup-config.ts) | Типізований порядок вкладок, груп і налаштувань. |
-| [popup-view.ts](../src/popup/popup-view.ts) | Побудова DOM, відображення стану, кліки й керування фокусом. Отримує дані та колбеки від координатора. |
-| [popup.ts](../src/popup/popup.ts) | Ініціалізація, читання й запис налаштувань, синхронізація контексту та повідомлення про помилки. |
-| [popup-context.ts](../src/popup/popup-context.ts) | Запит контексту активної вкладки через `chrome.tabs`. |
-| [popup.css](../src/popup/popup.css) | Стилі вкладок, груп, перемикачів, поля вибору й повідомлень. |
+| [popup.html](../src/popup/popup.html) | Shell, alert region, and tab icon templates |
+| [popup-config.ts](../src/popup/popup-config.ts) | Typed tab, group, and setting order |
+| [popup-view.ts](../src/popup/popup-view.ts) | DOM construction, state rendering, clicks, and focus management using coordinator callbacks |
+| [popup.ts](../src/popup/popup.ts) | Initialization, persistence, context synchronization, and error handling |
+| [popup-context.ts](../src/popup/popup-context.ts) | Active tab requests through `chrome.tabs` |
+| [popup.css](../src/popup/popup.css) | Tabs, groups, switches, select controls, and messages |
 
-## 3. Конфігурація і тексти
+`POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and valid `COMMENT_FONT_SIZES`.
 
-`POPUP_TABS` задає ідентифікатори та порядок вкладок, заголовки груп і списки ключів `SettingKey`. Підпис елемента керування береться зі словника за ключем налаштування. Заголовки, доступна назва панелі вкладок і повідомлення про помилки теж зберігаються у словниках [uk.ts](../src/shared/i18n/uk.ts) та [en.ts](../src/shared/i18n/en.ts).
+## Rendering and persistence
 
-`popup.ts` вибирає словник і встановлює `document.documentElement.lang` під час відкриття меню. Початкові значення визначає `DEFAULT_SETTINGS` у [settings.ts](../src/shared/settings.ts). Там само задані допустимі значення `COMMENT_FONT_SIZES`.
+1. The coordinator subscribes to changes and calls `loadSettingsState()`. A failed read displays the default Ukrainian message in the `role="alert"` region.
+2. After a successful read, `createPopupView()` builds the controls once. Switches are styled checkboxes. The comment font size uses a native select. Updates patch values and visibility in place to preserve the active tab and focus.
+3. A change calls `updateSetting()` in [storage.ts](../src/shared/storage.ts). While writes are pending, each key displays its latest selection. A failed write restores the confirmed value unless a newer edit exists for that key. The error uses the current popup language.
+4. The content script receives committed settings through `subscribeSettings()` and updates open YouTube pages.
 
-## 4. Побудова та оновлення інтерфейсу
+The subscription group hint appears when the deck has no saved groups. The popup watches `ytc_deck` for creation and deletion. `setSettingDescription()` connects the hint to the control with `aria-describedby`.
 
-Після успішного читання стану `createPopupView()` створює DOM один раз. Булеві налаштування відображаються як звичайні чекбокси зі стилізованими перемикачами, а `commentFontSize` — як `<select>`. Подальші оновлення змінюють значення та видимість наявних елементів, зберігаючи активну вкладку й фокус під час звичайної синхронізації.
+### Hide switches and migration
 
-Порядок і розташування елементів змінюються в конфігурації. Новий тип елемента керування додається у відображенні разом із перевіркою допустимих значень.
+A checked hide switch means `hide*: true`. When reading version 1 settings, [storage-schema.ts](../src/shared/storage-schema.ts) inverts boolean `showYou*` fields into `hideYou*` fields. Missing or invalid values use defaults. The next write saves version 2 under `ytc_settings`. The separate `ytc_deck` schema stays at version 1.
 
-## 5. Потік налаштувань і помилки
+[content-controller.ts](../src/content/content-controller.ts) maps settings to page attributes. [filters.css](../src/content/filters.css) matches attributes such as `data-ytc-hide-you-channel="on"`.
 
-1. Під час відкриття `popup.ts` підписується на зміни та викликає `loadSettingsState()`. Елементи керування з'являються після успішного читання. У разі помилки читання область `role="alert"` показує повідомлення українською як мовою за замовчуванням.
-2. Зміна поля викликає `updateSetting()` через [storage.ts](../src/shared/storage.ts). Поки триває запис, меню показує останнє вибране значення для цього ключа.
-3. У разі помилки запису меню повертає підтверджене значення, якщо для ключа вже немає новішої зміни, і повідомляє про помилку мовою меню.
-4. Контент-скрипт отримує підтверджені зміни через `subscribeSettings()`. Він застосовує їх на відкритій сторінці YouTube. Налаштування зберігаються локально під атомарним ключем `ytc_settings`.
+## YouTube context
 
-Під перемикачем «Групи підписок» з’являється підказка, коли у Відеодеці немає груп. Popup визначає це зі стану `ytc_deck` і оновлює підказку після створення або видалення груп. Метод `setSettingDescription()` пов’язує підказку з полем через `aria-describedby`.
+On opening and whenever the user activates the You tab, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the session state and the guide adapter’s findings.
 
-## 6. Семантика приховування і міграція
+- Confirmed sign-out hides the You tab. If selected, the popup switches to Sections.
+- `OPTIONAL_YOU_ITEMS` maps Your channel, Courses, and Podcasts to their switches. A switch disappears only when the adapter confirms that the entry is absent. Rows hidden by extension filters still count.
+- While the guide is loading or context is unavailable, the controls remain available.
 
-Увімкнений перемикач відповідає `hide*: true`. Для розділу «Ви» [storage-schema.ts](../src/shared/storage-schema.ts) під час читання версії 1 перетворює булеві `showYou*` на протилежні `hideYou*`. Відсутні або некоректні значення нормалізуються до стандартних. Наступний запис зберігає поточну схему версії 2, а `ytc_deck` має окрему схему версії 1.
+## Keyboard, focus, and layout
 
-[content-controller.ts](../src/content/content-controller.ts) перетворює налаштування на атрибути сторінки. Для фільтрів «Ви» [filters.css](../src/content/filters.css) застосовує правила за атрибутами на кшталт `data-ytc-hide-you-channel="on"`.
+The view links `tablist`, `tab`, and `tabpanel` roles via `aria-controls` and `aria-labelledby`. The selected tab has `aria-selected="true"` and `tabIndex = 0`. Arrow keys select adjacent visible tabs and wrap at the ends. Home and End select the first and last visible tabs. Hiding a focused row or tab moves focus to an available tab.
 
-## 7. Доступність розділу «Ви»
+The sibling selector `.settings-group + .settings-group` separates groups. The select row uses `contain: inline-size` to limit its effect on popup width. Check both locales after changing labels.
 
-`popup-context.ts` надсилає `GET_YOUTUBE_POPUP_CONTEXT` до головного фрейму активної вкладки. Запит запускається під час відкриття меню й повторюється при активації вкладки **Розділ «Ви»**. Обробник у [content/index.ts](../src/content/index.ts) повертає стан входу та результат, отриманий від адаптера меню YouTube.
+## Common changes
 
-- Підтверджений вихід приховує вкладку **Розділ «Ви»**. Якщо вона активна, меню повертається до «Розділів».
-- Якщо YouTube підтвердив відсутність пункту «Ваш канал», «Курси» або «Подкасти», меню приховує відповідний перемикач. Відповідність задає `OPTIONAL_YOU_ITEMS`.
-- Якщо контекст недоступний або меню YouTube ще не готове, перемикачі залишаються доступними. Адаптер може визначити наявність пункту навіть тоді, коли його рядок уже приховано фільтром.
+- Reorder controls in `POPUP_TABS`. For a new control type, update the view and validate its values.
+- For a filter switch, extend `ExtensionSettings`, defaults, attribute mapping, content behavior or CSS, tab configuration, and both dictionaries. Test normalization.
+- For a new tab, add its configuration, translations, and an `icon-<id>` template in the HTML. Check keyboard navigation and width.
+- For a context-dependent option, detect availability in `src/youtube/`, pass it through the shared message type, and render it in the view.
 
-## 8. Клавіатура, фокус і стилі
+## Verification
 
-Кнопки та панелі зв'язані через `role="tablist"`, `role="tab"`, `role="tabpanel"`, `aria-controls` та `aria-labelledby`. Активна вкладка має `aria-selected="true"` і `tabIndex = 0`. Стрілки переміщають фокус і активують попередню або наступну видиму вкладку з переходом через край. `Home` і `End` відкривають першу й останню видимі вкладки. Якщо вкладку або рядок із фокусом приховано, фокус переходить до доступної вкладки.
+[Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover migration and reading stored values. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
-Роздільник між групами задається правилом `.settings-group + .settings-group`. Для рядка зі списком вибору `contain: inline-size` обмежує його вплив на ширину popup. Після зміни підписів варто перевірити, чи всі вкладки вміщаються в обох локалізаціях.
-
-## 9. Як внести типову зміну
-
-- **Перемістити або перевпорядкувати наявне налаштування.** Змінити відповідний список у `POPUP_TABS`.
-- **Додати перемикач фільтра.** Додати ключ до `ExtensionSettings`, стандартне значення і мапінг атрибута до `settings.ts`, правило застосування в контент-скрипті або CSS, позицію в `POPUP_TABS` і текст в обох словниках. Додати тести нормалізації, якщо змінюється логіка налаштувань.
-- **Додати вкладку.** Описати її в `POPUP_TABS`, додати переклади й шаблон іконки `icon-<id>` у `popup.html`. Перевірити ширину меню та навігацію клавіатурою.
-- **Змінити наявність пункту залежно від YouTube.** Змінити розпізнавання в шарі `src/youtube/`, передати результат через спільний тип повідомлення й відобразити його у view.
-
-## 10. Перевірка змін
-
-[Тести локалізації](../tests/i18n.test.ts) перевіряють унікальність вкладок, наявність кожного налаштування рівно один раз, ключі перекладу й склад вкладки «Сторінка». [Тести схеми](../tests/storage-schema.test.ts) покривають міграцію та читання збережених значень. [Архітектурні тести](../tests/architecture.test.ts) перевіряють межі шарів і чистоту конфігурації popup.
-
-Після зміни коду запустити `npm run typecheck`, `npm test` і `npm run build`. У браузері завантажити розширення з `dist/` і перевірити:
-
-- Перемикання вкладок мишею й клавіатурою, фокус і ширину меню українською та англійською.
-- Збереження перемикачів і розміру шрифту після закриття й повторного відкриття меню.
-- Застосування налаштувань на відкритому YouTube без перезавантаження.
-- Вкладку «Ви» для гостя та після входу, наявність умовних пунктів і поведінку поза YouTube.
+Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches and font size. Confirm changes apply immediately to open YouTube tabs. Check the You tab when signed in, signed out, outside YouTube, and with optional entries missing.
