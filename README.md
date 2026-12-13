@@ -18,6 +18,8 @@ I used to use [PocketTube](https://pockettube.io). It had plenty of features I n
 
 I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me. I still plan to add backups so I can restore my subscription groups and other data after reinstalling my operating system.
 
+YouTube Comfortable will remain free and open source for everyone. No ads, paid subscriptions, or premium features. I plan to keep improving the extension over time, fixing bugs and adding new features as needed.
+
 ## What you can do
 
 - **Build a personal video dashboard.** Give each channel its own column of recent videos. Drag columns to reorder them and refresh each feed independently.
