@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-The current source identifies the extension as version 1.4.0.
+## v1.0.0 (unreleased)
 
 ### Features
 

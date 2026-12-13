@@ -2,6 +2,8 @@
 
 **English** · [Українська](README.uk.md)
 
+[Version v1.0.0](CHANGELOG.md)
+
 [![CI](https://github.com/amberlex78/YouTubeComfortable/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/amberlex78/YouTubeComfortable/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-555)

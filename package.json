@@ -1,6 +1,6 @@
 {
     "name": "youtube-comfortable",
-    "version": "1.4.0",
+    "version": "1.0.0",
     "private": true,
     "description": "YouTube Comfortable browser extension (Manifest V3)",
     "type": "module",

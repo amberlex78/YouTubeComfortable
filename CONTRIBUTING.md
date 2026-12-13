@@ -13,6 +13,18 @@ Follow the [source installation guide](README.md#install-from-source) with Node.
 - Add both Ukrainian and English strings for user-facing changes. Keep [English](README.md) and [Ukrainian](README.uk.md) README content in sync. Write technical documentation in English.
 - Cover parser, normalization, and settings changes with unit tests. Use anonymized fixtures for both Polymer and Wiz formats where applicable. Remove credentials, personal identifiers, and session data from examples.
 
+## Versioning
+
+Record user-visible changes in the unreleased section of [the changelog](CHANGELOG.md). Choose the version once per release based on the largest change since the previous release.
+
+| Change | Example starting from v1.0.0 |
+| --- | --- |
+| Bug fix | v1.0.1 |
+| Backward-compatible feature | v1.1.0 |
+| Breaking change | v2.0.0 |
+
+Run `npm version patch --no-git-tag-version` (or use `minor` or `major`) to update the package and lockfile. Copy the numeric version to `manifest.json` and update both READMEs. At publication, date the changelog entry and use the matching Git tag with a leading `v`.
+
 ## Before opening a pull request
 
 ```sh
