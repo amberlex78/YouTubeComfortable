@@ -143,10 +143,8 @@ export function mutateDeckState(
             await chrome.storage.local.set({
                 [STORAGE_KEYS.deck]: serialized
             });
-            return {
-                columns: serialized.columns,
-                groups: serialized.groups
-            };
+            const { version: _version, ...saved } = serialized;
+            return saved;
         });
 
     deckWriteChain = nextOperation;

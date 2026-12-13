@@ -196,7 +196,8 @@ export function parseStoredDeckState(rawEntry: unknown): DeckState {
 
     return {
         columns: sanitizeColumns(rawEntry.columns),
-        groups: sanitizeGroups(rawEntry.groups)
+        groups: sanitizeGroups(rawEntry.groups),
+        ...(rawEntry.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {})
     };
 }
 
@@ -204,6 +205,7 @@ export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
     return {
         version: CURRENT_SCHEMA_VERSION,
         columns: sanitizeColumns(state.columns),
-        groups: sanitizeGroups(state.groups)
+        groups: sanitizeGroups(state.groups),
+        ...(state.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {})
     };
 }

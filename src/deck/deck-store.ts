@@ -250,6 +250,20 @@ export function deleteChannelGroup(state: DeckState, groupId: string): DeckState
     return groups.length === state.groups.length ? state : { ...state, groups };
 }
 
+// Stored groups always have non-empty IDs.
+export const UNGROUPED_SIDEBAR_ID = '';
+
+export function getUngroupedSidebarGroup(
+    state: DeckState, channels: readonly SubscriptionChannel[] | undefined, locale: string, name: string
+): DeckChannelGroup | undefined {
+    const channelIds = channels
+        ? filterChannelsByGroup(channels, buildChannelGroupIndex(state.groups, locale), { kind: 'ungrouped' })
+            .map(({ channelId }) => channelId)
+        : [];
+    if (channels && !channelIds.length) return undefined;
+    return { id: UNGROUPED_SIDEBAR_ID, name, channelIds, sidebarExpanded: state.ungroupedExpanded };
+}
+
 export function setChannelGroupsSidebarExpanded(
     state: DeckState, groupIds: ReadonlySet<string>, expanded: boolean
 ): DeckState {
@@ -262,6 +276,12 @@ export function setChannelGroupsSidebarExpanded(
         else delete updated.sidebarExpanded;
         return updated;
     });
+    if (groupIds.has(UNGROUPED_SIDEBAR_ID) && Boolean(state.ungroupedExpanded) !== expanded) {
+        const next = { ...state, groups };
+        if (expanded) next.ungroupedExpanded = true;
+        else delete next.ungroupedExpanded;
+        return next;
+    }
     return changed ? { ...state, groups } : state;
 }
 

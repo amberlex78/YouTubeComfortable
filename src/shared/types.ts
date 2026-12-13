@@ -119,4 +119,5 @@ export type ChannelGroupFilter =
 export interface DeckState {
     columns: DeckColumnConfig[];
     groups: DeckChannelGroup[];
+    ungroupedExpanded?: true;
 }
