@@ -5,4 +5,5 @@ coverage/
 *.tsbuildinfo
 AGENTS.md
 /docs/*
+!/docs/ARCHITECTURE.md
 !/docs/ARCHITECTURE_POPUP.md
