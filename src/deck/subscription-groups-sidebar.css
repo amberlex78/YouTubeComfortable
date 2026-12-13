@@ -66,6 +66,7 @@ button:focus-visible {
 }
 
 summary {
+    gap: 8px;
     font-weight: 500;
     list-style: none;
 }
@@ -81,6 +82,17 @@ a {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.channel-count {
+    flex: none;
+    min-width: 10px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--sidebar-hover);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
 }
 
 .new-content-dot {

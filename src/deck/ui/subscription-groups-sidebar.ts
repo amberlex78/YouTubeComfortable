@@ -17,6 +17,7 @@ export interface SidebarGroup {
     id: string;
     name: string;
     expanded: boolean;
+    channelCount: number | null;
     channels: readonly SidebarChannel[];
     message: string;
     canRetry: boolean;
@@ -27,6 +28,7 @@ export interface SidebarGroup {
 interface SidebarGroupRow {
     element: HTMLDetailsElement;
     label: HTMLSpanElement;
+    count: HTMLSpanElement;
     dot: HTMLSpanElement;
     liveIndicator: HTMLSpanElement;
     body: HTMLDivElement;
@@ -83,6 +85,8 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         folder.innerHTML = iconMarkup('folder');
         const label = document.createElement('span');
         label.className = 'label';
+        const count = document.createElement('span');
+        count.className = 'channel-count';
         const chevron = document.createElement('span');
         chevron.className = 'chevron';
         chevron.setAttribute('aria-hidden', 'true');
@@ -90,13 +94,13 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
 
         const dot = createNewContentDot(messages.sidebarNewContent);
         const liveIndicator = createLiveIndicator();
-        summary.append(folder, label, liveIndicator, dot, chevron);
+        summary.append(folder, label, count, liveIndicator, dot, chevron);
         summary.addEventListener('click', (event) => {
             event.preventDefault();
             onToggle(id, !details.open);
         });
         details.append(summary, body);
-        return { element: details, label, dot, liveIndicator, body, contentKey: '' };
+        return { element: details, label, count, dot, liveIndicator, body, contentKey: '' };
     }
 
     function updateRowContent(row: SidebarGroupRow, group: SidebarGroup): void {
@@ -155,6 +159,8 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             rows.set(group.id, row);
             row.label.textContent = group.name;
             row.label.title = group.name;
+            row.count.hidden = group.channelCount === null;
+            row.count.textContent = group.channelCount?.toString() ?? '';
             row.element.open = group.expanded;
             row.dot.hidden = group.expanded || !group.hasNewContent;
             row.liveIndicator.hidden = group.expanded || !group.isLive;
