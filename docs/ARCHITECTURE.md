@@ -4,6 +4,8 @@
 
 ---
 
+Розмітку, стан і типові зміни спливаючого меню описано в [ARCHITECTURE_POPUP.md](ARCHITECTURE_POPUP.md).
+
 ## Структура проєкту
 
 ```text
