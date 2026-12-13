@@ -23,6 +23,8 @@ Record user-visible changes in the unreleased section of [the changelog](CHANGEL
 | Backward-compatible feature | v1.1.0 |
 | Breaking change | v2.0.0 |
 
+When a maintainer asks to prepare a release or bump the version without specifying a number, the agent chooses the bump from all changes since the last public release. If several kinds of changes are included, use the highest applicable bump. Add changes intended for the first public release to the `v1.0.0` changelog section. After it ships, record upcoming changes under `Unreleased`. A version bump, tag, and publication each require explicit maintainer authorization. The maintainer handles GitHub pushes.
+
 Run one of `npm run version:patch`, `npm run version:minor`, or `npm run version:major` for the next release. The command updates the package, lockfile, extension manifest, and both READMEs. It moves the Unreleased notes under the new version and leaves earlier entries intact. Review the diff, run `npm run version:check`, and commit the changes. The first version, v1.0.0, is already prepared.
 
 ## Publish a release
