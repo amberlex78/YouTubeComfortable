@@ -1,10 +1,12 @@
 import type { ChannelMarkers, SubscriptionChannel, YouGuideItems } from '../shared/types';
-import { findChannelIdForPage } from './channel-page-parser';
+import { findChannelIdForPage, getChannelPagePath } from './channel-page-parser';
 import { safeDecodeHandle } from './json-utils';
 import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
 import { onYtNavigation } from './spa';
 
 const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
+// YouTube identifies channel pages with this root visual element in webCommandMetadata.
+const CHANNEL_ROOT_VE = 3611;
 let cancelPendingNavigation: (() => void) | undefined;
 let markedSubscriptionsSection: Element | null = null;
 
@@ -112,15 +114,21 @@ export function closeOverlayGuideIfNeeded(): void {
     }
 }
 
-export function getGuideChannelPath(channelId: string): string {
-    return `/channel/${encodeURIComponent(channelId)}`;
+export function getGuideChannelPath(channel: Pick<SubscriptionChannel, 'channelId' | 'url'>): string {
+    const idPath = `/channel/${encodeURIComponent(channel.channelId)}`;
+    if (!channel.url || !URL.canParse(channel.url, window.location.origin)) return idPath;
+
+    const url = new URL(channel.url, window.location.origin);
+    const path = url.origin === window.location.origin && getChannelPagePath(url.pathname);
+    if (!path || (path.startsWith('/channel/') && path !== idPath)) return idPath;
+    return path;
 }
 
 export function getActiveGuideChannelId(channels: readonly SubscriptionChannel[]): string | undefined {
     return findChannelIdForPage(window.location.pathname, channels);
 }
 
-export function navigateFromGuide(event: MouseEvent, channelId: string): void {
+export function navigateFromGuide(event: MouseEvent, channelId: string, url: string): void {
     if (event.defaultPrevented || event.button !== 0
         || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
@@ -128,12 +136,14 @@ export function navigateFromGuide(event: MouseEvent, channelId: string): void {
     cancelPendingNavigation?.();
     if (!appRoot) return;
 
-    const url = getGuideChannelPath(channelId);
     const detail = {
         endpoint: {
             browseEndpoint: { browseId: channelId, canonicalBaseUrl: url },
             commandMetadata: {
-                webCommandMetadata: { url, webPageType: 'WEB_PAGE_TYPE_CHANNEL', apiUrl: '/youtubei/v1/browse' }
+                webCommandMetadata: {
+                    url, webPageType: 'WEB_PAGE_TYPE_CHANNEL', rootVe: CHANNEL_ROOT_VE,
+                    apiUrl: '/youtubei/v1/browse'
+                }
             }
         }
     };

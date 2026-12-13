@@ -105,7 +105,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
                     .filter((channel): channel is SubscriptionChannel => channel !== undefined);
                 row.channels = sortSubscriptionChannels(channels, 'asc', locale).map((channel) => ({
                     id: channel.channelId,
-                    href: getGuideChannelPath(channel.channelId),
+                    href: getGuideChannelPath(channel),
                     title: channel.title || channel.handle || channel.channelId,
                     avatar: channel.avatar,
                     active: channel.channelId === activeChannelId,

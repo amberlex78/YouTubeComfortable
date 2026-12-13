@@ -39,7 +39,7 @@ interface SidebarOptions {
     messages: DeckMessages;
     onToggle: (id: string, expanded: boolean) => void;
     onToggleAll: (expanded: boolean) => void;
-    onChannelClick: (event: MouseEvent, id: string) => void;
+    onChannelClick: (event: MouseEvent, id: string, href: string) => void;
     onRetry: () => void;
 }
 
@@ -119,7 +119,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             link.append(createChannelAvatarElement(channel.title, channel.avatar), label);
             if (channel.isLive) link.append(createLiveIndicator());
             else if (channel.hasNewContent) link.append(createNewContentDot(messages.sidebarNewContent));
-            link.addEventListener('click', (event) => onChannelClick(event, channel.id));
+            link.addEventListener('click', (event) => onChannelClick(event, channel.id, channel.href));
             contents.append(link);
         }
         if (group.message) {

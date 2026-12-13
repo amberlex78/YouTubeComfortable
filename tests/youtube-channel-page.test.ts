@@ -1,0 +1,59 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { observeYouTubeChannelPage } from '../src/youtube/channel-page';
+import { fetchYouTubeInitialPage } from '../src/youtube/innertube-client';
+import { getCachedSubscriptions } from '../src/youtube/subscriptions-service';
+
+vi.mock('../src/youtube/innertube-client', () => ({ fetchYouTubeInitialPage: vi.fn() }));
+vi.mock('../src/youtube/session', () => ({ isYtSignedOut: () => false, SIGNED_OUT_ATTRIBUTE: 'data-ytc-signed-out' }));
+vi.mock('../src/youtube/subscriptions-service', () => ({ getCachedSubscriptions: vi.fn() }));
+
+const id = 'UC33Tc4FCgd_to314_b2hNTg';
+const origin = 'https://www.youtube.com';
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetAllMocks();
+});
+
+function openChannel(pathname: string) {
+    vi.useFakeTimers();
+    const location = { origin, pathname };
+    vi.stubGlobal('location', location);
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { location, setTimeout }));
+    vi.stubGlobal('MutationObserver', class {
+        disconnect() {}
+        observe() {}
+    });
+    const actions = { children: [{}], getClientRects: () => [{}], querySelectorAll: () => [] };
+    const browse = { getClientRects: () => [{}], querySelectorAll: () => [actions] };
+    vi.stubGlobal('document', { querySelectorAll: () => [browse] });
+    const onChange = vi.fn();
+    observeYouTubeChannelPage(onChange);
+    return onChange;
+}
+
+it('uses the cached channel ID for a subscription handle without fetching HTML', async () => {
+    vi.mocked(getCachedSubscriptions).mockReturnValue({
+        channels: [{ id, channelId: id, url: origin + '/@TubeGuruji', handle: '@TubeGuruji',
+            title: 'TubeGuruji', subscribers: '', avatar: '' }],
+        loggedOut: false, truncated: false, unrecognizedFormat: false
+    });
+    const onChange = openChannel('/@tubeguruji');
+    await vi.runAllTimersAsync();
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id, loading: false }));
+    expect(fetchYouTubeInitialPage).not.toHaveBeenCalled();
+});
+
+it('fetches the canonical channel ID once for a handle missing from the cache', async () => {
+    vi.mocked(getCachedSubscriptions).mockReturnValue(null);
+    vi.mocked(fetchYouTubeInitialPage).mockResolvedValue({
+        ok: true, initialData: { metadata: { channelMetadataRenderer: { externalId: id } } }, ytcfg: {}
+    });
+    const onChange = openChannel('/@unknown');
+    await vi.runAllTimersAsync();
+
+    expect(fetchYouTubeInitialPage).toHaveBeenCalledExactlyOnceWith('/@unknown');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id, loading: false }));
+});

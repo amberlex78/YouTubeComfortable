@@ -1,8 +1,9 @@
-import { getChannelPagePath, parseChannelPageId } from './channel-page-parser';
+import { findChannelIdForPage, getChannelPagePath, parseChannelPageId } from './channel-page-parser';
 import { fetchYouTubeInitialPage } from './innertube-client';
 import { closestAny, queryAll, YT_SELECTORS } from './selectors';
 import { isYtSignedOut, SIGNED_OUT_ATTRIBUTE } from './session';
 import { onYtNavigation } from './spa';
+import { getCachedSubscriptions } from './subscriptions-service';
 
 export interface YouTubeChannelPage {
     row: HTMLElement;
@@ -45,13 +46,14 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
         }
 
         if (!identity) {
-            const directId = currentPath.match(/^\/channel\/(UC[\w-]{22})$/)?.[1];
-            const resolveChannelId = directId ? Promise.resolve(directId) :
+            const candidateId = findChannelIdForPage(currentPath, getCachedSubscriptions()?.channels ?? []);
+            const knownId = candidateId && /^UC[\w-]{22}$/.test(candidateId) ? candidateId : '';
+            const resolveChannelId = knownId ? Promise.resolve(knownId) :
                 fetchYouTubeInitialPage(currentPath)
                     .then((result) => result.ok ? parseChannelPageId(result.initialData) : '')
                     .catch(() => '');
-            const request = identity = { channelId: directId ?? '', loading: !directId, resolveChannelId };
-            if (!directId) {
+            const request = identity = { channelId: knownId, loading: !knownId, resolveChannelId };
+            if (!knownId) {
                 void resolveChannelId.then((id) => {
                     request.channelId = id;
                     request.loading = false;

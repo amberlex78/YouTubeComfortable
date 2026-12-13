@@ -124,7 +124,7 @@ Both actions use `.deck-control`. Create uses `.btn-add`. Done uses `.confirm-bt
 
 ### Channel and watch pages
 
-The channel adapter observes visible action rows and subscription state on channel and watch pages. Debounce DOM changes and refresh on navigation. Inspect `channelBrowse`, `channelActions`, `channelActionRow`, and `channelSubscribed` in the selector registry. The pure channel page parser reads canonical IDs from direct channel URLs. Other URLs use metadata from same-origin HTML through the HTTP gateway.
+The channel adapter observes visible action rows and subscription state on channel and watch pages. Debounce DOM changes and refresh on navigation. Inspect `channelBrowse`, `channelActions`, `channelActionRow`, and `channelSubscribed` in the selector registry. Resolve channel IDs from direct URLs or the existing subscription cache. When neither provides an ID, read the channel metadata from same-origin HTML through the HTTP gateway.
 
 Append the button after native actions regardless of their labels or order. A subscribed channel needs a resolved ID before membership changes or creation with initial membership. An unsubscribed channel shows a hint and allows empty group creation.
 
@@ -143,7 +143,7 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 - `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
 - `readGuideChannelActivity` reads loaded native rows even when hidden by CSS. Match IDs or handles through subscriptions. A `line-end-style` of `dot` means new content and `badge` means live. Live takes priority on a channel. Collapsed groups can show both indicators. Unloaded rows yield no indicator. This uses existing guide data without individual requests or watch tracking.
-- Links target `/channel/<ID>`. `navigateFromGuide` handles ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
+- Links use the channel's same-origin address from subscriptions, with `/channel/<ID>` as a fallback. `navigateFromGuide` uses that same path and YouTube's channel page metadata for ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
 
 ### Browser checks
 
