@@ -183,6 +183,17 @@ async function loadSubscriptionsInternal(
     };
 }
 
+// A subscribed channel can appear after YouTube replaces the entire header.
+// Keep cold sessions lazy and let an existing read finish before checking its snapshot.
+export async function reconcileSubscribedChannel(channelId: string): Promise<void> {
+    if (!channelId || isYtSignedOut()) return;
+    if (inFlightLoad) await inFlightLoad.promise;
+    if (!cachedResult || inFlightLoad || cachedResult.channels.some(
+        (channel) => channel.channelId === channelId || channel.id === channelId
+    )) return;
+    await fetchSubscriptions({ forceRefresh: true });
+}
+
 export async function fetchSubscriptions({
     forceRefresh = false,
     onProgress
@@ -191,12 +202,12 @@ export async function fetchSubscriptions({
         clearSubscriptionsCache();
         return loggedOutSubscriptions();
     }
-    if (!forceRefresh && cachedResult) {
-        return cloneResultSnapshot(cachedResult);
-    }
-
     if (!forceRefresh && inFlightLoad && inFlightLoad.revision === mutationRevision) {
         return inFlightLoad.promise;
+    }
+
+    if (!forceRefresh && cachedResult) {
+        return cloneResultSnapshot(cachedResult);
     }
 
     const startRevision = mutationRevision;

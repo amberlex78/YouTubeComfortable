@@ -4,7 +4,7 @@ import { createEmptyDeckState } from '../shared/storage-schema';
 import type { DeckState } from '../shared/types';
 import { observeYouTubeChannelPage, type YouTubeChannelPage } from '../youtube/channel-page';
 import { getYtLanguage, isYtDarkTheme, observeYtTheme } from '../youtube/spa';
-import { fetchSubscriptions, getCachedSubscriptions } from '../youtube/subscriptions-service';
+import { reconcileSubscribedChannel } from '../youtube/subscriptions-service';
 import deckShadowStyles from './deck-shadow.css';
 import { createChannelGroup, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
 import { createAnchoredPopover } from './ui/anchored-popover';
@@ -84,11 +84,16 @@ export function initChannelPageGroups(): void {
         if (!receivedStorageChange) applyState(next);
     }).catch(() => undefined);
 
+    function syncSubscription(channelId: string): void {
+        void reconcileSubscribedChannel(channelId).catch(() => undefined);
+    }
+
     async function changeMembership(groupId: string, member: boolean): Promise<boolean> {
         if (!page?.subscribed || !page.channelId) return false;
         const id = page.channelId;
         try {
             applyState(await mutateDeckState((current) => setChannelGroupMembership(current, groupId, id, member)));
+            if (member) syncSubscription(id);
             return true;
         } catch {
             return false;
@@ -114,6 +119,7 @@ export function initChannelPageGroups(): void {
                 return channelId ? setChannelGroupMembership(created, id, channelId, true) : created;
             });
             applyState(next);
+            if (!rejected && channelId) syncSubscription(channelId);
             return rejected ?? { ok: true, groupId: id };
         } catch {
             return { ok: false, reason: 'saveFailed' };
@@ -163,9 +169,9 @@ export function initChannelPageGroups(): void {
         if (!next) return;
         const moved = next.row.lastElementChild !== host;
         if (moved) next.row.append(host);
-        if (previous?.actions === next.actions && !previous.subscribed && next.subscribed
-            && (picker || getCachedSubscriptions())) {
-            void fetchSubscriptions({ forceRefresh: true }).catch(() => undefined);
+        if (next.subscribed && next.channelId &&
+            (!previous?.subscribed || previous.channelId !== next.channelId)) {
+            syncSubscription(next.channelId);
         }
         if (moved || previous?.subscribed !== next.subscribed || previous?.channelId !== next.channelId
             || previous?.loading !== next.loading || button.lang !== getYtLanguage()) {

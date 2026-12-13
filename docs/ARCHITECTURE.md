@@ -79,9 +79,13 @@ Check the target selector, adapter marker, and matching CSS in order. For guide 
 
 `channels-panel.ts` renders subscription rows and sorting controls. Apply the group filter before name search. Clearing the group filter preserves the search. Keep the header and controls available above an empty result. `confirmation-dialog.ts` accepts localized text, makes siblings inert, and shares focus trapping, keyboard isolation, and focus restoration with the subscription modal via `modal-focus.ts`.
 
+### Subscription cache
+
+[subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the subscription cache and publishes fresh results through `subscribeSubscriptions`. The sidebar and Channels tab subscribe to updates. The group editor reads the same service when opened. Ordinary reads join an in-flight load before falling back to the cached result.
+
 ### Unsubscribe sequence
 
-1. [subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the cache and notifies consumers through `subscribeSubscriptions`. It serializes unsubscribe operations and combines duplicate requests for a channel. A revision counter rejects reads started before a mutation.
+1. The service serializes unsubscribe operations and combines duplicate requests for a channel. A revision counter rejects reads started before a mutation.
 2. After confirmation, send one POST with the context from the subscription list. Keep endpoints and authorization out of the UI. The mutation parser checks `updateSubscribeButtonAction` for the matching channel ID and `subscribed: false`. This confirmation avoids polling.
 3. On confirmation the service removes the channel from cache and notifies listeners. The coordinator calls `removeChannelFromDeck` in one `mutateDeckState` operation to remove its column and all group memberships. Other open decks receive the update. Report local save failures separately from the YouTube result.
 
@@ -118,6 +122,8 @@ The channel adapter observes visible action rows and subscription state on chann
 
 Append the button after native actions regardless of their labels or order. A subscribed channel needs a resolved ID before membership changes or creation with initial membership. An unsubscribed channel shows a hint and allows empty group creation.
 
+When the coordinator observes a channel as subscribed with a resolved ID, or saves a group membership for it, it calls `reconcileSubscribedChannel`. The check uses the channel ID even if YouTube replaces the action row. The service waits for any in-flight load and refreshes a populated cache when the channel is missing. The first load still happens on demand.
+
 The button and popover use separate shadow hosts marked `data-ytc-channel-groups` and `data-ytc-channel-groups-popup`. Both share deck styles. Mount the popover on the document body to avoid transformed headers shifting fixed coordinates. The `followAnchor` option tracks scroll and resize. Clean up both hosts on exit.
 
 On watch pages, use `watchOwner` and `watchOwnerChannelLink` to identify the visible author. Support `ytd-watch-flexy` and `ytd-watch-grid`, with `ytd-video-owner-renderer` or `yt-video-owner-view-model`. Refresh on link changes or owner replacement. Reuse the channel ID resolver and toggle picker.
@@ -134,6 +140,8 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 - Links target `/channel/<ID>`. `navigateFromGuide` handles ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
 
 ### Browser checks
+
+With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Channels tab and the group editor. Check that the channel appears without using manual refresh.
 
 Check all three picker locations, row and marker clicks, tag removal, duplicate names, creation by click and Enter, Escape, Done, and restored focus. Test short windows, whole rows, footer access, button emphasis, and both themes. Navigate between videos by different authors. Check sidebar ordering after a rebuild, independent visibility switches, expansion after reload, activity indicators, and active links after Back.
 

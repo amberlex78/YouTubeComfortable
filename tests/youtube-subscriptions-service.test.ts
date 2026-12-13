@@ -5,6 +5,7 @@ import { isYtSignedOut } from '../src/youtube/session';
 import {
     fetchSubscriptions,
     getCachedSubscriptions,
+    reconcileSubscribedChannel,
     resetSubscriptionsServiceState,
     subscribeSubscriptions,
     unsubscribeFromChannel
@@ -81,6 +82,30 @@ describe('youtube/subscriptions-service', () => {
     afterEach(() => {
         resetSubscriptionsServiceState();
         vi.unstubAllGlobals();
+    });
+
+    it('refreshes missing subscriptions once and shares the fresh list with readers and listeners', async () => {
+        const load = vi.mocked(innertubeClient.fetchYouTubeInitialPage);
+        await reconcileSubscribedChannel('UC_NEW');
+        expect(load).not.toHaveBeenCalled();
+        for (const ids of [['UC_OLD'], ['UC_OLD', 'UC_NEW']]) {
+            load.mockResolvedValueOnce({
+                ok: true, initialData: createInitialChannelsPayload(ids), ytcfg: MOCK_YTCFG
+            });
+        }
+        await fetchSubscriptions();
+        await reconcileSubscribedChannel('UC_OLD');
+        expect(load).toHaveBeenCalledTimes(1);
+        const listener = vi.fn();
+        subscribeSubscriptions(listener);
+        const first = reconcileSubscribedChannel('UC_NEW');
+        const second = reconcileSubscribedChannel('UC_NEW');
+        const result = await fetchSubscriptions();
+        await Promise.all([first, second]);
+        expect(result.channels.map(channel => channel.channelId)).toContain('UC_NEW');
+        expect(listener).toHaveBeenCalledWith(result);
+        expect(getCachedSubscriptions()).toEqual(result);
+        expect(load).toHaveBeenCalledTimes(2);
     });
 
     it('blocks guest reads and clears the previous session cache without fetching', async () => {
