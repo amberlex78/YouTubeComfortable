@@ -236,8 +236,8 @@ button {
     position: absolute;
     z-index: 20;
     box-sizing: border-box;
-    inset-inline-end: 4px;
-    width: min(224px, calc(100% - 4px));
+    inset-inline: 0;
+    width: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 4px;
