@@ -15,6 +15,7 @@ import {
     UNGROUPED_SIDEBAR_ID,
     resolveMarkedChannelIds,
     setChannelGroupsSidebarExpanded,
+    setSidebarGroupCountsVisible,
     sortChannelGroups,
     sortSubscriptionChannels
 } from './deck-store';
@@ -32,6 +33,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     let loadFailed = false;
     let saveFailed = false;
     const pending = new Map<string, { expanded: boolean }>();
+    let pendingCounts: { visible: boolean } | undefined;
 
     const host = document.createElement('div');
     host.setAttribute('data-ytc-subscription-groups', '');
@@ -42,6 +44,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         messages,
         onToggle: (id, expanded) => { void toggleGroups(new Set([id]), expanded); },
         onToggleAll: (expanded) => { void toggleGroups(visibleIds, expanded); },
+        onToggleCounts: (visible) => { void toggleCounts(visible); },
         onChannelClick: navigateFromGuide,
         onRetry: () => { void loadSubscriptions(); }
     });
@@ -56,9 +59,10 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     }
 
     function render(): ChannelMarkers | undefined {
+        const showCounts = pendingCounts?.visible ?? !state.hideSidebarGroupCounts;
         if (isYtSignedOut() || (!state.groups.length && !showUngrouped)) {
             host.remove();
-            view.render([], false);
+            view.render([], false, showCounts);
             return;
         }
 
@@ -72,7 +76,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         visibleIds = new Set(sidebarGroups.map(({ id }) => id));
         if (!sidebarGroups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
-            view.render([], false);
+            view.render([], false, showCounts);
             return;
         }
         const { newContent, live } = readGuideChannelActivity();
@@ -116,7 +120,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
             }
             return row;
         });
-        view.render(groups, saveFailed);
+        view.render(groups, saveFailed, showCounts);
         if (!subscriptions && !loading && !loadFailed
             && (showUngrouped || newContent.handles.size > 0 || live.handles.size > 0
                 || state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0))) {
@@ -160,6 +164,23 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
             for (const id of ids) {
                 if (pending.get(id) === change) pending.delete(id);
             }
+            render();
+        }
+    }
+
+    async function toggleCounts(visible: boolean): Promise<void> {
+        const change = { visible };
+        const revision = storageRevision;
+        pendingCounts = change;
+        saveFailed = false;
+        render();
+        try {
+            const next = await mutateDeckState((current) => setSidebarGroupCountsVisible(current, visible));
+            if (revision === storageRevision) state = next;
+        } catch {
+            if (pendingCounts === change) saveFailed = true;
+        } finally {
+            if (pendingCounts === change) pendingCounts = undefined;
             render();
         }
     }

@@ -39,12 +39,13 @@ interface SidebarOptions {
     messages: DeckMessages;
     onToggle: (id: string, expanded: boolean) => void;
     onToggleAll: (expanded: boolean) => void;
+    onToggleCounts: (visible: boolean) => void;
     onChannelClick: (event: MouseEvent, id: string, href: string) => void;
     onRetry: () => void;
 }
 
 export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
-    const { messages, onToggle, onToggleAll, onChannelClick, onRetry } = options;
+    const { messages, onToggle, onToggleAll, onToggleCounts, onChannelClick, onRetry } = options;
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
     const header = document.createElement('header');
@@ -55,11 +56,23 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     list.id = 'subscription-groups-list';
     const toggleAll = document.createElement('button');
     toggleAll.type = 'button';
-    toggleAll.className = 'toggle-all';
+    toggleAll.className = 'header-button';
     toggleAll.setAttribute('aria-controls', list.id);
     let allExpanded = false;
     toggleAll.addEventListener('click', () => onToggleAll(!allExpanded));
-    header.append(heading, toggleAll);
+    const toggleCounts = document.createElement('button');
+    toggleCounts.type = 'button';
+    toggleCounts.className = 'header-button';
+    toggleCounts.setAttribute('aria-label', messages.sidebarShowGroupCounts);
+    toggleCounts.setAttribute('aria-controls', list.id);
+    toggleCounts.title = messages.sidebarShowGroupCounts;
+    toggleCounts.innerHTML = iconMarkup('hash');
+    let countsVisible = true;
+    toggleCounts.addEventListener('click', () => onToggleCounts(!countsVisible));
+    const actions = document.createElement('div');
+    actions.className = 'header-actions';
+    actions.append(toggleCounts, toggleAll);
+    header.append(heading, actions);
     const saveError = document.createElement('p');
     saveError.setAttribute('role', 'status');
     saveError.hidden = true;
@@ -137,7 +150,9 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         row.body.replaceChildren(contents);
     }
 
-    function render(groups: readonly SidebarGroup[], showSaveError: boolean): void {
+    function render(groups: readonly SidebarGroup[], showSaveError: boolean, showCounts: boolean): void {
+        countsVisible = showCounts;
+        toggleCounts.setAttribute('aria-pressed', String(showCounts));
         const nextAllExpanded = groups.length > 0 && groups.every((group) => group.expanded);
         if (nextAllExpanded !== allExpanded || !toggleAll.firstChild) {
             allExpanded = nextAllExpanded;
@@ -159,7 +174,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             rows.set(group.id, row);
             row.label.textContent = group.name;
             row.label.title = group.name;
-            row.count.hidden = group.channelCount === null;
+            row.count.hidden = !showCounts || group.channelCount === null;
             row.count.textContent = group.channelCount?.toString() ?? '';
             row.element.open = group.expanded;
             row.dot.hidden = group.expanded || !group.hasNewContent;

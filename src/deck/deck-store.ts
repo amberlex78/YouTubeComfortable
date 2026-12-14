@@ -285,6 +285,16 @@ export function setChannelGroupsSidebarExpanded(
     return changed ? { ...state, groups } : state;
 }
 
+export function setSidebarGroupCountsVisible(state: DeckState, visible: boolean): DeckState {
+    const currentlyVisible = !state.hideSidebarGroupCounts;
+    if (currentlyVisible === visible) return state;
+
+    const next = { ...state };
+    if (visible) delete next.hideSidebarGroupCounts;
+    else next.hideSidebarGroupCounts = true;
+    return next;
+}
+
 export function setChannelGroupMembership(
     state: DeckState, groupId: string, rawId: string, member: boolean
 ): DeckState {

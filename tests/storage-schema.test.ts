@@ -269,6 +269,16 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
             expect(parseStoredDeckState(serializeDeckState(parsed))).toEqual(parsed);
         });
 
+        it('roundtrips hidden sidebar counts and shows counts for missing or invalid values', () => {
+            const stored = { version: 1, columns: [], groups: [], hideSidebarGroupCounts: true };
+            const parsed = parseStoredDeckState(stored);
+            expect(parsed.hideSidebarGroupCounts).toBe(true);
+            expect(serializeDeckState(parsed)).toEqual(stored);
+            expect(parseStoredDeckState({ version: 1 }).hideSidebarGroupCounts).toBeUndefined();
+            expect(parseStoredDeckState({ ...stored, hideSidebarGroupCounts: 'true' }))
+                .toEqual({ columns: [], groups: [] });
+        });
+
         it('serializes DeckState into PersistedDeckStateV1 and roundtrips cleanly', () => {
             const serialized = serializeDeckState({
                 groups: [{ id: 'a', name: 'AI', channelIds: ['UC_A'] }],

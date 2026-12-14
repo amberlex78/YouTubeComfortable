@@ -197,7 +197,8 @@ export function parseStoredDeckState(rawEntry: unknown): DeckState {
     return {
         columns: sanitizeColumns(rawEntry.columns),
         groups: sanitizeGroups(rawEntry.groups),
-        ...(rawEntry.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {})
+        ...(rawEntry.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {}),
+        ...(rawEntry.hideSidebarGroupCounts === true ? { hideSidebarGroupCounts: true as const } : {})
     };
 }
 
@@ -206,6 +207,7 @@ export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
         version: CURRENT_SCHEMA_VERSION,
         columns: sanitizeColumns(state.columns),
         groups: sanitizeGroups(state.groups),
-        ...(state.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {})
+        ...(state.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {}),
+        ...(state.hideSidebarGroupCounts === true ? { hideSidebarGroupCounts: true as const } : {})
     };
 }

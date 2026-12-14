@@ -120,4 +120,5 @@ export interface DeckState {
     columns: DeckColumnConfig[];
     groups: DeckChannelGroup[];
     ungroupedExpanded?: true;
+    hideSidebarGroupCounts?: true;
 }

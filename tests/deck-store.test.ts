@@ -22,6 +22,7 @@ import {
     resolveSubscriptionChannelId,
     setChannelGroupMembership,
     setChannelGroupsSidebarExpanded,
+    setSidebarGroupCountsVisible,
     shiftChannelColumn,
     sortChannelGroups,
     sortSubscriptionChannels,
@@ -350,6 +351,21 @@ describe('channel groups', () => {
         expect(expanded.groups.every((group) => group.sidebarExpanded)).toBe(true);
         expect(expanded.groups[0]).toBe(mixed.groups[0]);
         expect(setChannelGroupsSidebarExpanded(expanded, ids, false)).toEqual(initial);
+    });
+
+    it('sets sidebar count visibility independently of sidebar expansion', () => {
+        const state: DeckState = {
+            columns: [],
+            groups: [{ id: 'news', name: 'News', channelIds: ['UC_ALPHA'], sidebarExpanded: true }],
+            ungroupedExpanded: true
+        };
+        expect(setSidebarGroupCountsVisible(state, true)).toBe(state);
+
+        const hidden = setSidebarGroupCountsVisible(state, false);
+        expect(hidden).toEqual({ ...state, hideSidebarGroupCounts: true });
+        expect(hidden.groups).toBe(state.groups);
+        expect(setSidebarGroupCountsVisible(hidden, false)).toBe(hidden);
+        expect(setSidebarGroupCountsVisible(hidden, true)).toEqual(state);
     });
 
     it('cleans all memberships on unsubscribe even for channels without a feed', () => {

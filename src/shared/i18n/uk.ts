@@ -38,6 +38,7 @@ export const uk = Object.freeze({
         groupsNoSearchResults: 'За запитом «{query}» груп не знайдено.',
         groupsCountTotal: 'Груп: {count}',
         sidebarSubscriptionGroups: 'Групи підписок',
+        sidebarShowGroupCounts: 'Показувати кількість каналів у групах',
         sidebarExpandAll: 'Розгорнути всі групи',
         sidebarCollapseAll: 'Згорнути всі групи',
         sidebarLive: 'У прямому ефірі',

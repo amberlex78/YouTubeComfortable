@@ -178,7 +178,11 @@ button {
     cursor: pointer;
 }
 
-.toggle-all {
+.header-actions {
+    display: flex;
+}
+
+.header-button {
     display: grid;
     place-items: center;
     flex: none;
@@ -190,7 +194,11 @@ button {
     border-radius: 50%;
 }
 
-.toggle-all svg {
+.header-button[aria-pressed="true"] {
+    background: var(--sidebar-hover);
+}
+
+.header-button svg {
     width: 20px;
     height: 20px;
 }

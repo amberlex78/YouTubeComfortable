@@ -7,6 +7,7 @@ const shapes = {
     live: '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7M5.7 5.5a9 9 0 0 0 0 13m12.6 0a9 9 0 0 0 0-13"/>',
     plus: '<path d="M5 12h14M12 5v14"/>',
     minus: '<path d="M5 12h14"/>',
+    hash: '<path d="M5 9h15M4 15h15M10 4 7 20M17 4l-3 16"/>',
     tag: '<path d="M5 20V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v15l-7-4z"/>',
     filter: '<path d="M3 5h18l-7 8v5l-4 2v-7z"/>',
     pencil: '<path d="m4 16 12-12 4 4L8 20H4zm10-10 4 4"/>'
