@@ -44,7 +44,7 @@ export const uk = Object.freeze({
         sidebarCollapseAll: 'Згорнути всі групи',
         sidebarLive: 'У прямому ефірі',
         sidebarNewContent: 'Новий контент',
-        sidebarGroupEmpty: 'Поки немає підписок.',
+        sidebarGroupEmpty: 'Група порожня.',
         sidebarGroupNoSubscriptions: 'У цій групі немає доступних підписок.',
         groupsEmptyTitle: 'Ще немає жодної групи',
         groupsEmptyHint: 'Групуйте підписки за темами. Одна підписка може входити до кількох груп.',
