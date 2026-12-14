@@ -1,4 +1,5 @@
 import type { DeckMessages } from '../../shared/i18n';
+import { createAnchoredPopover } from './anchored-popover';
 import { createChannelAvatarElement } from './avatar';
 import { iconMarkup } from './icons';
 import { createNewContentDot } from './new-content-dot';
@@ -60,18 +61,54 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     toggleAll.setAttribute('aria-controls', list.id);
     let allExpanded = false;
     toggleAll.addEventListener('click', () => onToggleAll(!allExpanded));
+
+    const popover = createAnchoredPopover(element);
+    popover.element.id = 'subscription-groups-options';
+    popover.element.setAttribute('role', 'menu');
+    popover.element.setAttribute('aria-label', messages.sidebarGroupOptions);
+    const menuButton = document.createElement('button');
+    menuButton.type = 'button';
+    menuButton.className = 'header-button header-menu-button';
+    menuButton.setAttribute('aria-label', messages.sidebarGroupOptions);
+    menuButton.setAttribute('aria-haspopup', 'menu');
+    menuButton.setAttribute('aria-expanded', 'false');
+    menuButton.setAttribute('aria-controls', popover.element.id);
+    menuButton.title = messages.sidebarGroupOptions;
+    menuButton.innerHTML = iconMarkup('moreVertical');
+
     const toggleCounts = document.createElement('button');
     toggleCounts.type = 'button';
-    toggleCounts.className = 'header-button';
-    toggleCounts.setAttribute('aria-label', messages.sidebarShowGroupCounts);
+    toggleCounts.className = 'sidebar-menu-item';
+    toggleCounts.setAttribute('role', 'menuitemcheckbox');
     toggleCounts.setAttribute('aria-controls', list.id);
-    toggleCounts.title = messages.sidebarShowGroupCounts;
-    toggleCounts.innerHTML = iconMarkup('hash');
-    let countsVisible = true;
-    toggleCounts.addEventListener('click', () => onToggleCounts(!countsVisible));
+    toggleCounts.innerHTML = iconMarkup('check');
+    toggleCounts.prepend(messages.sidebarShowGroupCounts);
+    function closeMenu(): void {
+        popover.close();
+        menuButton.focus({ preventScroll: true });
+    }
+    toggleCounts.addEventListener('click', () => {
+        closeMenu();
+        onToggleCounts(toggleCounts.getAttribute('aria-checked') !== 'true');
+    });
+    const openMenu = () => popover.open({ getAnchor: () => menuButton, content: toggleCounts, followAnchor: true });
+    menuButton.addEventListener('click', () => {
+        if (popover.element.hidden) openMenu();
+        else closeMenu();
+    });
+    menuButton.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            event.stopPropagation();
+            openMenu();
+        }
+    });
+    toggleCounts.addEventListener('keydown', (event) => {
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) event.preventDefault();
+    });
     const actions = document.createElement('div');
     actions.className = 'header-actions';
-    actions.append(toggleCounts, toggleAll);
+    actions.append(toggleAll, menuButton, popover.element);
     header.append(heading, actions);
     const saveError = document.createElement('p');
     saveError.setAttribute('role', 'status');
@@ -107,7 +144,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
 
         const dot = createNewContentDot(messages.sidebarNewContent);
         const liveIndicator = createLiveIndicator();
-        summary.append(folder, label, count, liveIndicator, dot, chevron);
+        summary.append(folder, label, liveIndicator, dot, count, chevron);
         summary.addEventListener('click', (event) => {
             event.preventDefault();
             onToggle(id, !details.open);
@@ -151,8 +188,8 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     }
 
     function render(groups: readonly SidebarGroup[], showSaveError: boolean, showCounts: boolean): void {
-        countsVisible = showCounts;
-        toggleCounts.setAttribute('aria-pressed', String(showCounts));
+        toggleCounts.setAttribute('aria-checked', String(showCounts));
+        if (!groups.length) popover.close();
         const nextAllExpanded = groups.length > 0 && groups.every((group) => group.expanded);
         if (nextAllExpanded !== allExpanded || !toggleAll.firstChild) {
             allExpanded = nextAllExpanded;

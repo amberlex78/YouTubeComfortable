@@ -10,7 +10,7 @@
 - Search, sort, filter, and manage YouTube subscriptions.
 - Organize channels into multiple groups from the deck, channel pages, and videos.
 - Show groups with channel counts, ungrouped subscriptions, live streams, and new-content indicators in the sidebar.
-- Toggle channel counts beside subscription groups in the sidebar.
+- Toggle channel counts from the sidebar's subscription group options menu.
 - Hide Shorts, banners, sidebar sections, and individual You entries. Adjust comment font size.
 - Use English or Ukrainian with light and dark YouTube themes.
 
