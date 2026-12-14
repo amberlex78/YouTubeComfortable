@@ -43,7 +43,7 @@ export const POPUP_TABS = [
                 caption: 'sectionHide',
                 settings: ['hidePageHeaderBanner', 'hideChannelFeaturedVideo', 'hideChannelMembers']
             },
-            { settings: ['commentFontSize', 'sidebarWidth'] }
+            { settings: ['commentFontSize', 'sidebarWidth', 'columnMinWidth'] }
         ]
     }
 ] as const satisfies readonly PopupTab[];

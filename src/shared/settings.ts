@@ -1,4 +1,4 @@
-import type { CommentFontSize, ExtensionSettings, SettingKey, SidebarWidth, ToggleSettingKey } from './types';
+import type { ColumnMinWidth, CommentFontSize, ExtensionSettings, SettingKey, SidebarWidth, ToggleSettingKey } from './types';
 
 export const COMMENT_FONT_SIZES: readonly CommentFontSize[] = Object.freeze([
     'default', '16px', '18px', '20px', '22px'
@@ -8,9 +8,14 @@ export const SIDEBAR_WIDTHS: readonly SidebarWidth[] = Object.freeze([
     'default', '260px', '280px', '300px'
 ]);
 
+export const COLUMN_MIN_WIDTHS: readonly ColumnMinWidth[] = Object.freeze([
+    '300px', '320px', '340px', '360px', '380px'
+]);
+
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     commentFontSize: 'default',
     sidebarWidth: 'default',
+    columnMinWidth: '340px',
     hideShorts: true,
     hideNativeSubscriptions: false,
     hideSubscriptionGroups: false,
@@ -33,6 +38,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
     commentFontSize: 'ytcCommentFontSize',
     sidebarWidth: 'ytcSidebarWidth',
+    columnMinWidth: 'ytcColumnMinWidth',
     hideShorts: 'ytcHideShorts',
     hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
     hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
@@ -86,6 +92,9 @@ export function resolveSettings(raw: unknown = {}): ExtensionSettings {
             if (isCommentFontSize(value)) resolved[key] = value;
         } else if (key === 'sidebarWidth') {
             if (isSidebarWidth(value)) resolved[key] = value;
+        } else if (key === 'columnMinWidth') {
+            const width = COLUMN_MIN_WIDTHS.find((item) => item === value);
+            if (width) resolved[key] = width;
         } else if (typeof value === 'boolean') {
             resolved[key] = value;
         }

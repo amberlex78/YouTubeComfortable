@@ -64,6 +64,7 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                 ...DEFAULT_SETTINGS,
                 hideChannelFeaturedVideo: true,
                 sidebarWidth: '280px' as const,
+                columnMinWidth: '320px' as const,
                 hideChannelMembers: true,
                 hideExplore: false,
                 hideYouPlaylists: true,

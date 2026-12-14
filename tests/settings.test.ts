@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     areSettingsEqual,
+    COLUMN_MIN_WIDTHS,
     COMMENT_FONT_SIZES,
     DEFAULT_SETTINGS,
     isSettingKey,
@@ -55,6 +56,7 @@ describe('settings normalization and dataset mapping', () => {
         expect(SETTING_TO_DATASET).toEqual({
             commentFontSize: 'ytcCommentFontSize',
             sidebarWidth: 'ytcSidebarWidth',
+            columnMinWidth: 'ytcColumnMinWidth',
             hideShorts: 'ytcHideShorts',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
@@ -102,6 +104,18 @@ describe('settings normalization and dataset mapping', () => {
         }
         for (const size of [18, '18', '24px', 'inherit', true, null]) {
             expect(resolveSettings({ commentFontSize: size }).commentFontSize).toBe('default');
+        }
+    });
+
+    it('validates column minimum widths independently of sidebar width', () => {
+        expect(COLUMN_MIN_WIDTHS).toEqual(['300px', '320px', '340px', '360px', '380px']);
+        expect(isToggleSettingKey('columnMinWidth')).toBe(false);
+        for (const columnMinWidth of COLUMN_MIN_WIDTHS) {
+            expect(resolveSettings({ columnMinWidth, sidebarWidth: '280px' }))
+                .toMatchObject({ columnMinWidth, sidebarWidth: '280px' });
+        }
+        for (const columnMinWidth of [undefined, 320, '280px', '330px', '400px', true, null]) {
+            expect(resolveSettings({ columnMinWidth }).columnMinWidth).toBe('340px');
         }
     });
 

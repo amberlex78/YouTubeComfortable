@@ -126,6 +126,22 @@ html:not([data-ytc-deck-page="open"]) :is(
 }
 
 /* === Відображення вбудованої сторінки «Відеодека» === */
+html[data-ytc-column-min-width="300px"] #yt-comfortable-page-host {
+    --ytc-column-min-width: 300px;
+}
+
+html[data-ytc-column-min-width="320px"] #yt-comfortable-page-host {
+    --ytc-column-min-width: 320px;
+}
+
+html[data-ytc-column-min-width="360px"] #yt-comfortable-page-host {
+    --ytc-column-min-width: 360px;
+}
+
+html[data-ytc-column-min-width="380px"] #yt-comfortable-page-host {
+    --ytc-column-min-width: 380px;
+}
+
 #yt-comfortable-page-host {
     display: none;
 }

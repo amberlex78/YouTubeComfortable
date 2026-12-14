@@ -21,6 +21,7 @@ export const uk = Object.freeze({
         hideFooterInfo: 'Інформація',
         commentFontSize: 'Розмір шрифту коментарів',
         sidebarWidth: 'Ширина бічної панелі',
+        columnMinWidth: 'Мінімальна ширина колонки',
         youtubeDefault: 'Як на YouTube',
         sectionHideInYou: 'Приховувати у розділі',
         hideYouChannel: 'Ваш канал',

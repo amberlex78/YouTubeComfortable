@@ -1,6 +1,6 @@
 import type { PopupMessages } from '../shared/i18n';
 import type { YouTubePopupContext } from '../shared/messages';
-import { COMMENT_FONT_SIZES, isToggleSettingKey, SIDEBAR_WIDTHS } from '../shared/settings';
+import { COLUMN_MIN_WIDTHS, COMMENT_FONT_SIZES, isToggleSettingKey, SIDEBAR_WIDTHS } from '../shared/settings';
 import type { ExtensionSettings, SettingKey, ToggleSettingKey } from '../shared/types';
 import { OPTIONAL_YOU_ITEMS, POPUP_TABS } from './popup-config';
 
@@ -43,7 +43,8 @@ export function createPopupView(options: {
 
     const selects = {
         commentFontSize: createSelect(COMMENT_FONT_SIZES, (value) => options.onChange('commentFontSize', value)),
-        sidebarWidth: createSelect(SIDEBAR_WIDTHS, (value) => options.onChange('sidebarWidth', value))
+        sidebarWidth: createSelect(SIDEBAR_WIDTHS, (value) => options.onChange('sidebarWidth', value)),
+        columnMinWidth: createSelect(COLUMN_MIN_WIDTHS, (value) => options.onChange('columnMinWidth', value))
     };
 
     function createSetting(key: SettingKey): HTMLLabelElement {
@@ -143,6 +144,7 @@ export function createPopupView(options: {
             for (const [key, input] of switches) input.checked = settings[key];
             selects.commentFontSize.value = settings.commentFontSize;
             selects.sidebarWidth.value = settings.sidebarWidth;
+            selects.columnMinWidth.value = settings.columnMinWidth;
         },
         setSettingDescription(key: SettingKey, text: string | undefined): void {
             const row = rows.get(key);
