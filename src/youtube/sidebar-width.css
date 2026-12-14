@@ -10,9 +10,10 @@ html[data-ytc-sidebar-width="300px"] {
     --ytc-sidebar-width: 300px;
 }
 
-/* Keep YouTube's page offset in sync with the expanded drawer. */
+/* YouTube also reads the drawer width outside the drawer itself. */
 html[data-ytc-sidebar-width] ytd-app:has(tp-yt-app-drawer#guide) {
     --ytd-persistent-guide-width: var(--ytc-sidebar-width);
+    --app-drawer-width: var(--ytc-sidebar-width);
 }
 
 html[data-ytc-sidebar-width] ytd-app tp-yt-app-drawer#guide {

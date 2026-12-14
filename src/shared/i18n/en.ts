@@ -23,7 +23,7 @@ export const en: LocaleMessages = Object.freeze({
         hideFooterInfo: 'Footer info',
         commentFontSize: 'Comment font size',
         sidebarWidth: 'Sidebar width',
-        columnMinWidth: 'Minimum column width',
+        columnMinWidth: 'Minimum feed width',
         youtubeDefault: 'YouTube default',
         sectionHideInYou: 'Hide in this section',
         hideYouChannel: 'Your channel',

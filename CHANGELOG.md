@@ -22,6 +22,7 @@
 
 ### Fixes
 
+- Keep YouTube page layouts aligned with the configured sidebar width.
 - Keep hidden featured videos from flashing when switching channel tabs.
 
 - Hide subscriptions that already have a feed in Video Deck from the add-feed picker.
