@@ -169,7 +169,11 @@ html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-g
 }
 
 /* === Вибране відео на головній вкладці каналу === */
-html[data-ytc-hide-channel-featured-video="on"] [data-ytc-channel-featured-video] {
+html[data-ytc-hide-channel-featured-video="on"] :is(
+    ytd-channel-featured-content-renderer,
+    ytd-channel-video-player-renderer,
+    [context*="CHANNEL_TRAILER"]
+) {
     display: none !important;
 }
 

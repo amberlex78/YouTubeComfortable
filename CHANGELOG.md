@@ -20,6 +20,8 @@
 
 ### Fixes
 
+- Keep hidden featured videos from flashing when switching channel tabs.
+
 - Hide subscriptions that already have a feed in Video Deck from the add-feed picker.
 - Show ungrouped subscriptions even while the default subscriptions list is visible.
 - Show new subscriptions in «Без групи» (Ungrouped) and in the Video Deck’s Subscriptions tab automatically. Unsubscribing on YouTube removes the subscription from all groups and updates both views without a manual refresh.
