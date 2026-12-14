@@ -10,7 +10,7 @@
 
 See new videos from your YouTube subscriptions side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
-![Video Deck showing three subscription feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
+![Video Deck showing four subscription feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
 
 ## Why I built YouTube Comfortable
 
@@ -30,16 +30,69 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
 
 <details>
-<summary>View the subscriptions list and groups</summary>
+<summary>Feeds and subscriptions</summary>
 
-![Seven subscriptions with group labels beside an expanded sidebar](docs/images/channels.png)
+**Adding a feed by searching subscriptions**
+
+![Adding a feed by searching subscriptions](docs/images/add-feed.png)
+
+**Managing subscriptions and their groups**
+
+![Managing subscriptions and their groups](docs/images/manage-subscriptions.png)
+
+**Filtering subscriptions by group**
+
+![Filtering subscriptions by group](docs/images/filter-subscriptions.png)
 
 </details>
 
 <details>
-<summary>View the extension settings on a channel page</summary>
+<summary>Subscription groups</summary>
 
-![The Sections tab hides Shorts and default subscriptions while keeping subscription groups visible](docs/images/popup.png)
+**Managing groups**
+
+![Managing groups](docs/images/manage-groups.png)
+
+**Selecting subscriptions for a group**
+
+![Selecting subscriptions for a group](docs/images/group-subscriptions.png)
+
+**Groups on a channel page**
+
+![Groups on a channel page](docs/images/channel-groups.png)
+
+**Groups on a video page**
+
+![Groups on a video page](docs/images/video-groups.png)
+
+</details>
+
+<details>
+<summary>Settings: before and after</summary>
+
+**Sidebar before hiding sections**
+
+![Sidebar before hiding sections](docs/images/sidebar-before.png)
+
+**Sidebar after hiding sections**
+
+![Sidebar after hiding sections](docs/images/sidebar-after.png)
+
+**You section before customization**
+
+![You section before customization](docs/images/you-section-before.png)
+
+**You section after customization**
+
+![You section after customization](docs/images/you-section-after.png)
+
+**Channel page before hiding elements**
+
+![Channel page before hiding elements](docs/images/channel-page-before.png)
+
+**Channel page after hiding elements**
+
+![Channel page after hiding elements](docs/images/channel-page-after.png)
 
 </details>
 
