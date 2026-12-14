@@ -44,7 +44,7 @@ export const uk = Object.freeze({
         sidebarCollapseAll: 'Згорнути всі групи',
         sidebarLive: 'У прямому ефірі',
         sidebarNewContent: 'Новий контент',
-        sidebarGroupEmpty: 'У цій групі ще немає каналів.',
+        sidebarGroupEmpty: 'Поки немає каналів.',
         sidebarGroupNoSubscriptions: 'У цій групі немає доступних підписок.',
         groupsEmptyTitle: 'Ще немає жодної групи',
         groupsEmptyHint: 'Створюйте групи за темами. Канал може входити до кількох груп.',

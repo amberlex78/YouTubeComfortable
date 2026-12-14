@@ -28,6 +28,7 @@ export interface SidebarGroup {
 
 interface SidebarGroupRow {
     element: HTMLDetailsElement;
+    folder: HTMLSpanElement;
     label: HTMLSpanElement;
     count: HTMLSpanElement;
     dot: HTMLSpanElement;
@@ -150,7 +151,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             onToggle(id, !details.open);
         });
         details.append(summary, body);
-        return { element: details, label, count, dot, liveIndicator, body, contentKey: '' };
+        return { element: details, folder, label, count, dot, liveIndicator, body, contentKey: '' };
     }
 
     function updateRowContent(row: SidebarGroupRow, group: SidebarGroup): void {
@@ -196,7 +197,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             const action = allExpanded ? messages.sidebarCollapseAll : messages.sidebarExpandAll;
             toggleAll.setAttribute('aria-label', action);
             toggleAll.title = action;
-            toggleAll.innerHTML = iconMarkup(allExpanded ? 'minus' : 'plus');
+            toggleAll.innerHTML = iconMarkup(allExpanded ? 'chevronsUp' : 'chevronsDown');
         }
         const ids = new Set(groups.map(({ id }) => id));
         for (const [id, row] of rows) {
@@ -214,6 +215,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             row.count.hidden = !showCounts || group.channelCount === null;
             row.count.textContent = group.channelCount?.toString() ?? '';
             row.element.open = group.expanded;
+            row.folder.innerHTML = iconMarkup(group.expanded ? 'folderOpen' : 'folder');
             row.dot.hidden = group.expanded || !group.hasNewContent;
             row.liveIndicator.hidden = group.expanded || !group.isLive;
             if (group.expanded) updateRowContent(row, group);
