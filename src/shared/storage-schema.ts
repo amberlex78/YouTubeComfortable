@@ -14,7 +14,7 @@ export const STORAGE_KEYS = Object.freeze({
     deck: 'ytc_deck'
 });
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const DECK_SCHEMA_VERSION = 1;
 
 export const SETTINGS_SCHEMA_VERSION = 2;
 
@@ -25,7 +25,7 @@ export interface PersistedSettingsV2 {
 }
 
 export interface PersistedDeckStateV1 extends DeckState {
-    version: typeof CURRENT_SCHEMA_VERSION;
+    version: typeof DECK_SCHEMA_VERSION;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -44,35 +44,14 @@ export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is Pers
 export function isCanonicalDeckEnvelope(rawEntry: unknown): rawEntry is PersistedDeckStateV1 {
     return (
         isPlainObject(rawEntry) &&
-        rawEntry.version === CURRENT_SCHEMA_VERSION &&
+        rawEntry.version === DECK_SCHEMA_VERSION &&
         Array.isArray(rawEntry.columns) &&
         Array.isArray(rawEntry.groups)
     );
 }
 
-const V1_VISIBILITY_KEYS = {
-    hideYouChannel: 'showYouChannel',
-    hideYouPlaylists: 'showYouPlaylists',
-    hideYouWatchLater: 'showYouWatchLater',
-    hideYouVideos: 'showYouVideos',
-    hideYouDownloads: 'showYouDownloads',
-    hideYouCourses: 'showYouCourses',
-    hideYouPodcasts: 'showYouPodcasts'
-} as const;
-
-function migrateSettingsV1(raw: unknown): unknown {
-    if (!isPlainObject(raw)) return raw;
-
-    const migrated = { ...raw };
-    for (const [hideKey, showKey] of Object.entries(V1_VISIBILITY_KEYS)) {
-        const visible = raw[showKey];
-        migrated[hideKey] = typeof visible === 'boolean' ? !visible : undefined;
-    }
-    return migrated;
-}
-
 export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
-    if (!isPlainObject(rawEntry) || (rawEntry.version !== 1 && rawEntry.version !== SETTINGS_SCHEMA_VERSION)) {
+    if (!isPlainObject(rawEntry) || rawEntry.version !== SETTINGS_SCHEMA_VERSION) {
         return {
             settings: { ...DEFAULT_SETTINGS },
             locale: DEFAULT_LOCALE
@@ -80,7 +59,7 @@ export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
     }
 
     return {
-        settings: resolveSettings(rawEntry.version === 1 ? migrateSettingsV1(rawEntry.settings) : rawEntry.settings),
+        settings: resolveSettings(rawEntry.settings),
         locale: isSupportedLocale(rawEntry.locale) ? rawEntry.locale : DEFAULT_LOCALE
     };
 }
@@ -190,7 +169,7 @@ export function createEmptyDeckState(): DeckState {
 }
 
 export function parseStoredDeckState(rawEntry: unknown): DeckState {
-    if (!isPlainObject(rawEntry) || rawEntry.version !== CURRENT_SCHEMA_VERSION) {
+    if (!isPlainObject(rawEntry) || rawEntry.version !== DECK_SCHEMA_VERSION) {
         return createEmptyDeckState();
     }
 
@@ -206,7 +185,7 @@ export function parseStoredDeckState(rawEntry: unknown): DeckState {
 
 export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
     return {
-        version: CURRENT_SCHEMA_VERSION,
+        version: DECK_SCHEMA_VERSION,
         columns: sanitizeColumns(state.columns),
         groups: sanitizeGroups(state.groups),
         ...(state.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {}),

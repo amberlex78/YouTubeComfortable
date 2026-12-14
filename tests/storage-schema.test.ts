@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import {
-    CURRENT_SCHEMA_VERSION,
+    DECK_SCHEMA_VERSION,
     isCanonicalDeckEnvelope,
     isCanonicalSettingsEnvelope,
     parseStoredDeckState,
@@ -19,76 +19,44 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
             settings: 'ytc_settings',
             deck: 'ytc_deck'
         });
-        expect(CURRENT_SCHEMA_VERSION).toBe(1);
+        expect(DECK_SCHEMA_VERSION).toBe(1);
         expect(SETTINGS_SCHEMA_VERSION).toBe(2);
     });
 
     describe('parseStoredSettings & serializeSettings', () => {
-        it('returns DEFAULT_SETTINGS when entry is missing, unversioned, or wrong version', () => {
+        it('returns DEFAULT_SETTINGS when entry is missing, malformed, or unversioned', () => {
             expect(parseStoredSettings(undefined)).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings(null)).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings('corrupted')).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings([])).toEqual(DEFAULT_SETTINGS);
             expect(parseStoredSettings({ hideShorts: false })).toEqual(DEFAULT_SETTINGS);
-            expect(parseStoredSettings({ version: 3, settings: { hideShorts: false } })).toEqual(
-                DEFAULT_SETTINGS
-            );
-            expect(parseStoredSettings({ version: 1 })).toEqual(DEFAULT_SETTINGS);
         });
 
-        it('parses valid v1 settings and normalizes malformed fields', () => {
-            const parsed = parseStoredSettings({
-                version: 1,
+        it.each([1, 3])('rejects the entire settings entry for unsupported version %i', (version) => {
+            const entry = { version, locale: 'en', settings: { hideShorts: false } };
+            expect(isCanonicalSettingsEnvelope(entry)).toBe(false);
+            expect(parseStoredSettingsState(entry)).toEqual({ settings: DEFAULT_SETTINGS, locale: 'uk' });
+        });
+
+        it('keeps valid fields and ignores invalid or unknown fields in current settings', () => {
+            expect(parseStoredSettings({
+                version: SETTINGS_SCHEMA_VERSION,
                 settings: {
                     hideShorts: false,
                     hideFooterInfo: false,
-                    showYouDownloads: 'invalid',
+                    hideYouDownloads: 'invalid',
+                    hideYouPlaylists: true,
+                    showYouPlaylists: true,
+                    commentFontSize: '20px',
                     extraUnknownField: true
                 }
-            });
-
-            expect(parsed).toEqual({
+            })).toEqual({
                 ...DEFAULT_SETTINGS,
                 hideShorts: false,
-                hideFooterInfo: false
+                hideFooterInfo: false,
+                hideYouPlaylists: true,
+                commentFontSize: '20px'
             });
-            expect(parsed.hideYouPodcasts).toBe(false);
-        });
-
-        it('migrates v1 visibility settings and keeps unrelated settings and locale', () => {
-            const legacy = {
-                version: 1,
-                locale: 'en',
-                settings: {
-                    showYouChannel: true,
-                    showYouPlaylists: false,
-                    showYouWatchLater: false,
-                    showYouVideos: false,
-                    showYouDownloads: false,
-                    showYouCourses: false,
-                    showYouPodcasts: false,
-                    hideExplore: false,
-                    commentFontSize: '20px'
-                }
-            };
-            expect(isCanonicalSettingsEnvelope(legacy)).toBe(false);
-            const migrated = parseStoredSettingsState(legacy);
-            expect(migrated).toEqual({
-                locale: 'en',
-                settings: {
-                    ...DEFAULT_SETTINGS,
-                    hideYouPlaylists: true,
-                    hideYouWatchLater: true,
-                    hideYouVideos: true,
-                    hideYouDownloads: true,
-                    hideYouCourses: true,
-                    hideYouPodcasts: true,
-                    hideExplore: false,
-                    commentFontSize: '20px'
-                }
-            });
-            expect(parseStoredSettingsState(serializeSettings(migrated.settings, migrated.locale)))
-                .toEqual(migrated);
         });
 
         it('serializes settings into canonical PersistedSettingsV2 envelope and roundtrips cleanly', () => {

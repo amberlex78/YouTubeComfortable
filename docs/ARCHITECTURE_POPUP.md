@@ -34,9 +34,9 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 
 The subscription group hint appears when the deck has no saved groups. The popup watches `ytc_deck` for creation and deletion. `setSettingDescription()` connects the hint to the control with `aria-describedby`.
 
-### Hide switches and migration
+### Hide switches and defaults
 
-A checked hide switch means `hide*: true`. When reading version 1 settings, [storage-schema.ts](../src/shared/storage-schema.ts) inverts boolean `showYou*` fields into `hideYou*` fields. Missing or invalid values use defaults. The next write saves version 2 under `ytc_settings`. The separate `ytc_deck` schema stays at version 1.
+A checked hide switch means `hide*: true`. Use the same key in the view and in `ExtensionSettings`. [resolveSettings()](../src/shared/settings.ts) fills missing or invalid fields from `DEFAULT_SETTINGS` and ignores unknown keys. See [state and UI contracts](ARCHITECTURE.md#3-state-and-ui-contracts) for storage versions and write queues.
 
 [content-controller.ts](../src/content/content-controller.ts) maps settings to page attributes. [filters.css](../src/content/filters.css) matches attributes such as `data-ytc-hide-you-channel="on"`.
 
@@ -63,6 +63,6 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 
 ## Verification
 
-[Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover migration and reading stored values. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
+[Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover unsupported versions, field validation, and round trips. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
 Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches and font size. Confirm changes apply immediately to open YouTube tabs. Check the You tab when signed in, signed out, outside YouTube, and with optional entries missing.

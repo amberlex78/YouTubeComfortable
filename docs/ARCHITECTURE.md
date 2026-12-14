@@ -2,6 +2,8 @@
 
 Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose a YouTube layout or response change. The [popup guide](ARCHITECTURE_POPUP.md) covers toolbar controls, state, and keyboard navigation.
 
+**Before the first public release**, maintain one current domain model. Change types, validation, consumers, and tests together. Skip migrations and aliases for earlier development snapshots. Keep validation for missing or malformed data and support YouTube formats that coexist in production. Revisit compatibility when the first release ships.
+
 ## 1. Project map and dependency boundaries
 
 [manifest.json](../manifest.json) declares a Manifest V3 toolbar popup and a content script that starts at document start. [scripts/build.mjs](../scripts/build.mjs) bundles two entry points with esbuild, copies static assets, and regenerates `dist/`. The bundles are `content/content.js` and `popup/popup.js`. Runtime dependencies are limited to platform APIs.
@@ -48,8 +50,8 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 ## 3. State and UI contracts
 
 - Prefix extension attributes on host elements with `data-ytc-*`. Examples include `data-ytc-hide-shorts`, `data-ytc-deck-page`, and `data-ytc-nav`.
-- [storage.ts](../src/shared/storage.ts) owns all access to `chrome.storage.local`. Read only `ytc_settings` (v2) and `ytc_deck` (v1). [storage-schema.ts](../src/shared/storage-schema.ts) validates values. Version 1 boolean `showYou*` settings are inverted during migration. The next settings write uses v2.
-- Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
+- [storage.ts](../src/shared/storage.ts) owns all access to `chrome.storage.local`. [storage-schema.ts](../src/shared/storage-schema.ts) defines independent versions for `ytc_settings` (v2) and `ytc_deck` (v1). An unsupported version yields default settings and locale or an empty deck for that key. Within the current version, normalize fields independently so valid values survive.
+- Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Each extension context has separate queues for settings and deck writes. They do not serialize writes across tabs. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
 - Every shadow input and textarea must stop propagation of `keydown`, `keyup`, and `keypress` to isolate YouTube shortcuts such as slash, F, K, M, and Space.
 - Keep messages in both [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts). The Ukrainian dictionary defines the message shape. The locale resolver handles selection, formatting, and plurals.
 
@@ -58,7 +60,7 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 ### Add a filter
 
 1. Extend `ExtensionSettings` in `shared/types.ts`, then update `DEFAULT_SETTINGS` and `SETTING_TO_DATASET` in [settings.ts](../src/shared/settings.ts). Test missing and invalid values in `tests/settings.test.ts`. Cover persistence changes in `tests/storage-schema.test.ts`.
-2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Overrides write `on` or `off`. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
+2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. A custom comment font size writes its CSS value. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
 3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
 ### Add a data source or repair a parser
@@ -67,7 +69,7 @@ Trace the initial HTML, POST response, continuation, and parser output separatel
 
 ### Change tabs, columns, or groups
 
-Coordinate actions in [deck.ts](../src/deck/deck.ts). Implement state transitions, sorting, and filtering in [deck-store.ts](../src/deck/deck-store.ts) and test them in `tests/deck-store.test.ts`. Cover saved records missing any new field. Reuse the shared search, sort, and group controls. Check focus, hotkeys, themes, cross-tab updates, and guest behavior.
+Coordinate actions in [deck.ts](../src/deck/deck.ts). Implement state transitions, sorting, and filtering in [deck-store.ts](../src/deck/deck-store.ts) and test them in `tests/deck-store.test.ts`. Test defaults for omitted optional fields. Reuse the shared search, sort, and group controls. Check focus, hotkeys, themes, cross-tab updates, and guest behavior.
 
 ### Repair host integration
 
@@ -85,7 +87,7 @@ Check the target selector, adapter marker, and matching CSS in order. For guide 
 
 ### Subscription changes on YouTube pages
 
-1. [channel-page.ts](../src/youtube/channel-page.ts) observes the native subscription control on channel and video pages. The coordinator starts a confirmation when it observes a state change for the same channel. Opening a channel or editing its group memberships does not trigger this refresh.
+1. [channel-page.ts](../src/youtube/channel-page.ts) observes the native subscription control on channel and video pages. [channel-page-groups.ts](../src/deck/channel-page-groups.ts) calls `confirmSubscriptionChange` when the subscription state changes for the same channel. It compares the `resolveChannelId` promise across observations so replacing the action row alone does not trigger a request. Opening a channel or editing its group memberships does not trigger this refresh.
 2. The service joins a current subscription load or starts a fresh read of `/feed/channels`. YouTube can update its button before the list catches up. Start the first attempt immediately and, if needed, retry after pauses of 600 ms and 1,600 ms. Each pause starts after the preceding attempt finishes. Stop when the list confirms the change or a newer change for that channel supersedes it. A paginated list can require multiple requests per attempt.
 3. The sidebar and Subscriptions tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then removes all its group memberships in one local storage mutation.
 
@@ -127,8 +129,6 @@ Both actions use `.deck-control`. Create uses `.btn-add`. Done uses `.confirm-bt
 The channel adapter observes visible action rows and subscription state on channel and watch pages. Debounce DOM changes and refresh on navigation. Inspect `channelBrowse`, `channelActions`, `channelActionRow`, and `channelSubscribed` in the selector registry. Resolve channel IDs from direct URLs or the existing subscription cache. When neither provides an ID, read the channel metadata from same-origin HTML through the HTTP gateway.
 
 Append the button after native actions regardless of their labels or order. A subscribed channel needs a resolved ID before membership changes or creation with initial membership. An unsubscribed channel shows a hint and allows empty group creation.
-
-When the coordinator observes a channel as subscribed with a resolved ID, or saves a group membership for it, it calls `reconcileSubscribedChannel`. The check uses the channel ID even if YouTube replaces the action row. The service waits for any in-flight load and refreshes a populated cache when the channel is missing. The first load still happens on demand.
 
 The button and popover use separate shadow hosts marked `data-ytc-channel-groups` and `data-ytc-channel-groups-popup`. Both share deck styles. Mount the popover on the document body to avoid transformed headers shifting fixed coordinates. The `followAnchor` option tracks scroll and resize. Clean up both hosts on exit.
 
