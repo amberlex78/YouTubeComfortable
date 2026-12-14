@@ -1,0 +1,20 @@
+html[data-ytc-sidebar-width="260px"] {
+    --ytc-sidebar-width: 260px;
+}
+
+html[data-ytc-sidebar-width="280px"] {
+    --ytc-sidebar-width: 280px;
+}
+
+html[data-ytc-sidebar-width="300px"] {
+    --ytc-sidebar-width: 300px;
+}
+
+/* Keep YouTube's page offset in sync with the expanded drawer. */
+html[data-ytc-sidebar-width] ytd-app:has(tp-yt-app-drawer#guide) {
+    --ytd-persistent-guide-width: var(--ytc-sidebar-width);
+}
+
+html[data-ytc-sidebar-width] ytd-app tp-yt-app-drawer#guide {
+    --app-drawer-width: var(--ytc-sidebar-width);
+}

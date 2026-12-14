@@ -38,6 +38,8 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 
 [deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
+[sidebar-width.css](../src/youtube/sidebar-width.css) sets the expanded drawer width and persistent page offset together. YouTube controls when the guide overlays the page or collapses to the mini-guide. Check both the drawer and page offset after YouTube layout changes, including with Video Deck open.
+
 ### Requests and response formats
 
 [innertube-client.ts](../src/youtube/innertube-client.ts) owns same-origin requests using the active YouTube session.
@@ -60,7 +62,7 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 ### Add a filter
 
 1. Extend `ExtensionSettings` in `shared/types.ts`, then update `DEFAULT_SETTINGS` and `SETTING_TO_DATASET` in [settings.ts](../src/shared/settings.ts). Test missing and invalid values in `tests/settings.test.ts`. Cover persistence changes in `tests/storage-schema.test.ts`.
-2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. A custom comment font size writes its CSS value. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
+2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. Custom comment font sizes and sidebar widths write their CSS values. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
 3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
 #### Channel page filters

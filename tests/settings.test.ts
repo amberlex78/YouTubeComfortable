@@ -7,7 +7,8 @@ import {
     isToggleSettingKey,
     resolveSettings,
     SETTING_KEYS,
-    SETTING_TO_DATASET
+    SETTING_TO_DATASET,
+    SIDEBAR_WIDTHS
 } from '../src/shared/settings';
 
 describe('settings normalization and dataset mapping', () => {
@@ -53,6 +54,7 @@ describe('settings normalization and dataset mapping', () => {
 
         expect(SETTING_TO_DATASET).toEqual({
             commentFontSize: 'ytcCommentFontSize',
+            sidebarWidth: 'ytcSidebarWidth',
             hideShorts: 'ytcHideShorts',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
@@ -88,6 +90,7 @@ describe('settings normalization and dataset mapping', () => {
         expect(isSettingKey('commentFontSize')).toBe(true);
         expect(isToggleSettingKey('hideShorts')).toBe(true);
         expect(isToggleSettingKey('commentFontSize')).toBe(false);
+        expect(isToggleSettingKey('sidebarWidth')).toBe(false);
     });
 
     it('keeps supported comment font sizes and defaults for missing or invalid values', () => {
@@ -99,6 +102,19 @@ describe('settings normalization and dataset mapping', () => {
         }
         for (const size of [18, '18', '24px', 'inherit', true, null]) {
             expect(resolveSettings({ commentFontSize: size }).commentFontSize).toBe('default');
+        }
+    });
+
+    it('accepts only the sidebar width presets and defaults to YouTube sizing', () => {
+        expect(SIDEBAR_WIDTHS).toEqual(['default', '260px', '280px', '300px']);
+        expect(resolveSettings({}).sidebarWidth).toBe('default');
+        for (const sidebarWidth of SIDEBAR_WIDTHS) {
+            const settings = resolveSettings({ sidebarWidth });
+            expect(settings.sidebarWidth).toBe(sidebarWidth);
+            expect(areSettingsEqual(DEFAULT_SETTINGS, settings)).toBe(sidebarWidth === 'default');
+        }
+        for (const sidebarWidth of [280, '240px', '270px', '320px', true, null]) {
+            expect(resolveSettings({ sidebarWidth }).sidebarWidth).toBe('default');
         }
     });
 

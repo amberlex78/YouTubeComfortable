@@ -3,9 +3,11 @@ import type { SupportedLocale } from './i18n';
 export type { SupportedLocale };
 
 export type CommentFontSize = 'default' | '16px' | '18px' | '20px' | '22px';
+export type SidebarWidth = 'default' | '260px' | '280px' | '300px';
 
 export interface ExtensionSettings {
     commentFontSize: CommentFontSize;
+    sidebarWidth: SidebarWidth;
     hideShorts: boolean;
     hideNativeSubscriptions: boolean;
     hideSubscriptionGroups: boolean;
@@ -32,6 +34,7 @@ export interface YouGuideItems {
 }
 
 export type SettingKey = keyof ExtensionSettings;
+export type ToggleSettingKey = Exclude<SettingKey, 'commentFontSize' | 'sidebarWidth'>;
 
 export interface SettingsState {
     settings: ExtensionSettings;

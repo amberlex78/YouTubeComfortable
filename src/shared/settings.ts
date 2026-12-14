@@ -1,11 +1,16 @@
-import type { CommentFontSize, ExtensionSettings, SettingKey } from './types';
+import type { CommentFontSize, ExtensionSettings, SettingKey, SidebarWidth, ToggleSettingKey } from './types';
 
 export const COMMENT_FONT_SIZES: readonly CommentFontSize[] = Object.freeze([
     'default', '16px', '18px', '20px', '22px'
 ]);
 
+export const SIDEBAR_WIDTHS: readonly SidebarWidth[] = Object.freeze([
+    'default', '260px', '280px', '300px'
+]);
+
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     commentFontSize: 'default',
+    sidebarWidth: 'default',
     hideShorts: true,
     hideNativeSubscriptions: false,
     hideSubscriptionGroups: false,
@@ -27,6 +32,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
     commentFontSize: 'ytcCommentFontSize',
+    sidebarWidth: 'ytcSidebarWidth',
     hideShorts: 'ytcHideShorts',
     hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
     hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
@@ -54,12 +60,16 @@ export function isSettingKey(key: string): key is SettingKey {
     return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
 }
 
-export function isToggleSettingKey(key: string): key is Exclude<SettingKey, 'commentFontSize'> {
+export function isToggleSettingKey(key: string): key is ToggleSettingKey {
     return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === 'boolean';
 }
 
 export function isCommentFontSize(value: unknown): value is CommentFontSize {
     return COMMENT_FONT_SIZES.some((size) => size === value);
+}
+
+export function isSidebarWidth(value: unknown): value is SidebarWidth {
+    return SIDEBAR_WIDTHS.some((width) => width === value);
 }
 
 export function resolveSettings(raw: unknown = {}): ExtensionSettings {
@@ -74,6 +84,8 @@ export function resolveSettings(raw: unknown = {}): ExtensionSettings {
         const value = source[key];
         if (key === 'commentFontSize') {
             if (isCommentFontSize(value)) resolved[key] = value;
+        } else if (key === 'sidebarWidth') {
+            if (isSidebarWidth(value)) resolved[key] = value;
         } else if (typeof value === 'boolean') {
             resolved[key] = value;
         }

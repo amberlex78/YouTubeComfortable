@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
     { src: 'icons/icon128.png', dest: 'icons/icon128.png' },
     { src: 'src/content/filters.css', dest: 'content/filters.css' },
     { src: 'src/youtube/comments.css', dest: 'content/comments.css' },
+    { src: 'src/youtube/sidebar-width.css', dest: 'content/sidebar-width.css' },
     { src: 'src/deck/deck-host.css', dest: 'content/deck-host.css' },
     { src: 'src/popup/popup.html', dest: 'popup/popup.html' },
     { src: 'src/popup/popup.css', dest: 'popup/popup.css' }

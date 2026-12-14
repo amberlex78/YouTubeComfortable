@@ -140,7 +140,7 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
                     caption: 'sectionHide',
                     settings: ['hidePageHeaderBanner', 'hideChannelFeaturedVideo', 'hideChannelMembers']
                 },
-                { settings: ['commentFontSize'] }
+                { settings: ['commentFontSize', 'sidebarWidth'] }
             ]);
     });
 });

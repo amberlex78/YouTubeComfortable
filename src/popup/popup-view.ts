@@ -1,7 +1,7 @@
 import type { PopupMessages } from '../shared/i18n';
 import type { YouTubePopupContext } from '../shared/messages';
-import { COMMENT_FONT_SIZES, isCommentFontSize } from '../shared/settings';
-import type { ExtensionSettings, SettingKey } from '../shared/types';
+import { COMMENT_FONT_SIZES, isToggleSettingKey, SIDEBAR_WIDTHS } from '../shared/settings';
+import type { ExtensionSettings, SettingKey, ToggleSettingKey } from '../shared/types';
 import { OPTIONAL_YOU_ITEMS, POPUP_TABS } from './popup-config';
 
 type ChangeSetting = <K extends SettingKey>(key: K, value: ExtensionSettings[K]) => void;
@@ -27,20 +27,30 @@ export function createPopupView(options: {
     const { tabList, content, messages } = options;
     const rows = new Map<SettingKey, HTMLLabelElement>();
     const descriptions = new Map<SettingKey, HTMLParagraphElement>();
-    const switches = new Map<Exclude<SettingKey, 'commentFontSize'>, HTMLInputElement>();
-    const fontSize = createElement('select', 'setting-select');
-    fontSize.replaceChildren(...COMMENT_FONT_SIZES.map((size) =>
-        new Option(size === 'default' ? messages.commentFontSizeDefault : size, size)
-    ));
-    fontSize.addEventListener('change', () => {
-        if (isCommentFontSize(fontSize.value)) options.onChange('commentFontSize', fontSize.value);
-    });
+    const switches = new Map<ToggleSettingKey, HTMLInputElement>();
+
+    function createSelect<T extends string>(values: readonly T[], onChange: (value: T) => void) {
+        const select = createElement('select', 'setting-select');
+        select.replaceChildren(...values.map((value) =>
+            new Option(value === 'default' ? messages.youtubeDefault : value, value)
+        ));
+        select.addEventListener('change', () => {
+            const value = values.find((item) => item === select.value);
+            if (value !== undefined) onChange(value);
+        });
+        return select;
+    }
+
+    const selects = {
+        commentFontSize: createSelect(COMMENT_FONT_SIZES, (value) => options.onChange('commentFontSize', value)),
+        sidebarWidth: createSelect(SIDEBAR_WIDTHS, (value) => options.onChange('sidebarWidth', value))
+    };
 
     function createSetting(key: SettingKey): HTMLLabelElement {
         const row = createElement('label', 'setting-row');
         const label = createElement('span', 'setting-label', messages[key]);
-        if (key === 'commentFontSize') {
-            row.append(label, fontSize);
+        if (!isToggleSettingKey(key)) {
+            row.append(label, selects[key]);
         } else {
             const input = createElement('input', 'setting-checkbox');
             input.type = 'checkbox';
@@ -131,11 +141,12 @@ export function createPopupView(options: {
     return {
         renderSettings(settings: ExtensionSettings): void {
             for (const [key, input] of switches) input.checked = settings[key];
-            fontSize.value = settings.commentFontSize;
+            selects.commentFontSize.value = settings.commentFontSize;
+            selects.sidebarWidth.value = settings.sidebarWidth;
         },
         setSettingDescription(key: SettingKey, text: string | undefined): void {
             const row = rows.get(key);
-            const control = key === 'commentFontSize' ? fontSize : switches.get(key);
+            const control = isToggleSettingKey(key) ? switches.get(key) : selects[key];
             if (!row || !control) return;
 
             let description = descriptions.get(key);

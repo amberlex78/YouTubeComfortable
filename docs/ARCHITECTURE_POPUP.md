@@ -10,7 +10,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | --- | --- |
 | Sections | Hide Shorts, default subscriptions, subscription groups, and other sidebar sections. |
 | “You” section | Hide individual entries in You. |
-| Page | Hide the channel banner and choose the comment font size. |
+| Page | Hide channel elements and choose the comment font size and sidebar width. |
 
 ## Files and configuration
 
@@ -23,12 +23,12 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | [popup-context.ts](../src/popup/popup-context.ts) | Active tab requests through `chrome.tabs` |
 | [popup.css](../src/popup/popup.css) | Tabs, groups, switches, select controls, and messages |
 
-`POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and valid `COMMENT_FONT_SIZES`.
+`POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and the supported `COMMENT_FONT_SIZES` and `SIDEBAR_WIDTHS`.
 
 ## Rendering and persistence
 
 1. The coordinator subscribes to changes and calls `loadSettingsState()`. A failed read displays the default Ukrainian message in the `role="alert"` region.
-2. After a successful read, `createPopupView()` builds the controls once. Switches are styled checkboxes. The comment font size uses a native select. Updates patch values and visibility in place to preserve the active tab and focus.
+2. After a successful read, `createPopupView()` builds the controls once. Switches are styled checkboxes. Comment font size and sidebar width use native selects. Updates patch values and visibility in place to preserve the active tab and focus.
 3. A change calls `updateSetting()` in [storage.ts](../src/shared/storage.ts). While writes are pending, each key displays its latest selection. A failed write restores the confirmed value unless a newer edit exists for that key. The error uses the current popup language.
 4. The content script receives committed settings through `subscribeSettings()` and updates open YouTube pages.
 
@@ -65,4 +65,4 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 
 [Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover unsupported versions, field validation, and round trips. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
-Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches and font size. Confirm changes apply immediately to open YouTube tabs. Check the You tab when signed in, signed out, outside YouTube, and with optional entries missing.
+Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check the You tab when signed in, signed out, outside YouTube, and with optional entries missing.
