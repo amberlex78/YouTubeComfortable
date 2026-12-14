@@ -62,6 +62,7 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
         it('serializes settings into canonical PersistedSettingsV1 envelope and roundtrips cleanly', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
+                hideChannelFeaturedVideo: true,
                 hideExplore: false,
                 hideYouPlaylists: true,
                 hideYouPodcasts: true

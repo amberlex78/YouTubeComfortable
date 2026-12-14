@@ -61,6 +61,7 @@ describe('settings normalization and dataset mapping', () => {
             hideReportHistory: 'ytcHideReportHistory',
             hideFooterInfo: 'ytcHideFooterInfo',
             hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
+            hideChannelFeaturedVideo: 'ytcHideChannelFeaturedVideo',
             hideYouChannel: 'ytcHideYouChannel',
             hideYouPlaylists: 'ytcHideYouPlaylists',
             hideYouWatchLater: 'ytcHideYouWatchLater',
@@ -106,6 +107,15 @@ describe('settings normalization and dataset mapping', () => {
         const updated = resolveSettings({ hideNativeSubscriptions: true });
         expect(updated.hideNativeSubscriptions).toBe(true);
         expect(areSettingsEqual(DEFAULT_SETTINGS, updated)).toBe(false);
+    });
+
+    it('keeps featured channel videos visible until explicitly hidden', () => {
+        expect(resolveSettings({}).hideChannelFeaturedVideo).toBe(false);
+        expect(resolveSettings({ hideChannelFeaturedVideo: 'true' }).hideChannelFeaturedVideo).toBe(false);
+        expect(resolveSettings({ hideChannelFeaturedVideo: true, hidePageHeaderBanner: false })).toMatchObject({
+            hideChannelFeaturedVideo: true,
+            hidePageHeaderBanner: false
+        });
     });
 
     it('keeps subscription groups and native subscriptions independently visible by default', () => {

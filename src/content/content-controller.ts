@@ -6,6 +6,7 @@ import {
 } from '../shared/settings';
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
+import { initChannelFeaturedVideoFilter } from '../youtube/channel-featured-video';
 import { markSubscriptionsGuideSection } from '../youtube/guide';
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
@@ -193,6 +194,11 @@ function applySettings(settings: ExtensionSettings): void {
 }
 
 export function initContentController(): void {
+    const setChannelFeaturedVideoHidden = initChannelFeaturedVideoFilter();
+    const syncSettings = (settings: ExtensionSettings): void => {
+        applySettings(settings);
+        setChannelFeaturedVideoHidden(settings.hideChannelFeaturedVideo);
+    };
     const syncStoredLocale = (): void => {
         const rawLang = getYtLanguage();
         if (rawLang) {
@@ -223,11 +229,6 @@ export function initContentController(): void {
         }
     });
 
-    void loadSettings().then((settings) => {
-        applySettings(settings);
-    });
-
-    subscribeSettings((settings) => {
-        applySettings(settings);
-    });
+    void loadSettings().then(syncSettings);
+    subscribeSettings(syncSettings);
 }

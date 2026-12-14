@@ -14,6 +14,7 @@
 - Sort sidebar groups Z–A independently of the updated-first and subscription count options.
 - Toggle subscription counts from the sidebar's subscription group options menu.
 - Hide Shorts, banners, sidebar sections, and individual You entries. Adjust comment font size.
+- Hide channel trailers and featured videos from channel Home tabs.
 - Use English or Ukrainian with light and dark YouTube themes.
 
 ### Fixes

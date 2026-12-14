@@ -14,6 +14,7 @@ export interface ExtensionSettings {
     hideReportHistory: boolean;
     hideFooterInfo: boolean;
     hidePageHeaderBanner: boolean;
+    hideChannelFeaturedVideo: boolean;
     hideYouChannel: boolean;
     hideYouPlaylists: boolean;
     hideYouWatchLater: boolean;

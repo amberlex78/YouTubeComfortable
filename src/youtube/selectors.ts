@@ -76,6 +76,11 @@ export const YT_SELECTORS = Object.freeze({
         '#content'
     ],
     channelBrowse: ['ytd-browse[page-subtype="channels"]:not([hidden])'],
+    channelFeaturedVideo: [
+        'ytd-channel-featured-content-renderer',
+        'ytd-channel-video-player-renderer',
+        '[context*="CHANNEL_TRAILER"]'
+    ],
     watchOwner: [
         'ytd-watch-flexy:not([hidden]) ytd-video-owner-renderer',
         'ytd-watch-grid:not([hidden]) ytd-video-owner-renderer',

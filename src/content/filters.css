@@ -168,6 +168,11 @@ html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-g
     border-bottom: none !important;
 }
 
+/* === Вибране відео на головній вкладці каналу === */
+html[data-ytc-hide-channel-featured-video="on"] [data-ytc-channel-featured-video] {
+    display: none !important;
+}
+
 /* === 5.1. Банер каналу / сторінки (page-header-banner) === */
 html:not([data-ytc-hide-page-header-banner="off"]) :is(
     #page-header-banner,

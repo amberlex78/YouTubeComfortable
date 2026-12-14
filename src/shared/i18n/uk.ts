@@ -9,6 +9,7 @@ export const uk = Object.freeze({
         sectionHide: 'Приховувати',
         sectionHideSections: 'Приховувати розділи',
         hidePageHeaderBanner: 'Банер каналу',
+        hideChannelFeaturedVideo: 'Вибране відео каналу',
         hideShorts: 'YouTube Shorts',
         hideExplore: 'Що нового',
         hideNativeSubscriptions: 'Стандартні підписки',

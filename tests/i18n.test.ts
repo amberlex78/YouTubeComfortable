@@ -136,7 +136,7 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
             .toEqual(['hideNativeSubscriptions', 'hideSubscriptionGroups']);
         expect(POPUP_TABS.find(({ id }) => id === 'page')?.groups)
             .toEqual([
-                { caption: 'sectionHide', settings: ['hidePageHeaderBanner'] },
+                { caption: 'sectionHide', settings: ['hidePageHeaderBanner', 'hideChannelFeaturedVideo'] },
                 { settings: ['commentFontSize'] }
             ]);
     });
