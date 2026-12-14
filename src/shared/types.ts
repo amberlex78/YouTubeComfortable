@@ -122,4 +122,5 @@ export interface DeckState {
     ungroupedExpanded?: true;
     hideSidebarGroupCounts?: true;
     sidebarGroupsUpdatesFirst?: true;
+    sidebarGroupsSortDescending?: true;
 }

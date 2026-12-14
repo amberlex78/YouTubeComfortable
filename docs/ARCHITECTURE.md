@@ -143,7 +143,8 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 - `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
 - The sidebar header's options menu toggles subscription counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.
-- The same menu saves updates-first sorting independently with `setSidebarGroupsUpdatesFirst`. When enabled, the store puts groups with new-content markers first, preserving name order within each set and keeping Ungrouped last.
+- The Sort Z–A option sets `sidebarGroupsSortDescending` in the deck state via `setSidebarGroupsSortDescending`. When the flag is absent, `sortChannelGroups` uses ascending name order. The option applies to sidebar group names.
+- Updated first is saved independently with `setSidebarGroupsUpdatesFirst`. After sorting by name, the coordinator uses `prioritizeSidebarGroupsWithUpdates` to put groups with new-content markers first, preserving the chosen name order within each set and keeping Ungrouped last.
 - `readGuideChannelActivity` reads loaded native rows even when hidden by CSS. Match IDs or handles through subscriptions. A `line-end-style` of `dot` means new content and `badge` means live. Live takes priority on a channel. Collapsed groups can show both indicators. Unloaded rows yield no indicator. This uses existing guide data without individual requests or watch tracking.
 - Links use the channel's same-origin address from subscriptions, with `/channel/<ID>` as a fallback. `navigateFromGuide` uses that same path and YouTube's channel page metadata for ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
 
@@ -151,7 +152,7 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 
 With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Subscriptions tab and the group editor. Check that the new subscription appears without a manual refresh.
 
-Check all three picker locations, row and marker clicks, tag removal, duplicate names, creation by click and Enter, Escape, Done, and restored focus. Test short windows, whole rows, footer access, button emphasis, and both themes. Navigate between videos by different authors. Check sidebar ordering after a rebuild, independent visibility switches, expansion after reload, activity indicators, and active links after Back.
+Check all three picker locations, row and marker clicks, tag removal, duplicate names, creation by click and Enter, Escape, Done, and restored focus. Test short windows, whole rows, footer access, button emphasis, and both themes. Navigate between videos by different authors. Check both sidebar sort directions with Updated first enabled and disabled. Reload to verify that sort preferences and group expansion persist. Check independent visibility switches, activity indicators, and active links after Back.
 
 ## 7. Sign-in state
 

@@ -304,6 +304,15 @@ export function setSidebarGroupsUpdatesFirst(state: DeckState, enabled: boolean)
     return next;
 }
 
+export function setSidebarGroupsSortDescending(state: DeckState, enabled: boolean): DeckState {
+    if (Boolean(state.sidebarGroupsSortDescending) === enabled) return state;
+
+    const next = { ...state };
+    if (enabled) next.sidebarGroupsSortDescending = true;
+    else delete next.sidebarGroupsSortDescending;
+    return next;
+}
+
 export function prioritizeSidebarGroupsWithUpdates<T extends { id: string; hasNewContent: boolean }>(
     groups: readonly T[]
 ): T[] {

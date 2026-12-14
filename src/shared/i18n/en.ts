@@ -43,6 +43,7 @@ export const en: LocaleMessages = Object.freeze({
         sidebarGroupOptions: 'Subscription group options',
         sidebarShowGroupCounts: 'Subscription counts',
         sidebarGroupsUpdatesFirst: 'Updated first',
+        sidebarGroupsSortDescending: 'Sort Z–A',
         sidebarExpandAll: 'Expand all groups',
         sidebarCollapseAll: 'Collapse all groups',
         sidebarLive: 'Live now',

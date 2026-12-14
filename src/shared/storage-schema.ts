@@ -199,7 +199,8 @@ export function parseStoredDeckState(rawEntry: unknown): DeckState {
         groups: sanitizeGroups(rawEntry.groups),
         ...(rawEntry.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {}),
         ...(rawEntry.hideSidebarGroupCounts === true ? { hideSidebarGroupCounts: true as const } : {}),
-        ...(rawEntry.sidebarGroupsUpdatesFirst === true ? { sidebarGroupsUpdatesFirst: true as const } : {})
+        ...(rawEntry.sidebarGroupsUpdatesFirst === true ? { sidebarGroupsUpdatesFirst: true as const } : {}),
+        ...(rawEntry.sidebarGroupsSortDescending === true ? { sidebarGroupsSortDescending: true as const } : {})
     };
 }
 
@@ -210,6 +211,7 @@ export function serializeDeckState(state: DeckState): PersistedDeckStateV1 {
         groups: sanitizeGroups(state.groups),
         ...(state.ungroupedExpanded === true ? { ungroupedExpanded: true as const } : {}),
         ...(state.hideSidebarGroupCounts === true ? { hideSidebarGroupCounts: true as const } : {}),
-        ...(state.sidebarGroupsUpdatesFirst === true ? { sidebarGroupsUpdatesFirst: true as const } : {})
+        ...(state.sidebarGroupsUpdatesFirst === true ? { sidebarGroupsUpdatesFirst: true as const } : {}),
+        ...(state.sidebarGroupsSortDescending === true ? { sidebarGroupsSortDescending: true as const } : {})
     };
 }

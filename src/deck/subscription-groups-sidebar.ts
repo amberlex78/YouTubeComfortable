@@ -17,12 +17,20 @@ import {
     resolveMarkedChannelIds,
     setChannelGroupsSidebarExpanded,
     setSidebarGroupCountsVisible,
+    setSidebarGroupsSortDescending,
     setSidebarGroupsUpdatesFirst,
     sortChannelGroups,
     sortSubscriptionChannels
 } from './deck-store';
 import styles from './subscription-groups-sidebar.css';
 import { createSubscriptionGroupsSidebarView, type SidebarGroup } from './ui/subscription-groups-sidebar';
+
+const sidebarOptionSetters = {
+    counts: setSidebarGroupCountsVisible,
+    updates: setSidebarGroupsUpdatesFirst,
+    descending: setSidebarGroupsSortDescending
+};
+type SidebarOption = keyof typeof sidebarOptionSetters;
 
 export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => ChannelMarkers | undefined {
     const messages = getDeckMessages(locale);
@@ -35,7 +43,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     let loadFailed = false;
     let saveFailed = false;
     const pending = new Map<string, { expanded: boolean }>();
-    const pendingOptions = new Map<'counts' | 'updates', { enabled: boolean }>();
+    const pendingOptions = new Map<SidebarOption, { enabled: boolean }>();
 
     const host = document.createElement('div');
     host.setAttribute('data-ytc-subscription-groups', '');
@@ -48,6 +56,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         onToggleAll: (expanded) => { void toggleGroups(visibleIds, expanded); },
         onToggleCounts: (visible) => { void toggleOption('counts', visible); },
         onToggleUpdatesFirst: (enabled) => { void toggleOption('updates', enabled); },
+        onToggleSortDescending: (enabled) => { void toggleOption('descending', enabled); },
         onChannelClick: navigateFromGuide,
         onRetry: () => { void loadSubscriptions(); }
     });
@@ -64,13 +73,15 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     function render(): ChannelMarkers | undefined {
         const showCounts = pendingOptions.get('counts')?.enabled ?? !state.hideSidebarGroupCounts;
         const updatesFirst = pendingOptions.get('updates')?.enabled ?? Boolean(state.sidebarGroupsUpdatesFirst);
+        const sortDescending = pendingOptions.get('descending')?.enabled ?? Boolean(state.sidebarGroupsSortDescending);
+        const menu = { showCounts, updatesFirst, sortDescending };
         if (isYtSignedOut() || (!state.groups.length && !showUngrouped)) {
             host.remove();
-            view.render([], false, showCounts, updatesFirst);
+            view.render([], false, menu);
             return;
         }
 
-        const sidebarGroups = sortChannelGroups(state.groups, locale);
+        const sidebarGroups = sortChannelGroups(state.groups, locale, sortDescending ? 'desc' : 'asc');
         if (showUngrouped) {
             const available = subscriptions && !subscriptions.loggedOut && !subscriptions.unrecognizedFormat;
             const group = getUngroupedSidebarGroup(state, available ? subscriptions?.channels : undefined,
@@ -80,7 +91,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         visibleIds = new Set(sidebarGroups.map(({ id }) => id));
         if (!sidebarGroups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
-            view.render([], false, showCounts, updatesFirst);
+            view.render([], false, menu);
             return;
         }
         const { newContent, live } = readGuideChannelActivity();
@@ -124,7 +135,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
             }
             return row;
         });
-        view.render(updatesFirst ? prioritizeSidebarGroupsWithUpdates(groups) : groups, saveFailed, showCounts, updatesFirst);
+        view.render(updatesFirst ? prioritizeSidebarGroupsWithUpdates(groups) : groups, saveFailed, menu);
         if (!subscriptions && !loading && !loadFailed
             && (showUngrouped || newContent.handles.size > 0 || live.handles.size > 0
                 || state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0))) {
@@ -172,15 +183,14 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         }
     }
 
-    async function toggleOption(option: 'counts' | 'updates', enabled: boolean): Promise<void> {
+    async function toggleOption(option: SidebarOption, enabled: boolean): Promise<void> {
         const change = { enabled };
         const revision = storageRevision;
         pendingOptions.set(option, change);
         saveFailed = false;
         render();
         try {
-            const setOption = option === 'counts' ? setSidebarGroupCountsVisible : setSidebarGroupsUpdatesFirst;
-            const next = await mutateDeckState((current) => setOption(current, enabled));
+            const next = await mutateDeckState((current) => sidebarOptionSetters[option](current, enabled));
             if (revision === storageRevision) state = next;
         } catch {
             if (pendingOptions.get(option) === change) saveFailed = true;

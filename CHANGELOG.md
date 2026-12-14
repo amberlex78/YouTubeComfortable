@@ -11,6 +11,7 @@
 - Organize subscriptions into multiple groups from the deck, channel pages, and videos.
 - Show groups with subscription counts, ungrouped subscriptions, live streams, and new-content indicators in the sidebar.
 - Put sidebar groups with new subscription content first using a saved menu option.
+- Sort sidebar groups Z–A independently of the updated-first and subscription count options.
 - Toggle subscription counts from the sidebar's subscription group options menu.
 - Hide Shorts, banners, sidebar sections, and individual You entries. Adjust comment font size.
 - Use English or Ukrainian with light and dark YouTube themes.

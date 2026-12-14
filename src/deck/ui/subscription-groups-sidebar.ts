@@ -44,12 +44,19 @@ interface SidebarOptions {
     onToggleAll: (expanded: boolean) => void;
     onToggleCounts: (visible: boolean) => void;
     onToggleUpdatesFirst: (enabled: boolean) => void;
+    onToggleSortDescending: (enabled: boolean) => void;
     onChannelClick: (event: MouseEvent, id: string, href: string) => void;
     onRetry: () => void;
 }
 
+interface SidebarMenuState {
+    showCounts: boolean;
+    updatesFirst: boolean;
+    sortDescending: boolean;
+}
+
 export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
-    const { messages, onToggle, onToggleAll, onToggleCounts, onToggleUpdatesFirst, onChannelClick, onRetry } = options;
+    const { messages, onToggle, onToggleAll, onChannelClick, onRetry } = options;
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
     const header = document.createElement('header');
@@ -98,10 +105,12 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         });
         return item;
     }
-    const toggleCounts = createMenuItem(messages.sidebarShowGroupCounts, onToggleCounts);
-    const toggleUpdatesFirst = createMenuItem(messages.sidebarGroupsUpdatesFirst, onToggleUpdatesFirst);
+    const toggleCounts = createMenuItem(messages.sidebarShowGroupCounts, options.onToggleCounts);
+    const toggleUpdatesFirst = createMenuItem(messages.sidebarGroupsUpdatesFirst, options.onToggleUpdatesFirst);
+    const toggleSortDescending = createMenuItem(messages.sidebarGroupsSortDescending, options.onToggleSortDescending);
+    const items = [toggleCounts, toggleUpdatesFirst, toggleSortDescending];
     const menuItems = document.createElement('div');
-    menuItems.append(toggleCounts, toggleUpdatesFirst);
+    menuItems.append(...items);
     const openMenu = (focusItem = toggleCounts) => popover.open({
         getAnchor: () => menuButton,
         content: menuItems,
@@ -116,13 +125,17 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             event.stopPropagation();
-            openMenu(event.key === 'ArrowUp' ? toggleUpdatesFirst : toggleCounts);
+            openMenu(event.key === 'ArrowUp' ? toggleSortDescending : toggleCounts);
         }
     });
     menuItems.addEventListener('keydown', (event) => {
-        const other = event.target === toggleCounts ? toggleUpdatesFirst : toggleCounts;
+        const index = items.indexOf(event.target as HTMLButtonElement);
+        if (index < 0) return;
         const destinations = new Map([
-            ['ArrowDown', other], ['ArrowUp', other], ['Home', toggleCounts], ['End', toggleUpdatesFirst]
+            ['ArrowDown', items[(index + 1) % items.length]],
+            ['ArrowUp', items[(index + items.length - 1) % items.length]],
+            ['Home', toggleCounts],
+            ['End', toggleSortDescending]
         ]);
         const next = destinations.get(event.key);
         if (!next) return;
@@ -210,9 +223,11 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         row.body.replaceChildren(contents);
     }
 
-    function render(groups: readonly SidebarGroup[], showSaveError: boolean, showCounts: boolean, updatesFirst: boolean): void {
+    function render(groups: readonly SidebarGroup[], showSaveError: boolean, menu: SidebarMenuState): void {
+        const { showCounts, updatesFirst, sortDescending } = menu;
         toggleCounts.setAttribute('aria-checked', String(showCounts));
         toggleUpdatesFirst.setAttribute('aria-checked', String(updatesFirst));
+        toggleSortDescending.setAttribute('aria-checked', String(sortDescending));
         if (!groups.length) popover.close();
         const nextAllExpanded = groups.length > 0 && groups.every((group) => group.expanded);
         if (nextAllExpanded !== allExpanded || !toggleAll.firstChild) {
