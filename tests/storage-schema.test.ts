@@ -13,14 +13,14 @@ import {
     STORAGE_KEYS
 } from '../src/shared/storage-schema';
 
-describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
+describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
     it('exposes atomic storage keys and schema constants', () => {
         expect(STORAGE_KEYS).toEqual({
             settings: 'ytc_settings',
             deck: 'ytc_deck'
         });
         expect(DECK_SCHEMA_VERSION).toBe(1);
-        expect(SETTINGS_SCHEMA_VERSION).toBe(2);
+        expect(SETTINGS_SCHEMA_VERSION).toBe(1);
     });
 
     describe('parseStoredSettings & serializeSettings', () => {
@@ -32,7 +32,7 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
             expect(parseStoredSettings({ hideShorts: false })).toEqual(DEFAULT_SETTINGS);
         });
 
-        it.each([1, 3])('rejects the entire settings entry for unsupported version %i', (version) => {
+        it.each([0, 2])('rejects the entire settings entry for unsupported version %i', (version) => {
             const entry = { version, locale: 'en', settings: { hideShorts: false } };
             expect(isCanonicalSettingsEnvelope(entry)).toBe(false);
             expect(parseStoredSettingsState(entry)).toEqual({ settings: DEFAULT_SETTINGS, locale: 'uk' });
@@ -59,7 +59,7 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
             });
         });
 
-        it('serializes settings into canonical PersistedSettingsV2 envelope and roundtrips cleanly', () => {
+        it('serializes settings into canonical PersistedSettingsV1 envelope and roundtrips cleanly', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
                 hideExplore: false,
@@ -69,7 +69,7 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
 
             const persistedDefault = serializeSettings(custom);
             expect(persistedDefault).toEqual({
-                version: 2,
+                version: 1,
                 locale: 'uk',
                 settings: custom
             });
@@ -81,7 +81,7 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
 
             const persistedEn = serializeSettings(custom, 'en');
             expect(persistedEn).toEqual({
-                version: 2,
+                version: 1,
                 locale: 'en',
                 settings: custom
             });
@@ -93,15 +93,15 @@ describe('storage-schema (ytc_settings v2 & ytc_deck v1)', () => {
             expect(parseStoredSettings(persistedEn)).toEqual(custom);
         });
 
-        it('normalizes missing or invalid locale in PersistedSettingsV2 to default uk', () => {
+        it('normalizes missing or invalid locale in PersistedSettingsV1 to default uk', () => {
             expect(parseStoredSettingsState(undefined).locale).toBe('uk');
             expect(isCanonicalSettingsEnvelope(undefined)).toBe(false);
             expect(
-                isCanonicalSettingsEnvelope({ version: 2, settings: DEFAULT_SETTINGS })
+                isCanonicalSettingsEnvelope({ version: 1, settings: DEFAULT_SETTINGS })
             ).toBe(false);
             expect(
                 parseStoredSettingsState({
-                    version: 2,
+                    version: 1,
                     locale: 'unsupported',
                     settings: { hideShorts: false }
                 })

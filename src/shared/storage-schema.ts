@@ -16,9 +16,9 @@ export const STORAGE_KEYS = Object.freeze({
 
 export const DECK_SCHEMA_VERSION = 1;
 
-export const SETTINGS_SCHEMA_VERSION = 2;
+export const SETTINGS_SCHEMA_VERSION = 1;
 
-export interface PersistedSettingsV2 {
+export interface PersistedSettingsV1 {
     version: typeof SETTINGS_SCHEMA_VERSION;
     locale: SupportedLocale;
     settings: ExtensionSettings;
@@ -32,7 +32,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV2 {
+export function isCanonicalSettingsEnvelope(rawEntry: unknown): rawEntry is PersistedSettingsV1 {
     return (
         isPlainObject(rawEntry) &&
         rawEntry.version === SETTINGS_SCHEMA_VERSION &&
@@ -71,7 +71,7 @@ export function parseStoredSettings(rawEntry: unknown): ExtensionSettings {
 export function serializeSettings(
     settings: ExtensionSettings,
     locale: SupportedLocale = DEFAULT_LOCALE
-): PersistedSettingsV2 {
+): PersistedSettingsV1 {
     return {
         version: SETTINGS_SCHEMA_VERSION,
         locale: isSupportedLocale(locale) ? locale : DEFAULT_LOCALE,
