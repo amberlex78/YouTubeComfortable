@@ -42,7 +42,7 @@ export const en: LocaleMessages = Object.freeze({
         sidebarSubscriptionGroups: 'Subscription groups',
         sidebarGroupOptions: 'Subscription group options',
         sidebarShowGroupCounts: 'Subscription counts',
-        sidebarGroupsUpdatesFirst: 'Groups with updates first',
+        sidebarGroupsUpdatesFirst: 'Updated first',
         sidebarExpandAll: 'Expand all groups',
         sidebarCollapseAll: 'Collapse all groups',
         sidebarLive: 'Live now',
