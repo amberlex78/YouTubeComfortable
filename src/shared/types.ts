@@ -121,4 +121,5 @@ export interface DeckState {
     groups: DeckChannelGroup[];
     ungroupedExpanded?: true;
     hideSidebarGroupCounts?: true;
+    sidebarGroupsUpdatesFirst?: true;
 }

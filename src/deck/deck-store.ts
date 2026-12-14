@@ -295,6 +295,25 @@ export function setSidebarGroupCountsVisible(state: DeckState, visible: boolean)
     return next;
 }
 
+export function setSidebarGroupsUpdatesFirst(state: DeckState, enabled: boolean): DeckState {
+    if (Boolean(state.sidebarGroupsUpdatesFirst) === enabled) return state;
+
+    const next = { ...state };
+    if (enabled) next.sidebarGroupsUpdatesFirst = true;
+    else delete next.sidebarGroupsUpdatesFirst;
+    return next;
+}
+
+export function prioritizeSidebarGroupsWithUpdates<T extends { id: string; hasNewContent: boolean }>(
+    groups: readonly T[]
+): T[] {
+    const priority = (group: T): number => {
+        if (group.id === UNGROUPED_SIDEBAR_ID) return 2;
+        return group.hasNewContent ? 0 : 1;
+    };
+    return [...groups].sort((a, b) => priority(a) - priority(b));
+}
+
 export function setChannelGroupMembership(
     state: DeckState, groupId: string, rawId: string, member: boolean
 ): DeckState {

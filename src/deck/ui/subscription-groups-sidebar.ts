@@ -42,12 +42,13 @@ interface SidebarOptions {
     onToggle: (id: string, expanded: boolean) => void;
     onToggleAll: (expanded: boolean) => void;
     onToggleCounts: (visible: boolean) => void;
+    onToggleUpdatesFirst: (enabled: boolean) => void;
     onChannelClick: (event: MouseEvent, id: string, href: string) => void;
     onRetry: () => void;
 }
 
 export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
-    const { messages, onToggle, onToggleAll, onToggleCounts, onChannelClick, onRetry } = options;
+    const { messages, onToggle, onToggleAll, onToggleCounts, onToggleUpdatesFirst, onChannelClick, onRetry } = options;
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
     const header = document.createElement('header');
@@ -77,22 +78,35 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     menuButton.title = messages.sidebarGroupOptions;
     menuButton.innerHTML = iconMarkup('moreVertical');
 
-    const toggleCounts = document.createElement('button');
-    toggleCounts.type = 'button';
-    toggleCounts.className = 'sidebar-menu-item';
-    toggleCounts.setAttribute('role', 'menuitemcheckbox');
-    toggleCounts.setAttribute('aria-controls', list.id);
-    toggleCounts.innerHTML = iconMarkup('check');
-    toggleCounts.prepend(messages.sidebarShowGroupCounts);
     function closeMenu(): void {
         popover.close();
         menuButton.focus({ preventScroll: true });
     }
-    toggleCounts.addEventListener('click', () => {
-        closeMenu();
-        onToggleCounts(toggleCounts.getAttribute('aria-checked') !== 'true');
+    function createMenuItem(label: string, onToggle: (enabled: boolean) => void): HTMLButtonElement {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'sidebar-menu-item';
+        item.tabIndex = -1;
+        item.setAttribute('role', 'menuitemcheckbox');
+        item.setAttribute('aria-controls', list.id);
+        item.innerHTML = iconMarkup('check');
+        item.prepend(label);
+        item.addEventListener('click', () => {
+            closeMenu();
+            onToggle(item.getAttribute('aria-checked') !== 'true');
+        });
+        return item;
+    }
+    const toggleCounts = createMenuItem(messages.sidebarShowGroupCounts, onToggleCounts);
+    const toggleUpdatesFirst = createMenuItem(messages.sidebarGroupsUpdatesFirst, onToggleUpdatesFirst);
+    const menuItems = document.createElement('div');
+    menuItems.append(toggleCounts, toggleUpdatesFirst);
+    const openMenu = (focusItem = toggleCounts) => popover.open({
+        getAnchor: () => menuButton,
+        content: menuItems,
+        followAnchor: true,
+        focus: () => focusItem.focus({ preventScroll: true })
     });
-    const openMenu = () => popover.open({ getAnchor: () => menuButton, content: toggleCounts, followAnchor: true });
     menuButton.addEventListener('click', () => {
         if (popover.element.hidden) openMenu();
         else closeMenu();
@@ -101,11 +115,18 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             event.stopPropagation();
-            openMenu();
+            openMenu(event.key === 'ArrowUp' ? toggleUpdatesFirst : toggleCounts);
         }
     });
-    toggleCounts.addEventListener('keydown', (event) => {
-        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) event.preventDefault();
+    menuItems.addEventListener('keydown', (event) => {
+        const other = event.target === toggleCounts ? toggleUpdatesFirst : toggleCounts;
+        const destinations = new Map([
+            ['ArrowDown', other], ['ArrowUp', other], ['Home', toggleCounts], ['End', toggleUpdatesFirst]
+        ]);
+        const next = destinations.get(event.key);
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
     });
     const actions = document.createElement('div');
     actions.className = 'header-actions';
@@ -188,8 +209,9 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         row.body.replaceChildren(contents);
     }
 
-    function render(groups: readonly SidebarGroup[], showSaveError: boolean, showCounts: boolean): void {
+    function render(groups: readonly SidebarGroup[], showSaveError: boolean, showCounts: boolean, updatesFirst: boolean): void {
         toggleCounts.setAttribute('aria-checked', String(showCounts));
+        toggleUpdatesFirst.setAttribute('aria-checked', String(updatesFirst));
         if (!groups.length) popover.close();
         const nextAllExpanded = groups.length > 0 && groups.every((group) => group.expanded);
         if (nextAllExpanded !== allExpanded || !toggleAll.firstChild) {
