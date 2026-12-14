@@ -61,8 +61,8 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(formatMessage('{shown} of {total}', { shown: 5, total: '120+' })).toBe(
             '5 of 120+'
         );
-        expect(formatMessage('No channels found for "{query}".', { query: '$& $1' })).toBe(
-            'No channels found for "$& $1".'
+        expect(formatMessage('No subscriptions found for “{query}”.', { query: '$& $1' })).toBe(
+            'No subscriptions found for “$& $1”.'
         );
         expect(formatMessage('Keep {missing} intact', {})).toBe('Keep {missing} intact');
     });
@@ -142,16 +142,16 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
     });
 });
 
-describe('group channel counters', () => {
+describe('group subscription counters', () => {
     it.each([
-        [0, 'каналів'], [1, 'канал'], [2, 'канали'], [4, 'канали'], [5, 'каналів'],
-        [11, 'каналів'], [12, 'каналів'], [14, 'каналів'], [21, 'канал'], [22, 'канали'],
-        [25, 'каналів'], [101, 'канал'], [111, 'каналів']
-    ])('formats %s channels in Ukrainian', (count, word) => {
+        [0, 'підписок'], [1, 'підписка'], [2, 'підписки'], [4, 'підписки'], [5, 'підписок'],
+        [11, 'підписок'], [12, 'підписок'], [14, 'підписок'], [21, 'підписка'], [22, 'підписки'],
+        [25, 'підписок'], [101, 'підписка'], [111, 'підписок']
+    ])('formats %s subscriptions in Ukrainian', (count, word) => {
         expect(formatGroupChannelCount('uk', count)).toBe(`${count} ${word}`);
     });
 
-    it.each([[0, 'channels'], [1, 'channel'], [2, 'channels']])('formats %s channels in English', (count, word) => {
+    it.each([[0, 'subscriptions'], [1, 'subscription'], [2, 'subscriptions']])('formats %s subscriptions in English', (count, word) => {
         expect(formatGroupChannelCount('en', count)).toBe(`${count} ${word}`);
     });
 });

@@ -8,9 +8,9 @@
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-555)
 
-Follow your favorite YouTube channels side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
+See new videos from your YouTube subscriptions side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
-![Video Deck showing three channel feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
+![Video Deck showing three subscription feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
 
 ## Why I built YouTube Comfortable
 
@@ -22,17 +22,17 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 
 ## What you can do
 
-- **Build a personal video dashboard.** Give each channel its own column of recent videos. Drag columns to reorder them and refresh each feed independently.
-- **Group your subscriptions.** Add a channel to several groups from Video Deck, a channel page, or a video. Expand groups in the YouTube sidebar to see channels and any live or new-video indicators YouTube provides.
-- **Manage channels.** Search subscriptions, filter by group, find ungrouped channels, and unsubscribe from the Channels tab.
+- **Build a personal video dashboard.** Add a feed of recent videos from any subscription. Drag columns to reorder them and refresh each feed independently.
+- **Group your subscriptions.** Add a subscription to several groups from Video Deck, a channel page, or a video page. Expand groups in the YouTube sidebar to see your subscriptions and any live or new-video indicators YouTube provides.
+- **Manage subscriptions.** Open the **Subscriptions** tab to search, filter by group, find subscriptions without a group, and unsubscribe.
 - **Customize YouTube.** Hide Shorts, channel banners, sidebar sections, or individual items under You. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
 
 <details>
-<summary>View the Channels tab and subscription groups</summary>
+<summary>View the subscriptions list and groups</summary>
 
-![The Channels tab lists seven subscriptions with group labels beside an expanded sidebar](docs/images/channels.png)
+![Seven subscriptions with group labels beside an expanded sidebar](docs/images/channels.png)
 
 </details>
 
@@ -62,8 +62,8 @@ npm run build
 ## Get started
 
 1. Open YouTube and click the extension icon in the browser toolbar. Turn on a hide switch to remove that item from view.
-2. Sign in to YouTube for subscription features. Open **Video Deck** in the sidebar and choose **+ Add feed** to select your first channel.
-3. Create a group in **Groups**, then assign channels in **Channels**. You can hide the default subscriptions list and the group list independently.
+2. Sign in to YouTube for subscription features. Open **Video Deck** in the sidebar and choose **+ Add feed** to choose the subscription for your first feed.
+3. Create a group in **Groups**, then add subscriptions to it from **Subscriptions**. You can hide the default subscriptions list and the group list independently.
 
 ## Privacy
 

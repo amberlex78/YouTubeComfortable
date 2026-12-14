@@ -81,13 +81,13 @@ Check the target selector, adapter marker, and matching CSS in order. For guide 
 
 ### Subscription cache
 
-[subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the subscription cache and publishes fresh results through `subscribeSubscriptions`. The sidebar and Channels tab subscribe to updates. The group editor reads the same service when opened. Ordinary reads join an in-flight load before falling back to the cached result.
+[subscriptions-service.ts](../src/youtube/subscriptions-service.ts) owns the subscription cache and publishes fresh results through `subscribeSubscriptions`. The sidebar and Subscriptions tab subscribe to updates. The group editor reads the same service when opened. Ordinary reads join an in-flight load before falling back to the cached result.
 
 ### Subscription changes on YouTube pages
 
 1. [channel-page.ts](../src/youtube/channel-page.ts) observes the native subscription control on channel and video pages. The coordinator starts a confirmation when it observes a state change for the same channel. Opening a channel or editing its group memberships does not trigger this refresh.
 2. The service joins a current subscription load or starts a fresh read of `/feed/channels`. YouTube can update its button before the list catches up. Start the first attempt immediately and, if needed, retry after pauses of 600 ms and 1,600 ms. Each pause starts after the preceding attempt finishes. Stop when the list confirms the change or a newer change for that channel supersedes it. A paginated list can require multiple requests per attempt.
-3. The sidebar and Channels tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then removes all its group memberships in one local storage mutation.
+3. The sidebar and Subscriptions tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then removes all its group memberships in one local storage mutation.
 
 ### Unsubscribing from the Video Deck
 
@@ -95,28 +95,28 @@ Check the target selector, adapter marker, and matching CSS in order. For guide 
 2. After confirmation, send one POST with the context from the subscription list. Keep endpoints and authorization out of the UI. The mutation parser checks `updateSubscribeButtonAction` for the matching channel ID and `subscribed: false`. This confirmation avoids polling.
 3. On confirmation the service removes the channel from cache and notifies listeners. The coordinator calls `removeChannelFromDeck` in one `mutateDeckState` operation to remove its column and all group memberships. Other open decks receive the update. Report local save failures separately from the YouTube result.
 
-## 6. Channel groups
+## 6. Subscription groups
 
 ### Persistence
 
-Store groups alongside columns. Missing groups deserialize as an empty array. Normalize names and deduplicate canonical channel IDs within each group. The store builds the reverse membership index for the Channels table. Saved membership provides counts before subscriptions load.
+Store subscription groups alongside feed columns. Missing groups deserialize as an empty array. Normalize names and deduplicate canonical channel IDs within each group. The store builds the reverse membership index for the subscriptions table. Saved membership provides counts before subscriptions load.
 
 `validateChannelGroupName` checks for a nonempty normalized name, uniqueness, and `MAX_GROUP_NAME_LENGTH`. Repeat validation against current state inside the mutation. Renaming excludes the group itself and preserves its ID, members, and active filter.
 
-The deck and [channel-page-groups.ts](../src/deck/channel-page-groups.ts) coordinators use idempotent `setChannelGroupMembership` updates for one group and channel pair. Create a group and add its initial channel in one mutation. Restore confirmed membership on save failure.
+The deck and [channel-page-groups.ts](../src/deck/channel-page-groups.ts) coordinators use idempotent `setChannelGroupMembership` updates for one group and channel pair. Create a group and add its first subscription in one mutation. Restore confirmed membership on save failure.
 
 ### Shared controls
 
 | Component in [deck/ui](../src/deck/ui/) | Behavior |
 | --- | --- |
 | `channel-group-picker.ts` | Search, creation, errors, Done, ID-keyed rows, and height fitting |
-| `channel-groups-picker.ts` | Channels table adapter for adding memberships |
+| `channel-groups-picker.ts` | subscriptions table adapter for adding memberships |
 | `search-field.ts` | Search icon, clearing, and shortcut isolation. Escape clears input first, then invokes `onEscapeEmpty`. |
 | `group-form.ts` | Creation and renaming in `groups-panel.ts`, validation, pending state, and shared `SaveGroupOutcome` |
 | `anchored-popover.ts` | Anchor lookup after rerenders, side selection, positioning, dismissal, and focus restoration |
 | `group-filter-menu.ts` and `sort-header.ts` | Group filtering and reusable sortable headings |
 
-In default `toggle` mode the whole checkbox row toggles membership on channel and watch pages. The Channels table uses `add` mode, showing only missing groups and accounting for pending edits optimistically. Remove membership through the tag’s close button. The Groups panel preserves row elements by ID.
+In default `toggle` mode the whole checkbox row toggles membership on channel and watch pages. The subscriptions table uses `add` mode, showing only missing groups and accounting for pending edits optimistically. Remove membership through the tag’s close button. The Groups panel preserves row elements by ID.
 
 Both modes share a search/create field and Done button. A valid new name shows a full-width Create action directly below the field. Enter also creates the group. An exact normalized match suppresses creation. Membership changes save immediately. Done closes the popover and restores focus.
 
@@ -142,13 +142,13 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 - The guide adapter identifies the main section by its Home link and native subscriptions by channel-list or feed links outside that section. Place groups and native subscriptions consecutively after the main section, preserving other sections’ relative order. Mark native subscriptions with `data-ytc-native-subscriptions`. Keep the main feed link accessible.
 - `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
-- The sidebar header's options menu toggles channel counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.
+- The sidebar header's options menu toggles subscription counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.
 - `readGuideChannelActivity` reads loaded native rows even when hidden by CSS. Match IDs or handles through subscriptions. A `line-end-style` of `dot` means new content and `badge` means live. Live takes priority on a channel. Collapsed groups can show both indicators. Unloaded rows yield no indicator. This uses existing guide data without individual requests or watch tracking.
 - Links use the channel's same-origin address from subscriptions, with `/channel/<ID>` as a fallback. `navigateFromGuide` uses that same path and YouTube's channel page metadata for ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
 
 ### Browser checks
 
-With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Channels tab and the group editor. Check that the channel appears without using manual refresh.
+With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Subscriptions tab and the group editor. Check that the new subscription appears without a manual refresh.
 
 Check all three picker locations, row and marker clicks, tag removal, duplicate names, creation by click and Enter, Escape, Done, and restored focus. Test short windows, whole rows, footer access, button emphasis, and both themes. Navigate between videos by different authors. Check sidebar ordering after a rebuild, independent visibility switches, expansion after reload, activity indicators, and active links after Back.
 
@@ -156,6 +156,6 @@ Check all three picker locations, row and marker clicks, tag removal, duplicate 
 
 [session.ts](../src/youtube/session.ts) recognizes `LOGGED_IN: false` in initial configuration or `yt-signed-out` on the root element and observes attribute changes. The content script waits for DOM readiness before answering early popup requests. See [popup context](ARCHITECTURE_POPUP.md#youtube-context) for optional entries.
 
-Guests see the Channels tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. Sidebar and channel group hosts mount after sign-in. The subscription service skips loading on known sign-out, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
+Guests see the Subscriptions tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. The sidebar and the group controls on channel and watch pages mount after sign-in. The subscription service skips loading on known sign-out, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
 
 Check guest and signed-in tabs, then verify access returns after signing in. Run the [contributor checks](../CONTRIBUTING.md) after code changes. Node tests cover pure logic and boundaries. Browser checks cover geometry, shadow roots, storage events, and clicks.
