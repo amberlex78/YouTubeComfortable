@@ -63,6 +63,7 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
             const custom = {
                 ...DEFAULT_SETTINGS,
                 hideChannelFeaturedVideo: true,
+                hideChannelMembers: true,
                 hideExplore: false,
                 hideYouPlaylists: true,
                 hideYouPodcasts: true

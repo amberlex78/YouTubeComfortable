@@ -62,6 +62,7 @@ describe('settings normalization and dataset mapping', () => {
             hideFooterInfo: 'ytcHideFooterInfo',
             hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
             hideChannelFeaturedVideo: 'ytcHideChannelFeaturedVideo',
+            hideChannelMembers: 'ytcHideChannelMembers',
             hideYouChannel: 'ytcHideYouChannel',
             hideYouPlaylists: 'ytcHideYouPlaylists',
             hideYouWatchLater: 'ytcHideYouWatchLater',
@@ -115,6 +116,15 @@ describe('settings normalization and dataset mapping', () => {
         expect(resolveSettings({ hideChannelFeaturedVideo: true, hidePageHeaderBanner: false })).toMatchObject({
             hideChannelFeaturedVideo: true,
             hidePageHeaderBanner: false
+        });
+    });
+
+    it('keeps the channel members shelf visible until explicitly hidden', () => {
+        expect(resolveSettings({}).hideChannelMembers).toBe(false);
+        expect(resolveSettings({ hideChannelMembers: 'true' }).hideChannelMembers).toBe(false);
+        expect(resolveSettings({ hideChannelMembers: true })).toMatchObject({
+            hideChannelMembers: true,
+            hideChannelFeaturedVideo: false
         });
     });
 

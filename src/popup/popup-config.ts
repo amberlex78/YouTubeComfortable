@@ -39,7 +39,10 @@ export const POPUP_TABS = [
         id: 'page',
         title: 'tabPage',
         groups: [
-            { caption: 'sectionHide', settings: ['hidePageHeaderBanner', 'hideChannelFeaturedVideo'] },
+            {
+                caption: 'sectionHide',
+                settings: ['hidePageHeaderBanner', 'hideChannelFeaturedVideo', 'hideChannelMembers']
+            },
             { settings: ['commentFontSize'] }
         ]
     }

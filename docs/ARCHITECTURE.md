@@ -63,6 +63,13 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. A custom comment font size writes its CSS value. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
 3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
+#### Channel page filters
+
+- **Featured video.** [channel-featured-video.ts](../src/youtube/channel-featured-video.ts) checks the channel root or `/featured` route. It marks known featured-content and player renderers so CSS can hide them, and pauses playback while the filter is enabled. If a renderer changes but the player still advertises a `CHANNEL_TRAILER` context, the adapter can still hide and pause the player. Any surrounding title or description may need a separate match. Update `YT_SELECTORS.channelFeaturedVideo` when YouTube introduces a verified replacement.
+- **Our members.** [filters.css](../src/content/filters.css) matches the recognition shelf component within a channel page. The outer section is hidden only if the shelf is its sole visible content. If YouTube changes the wrapper, the direct component rule still hides the shelf. If YouTube replaces the component or removes the channel page marker, inspect the rendered DOM and add the new structural match.
+
+For both filters, check one live channel showing the target block and one without it. Toggle the filter without reloading, navigate between tabs, and confirm that ordinary video shelves remain visible. Repeat for another interface language when investigating a new variant.
+
 ### Add a data source or repair a parser
 
 Trace the initial HTML, POST response, continuation, and parser output separately. Extend the relevant YouTube service and pure parser. Add anonymized fixtures covering existing and new layouts, empty and unknown responses, continuation tokens, and cross-page duplicates. Keep cache and pagination in the service. Check session detection when results differ by sign-in state.

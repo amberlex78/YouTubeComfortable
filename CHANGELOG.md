@@ -15,6 +15,7 @@
 - Toggle subscription counts from the sidebar's subscription group options menu.
 - Hide Shorts, banners, sidebar sections, and individual You entries. Adjust comment font size.
 - Hide channel trailers and featured videos from channel Home tabs.
+- Hide the “Our members” section on channel pages.
 - Use English or Ukrainian with light and dark YouTube themes.
 
 ### Fixes

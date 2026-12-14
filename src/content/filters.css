@@ -173,6 +173,16 @@ html[data-ytc-hide-channel-featured-video="on"] [data-ytc-channel-featured-video
     display: none !important;
 }
 
+/* === Блок «Наші спонсори» на сторінці каналу === */
+html[data-ytc-hide-channel-members="on"] [page-subtype="channels"] :is(
+    ytd-recognition-shelf-renderer,
+    ytd-item-section-renderer:has(> #contents > ytd-recognition-shelf-renderer):not(
+        :has(> #contents > :not(ytd-recognition-shelf-renderer, [hidden]))
+    )
+) {
+    display: none !important;
+}
+
 /* === 5.1. Банер каналу / сторінки (page-header-banner) === */
 html:not([data-ytc-hide-page-header-banner="off"]) :is(
     #page-header-banner,
