@@ -93,7 +93,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         const groups = sidebarGroups.map((group): SidebarGroup => {
             const expanded = isExpanded(group);
             const row: SidebarGroup = {
-                id: group.id, name: group.name, expanded, channels: [], message: '', canRetry: false,
+                id: group.id, name: group.name, expanded, active: !!activeChannelId && group.channelIds.includes(activeChannelId), channels: [], message: '', canRetry: false,
                 channelCount: group.id === UNGROUPED_SIDEBAR_ID && !group.channelIds.length ? null : group.channelIds.length,
                 ...getGroupActivity(group.channelIds, updatedIds, liveIds)
             };

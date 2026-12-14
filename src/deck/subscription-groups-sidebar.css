@@ -4,6 +4,8 @@
     --sidebar-hover: var(--yt-spec-badge-chip-background, #0000000d);
     --sidebar-secondary: var(--yt-spec-text-secondary, #606060);
     --sidebar-menu-surface: var(--yt-spec-menu-background, #fff);
+    --sidebar-active-group: #00000008;
+    --sidebar-active-group-hover: #00000012;
 }
 
 :host([data-ytc-dark]) {
@@ -11,6 +13,8 @@
     --sidebar-hover: var(--yt-spec-badge-chip-background, #ffffff1a);
     --sidebar-secondary: var(--yt-spec-text-secondary, #aaa);
     --sidebar-menu-surface: var(--yt-spec-menu-background, #282828);
+    --sidebar-active-group: #ffffff0a;
+    --sidebar-active-group-hover: #ffffff20;
 }
 
 section {
@@ -69,9 +73,29 @@ button:focus-visible {
 }
 
 summary {
+    position: relative;
     gap: 8px;
     font-weight: 500;
     list-style: none;
+}
+
+details[data-active] > summary {
+    background: var(--sidebar-active-group);
+}
+
+details[data-active] > summary:hover {
+    background: var(--sidebar-active-group-hover);
+}
+
+details[data-active] > summary::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 2px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-radius: 2px;
+    background: currentColor;
 }
 
 a {

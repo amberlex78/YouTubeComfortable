@@ -18,6 +18,7 @@ export interface SidebarGroup {
     id: string;
     name: string;
     expanded: boolean;
+    active: boolean;
     channelCount: number | null;
     channels: readonly SidebarChannel[];
     message: string;
@@ -237,6 +238,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             row.count.hidden = !showCounts || group.channelCount === null;
             row.count.textContent = group.channelCount?.toString() ?? '';
             row.element.open = group.expanded;
+            row.element.toggleAttribute('data-active', group.active);
             row.folder.innerHTML = iconMarkup(group.expanded ? 'folderOpen' : 'folder');
             row.dot.hidden = group.expanded || !group.hasNewContent;
             row.liveIndicator.hidden = group.expanded || !group.isLive;
