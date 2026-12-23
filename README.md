@@ -10,13 +10,11 @@
 
 See new videos from your YouTube subscriptions side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
-![Video Deck showing four subscription feeds side by side in YouTube’s dark theme](docs/images/video-deck.png)
-
 ## Why I built YouTube Comfortable
 
 I used to use [PocketTube](https://pockettube.io). It had plenty of features I never touched, but the few I wanted required a paid subscription. I wanted to see feeds from several channels side by side, but at the time the free version only let me add one column. So I decided to build my own extension to group my subscriptions and browse new videos the way I like.
 
-I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me. I still plan to add backups so I can restore my subscription groups and other data after reinstalling my operating system.
+I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me.
 
 YouTube Comfortable will remain free and open source for everyone. No ads, paid subscriptions, or premium features. I plan to keep improving the extension over time, fixing bugs and adding new features as needed.
 
@@ -25,68 +23,9 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 - **Build a personal video dashboard.** Add a feed of recent videos from any subscription. Drag columns to reorder them and refresh each feed independently.
 - **Group your subscriptions.** Add a subscription to several groups from Video Deck, a channel page, or a video page. Expand groups in the YouTube sidebar to see your subscriptions and any live or new-video indicators YouTube provides.
 - **Manage subscriptions.** Open the **Subscriptions** tab to search, filter by group, find subscriptions without a group, and unsubscribe.
-- **Customize YouTube.** Hide Shorts, channel banners, or sidebar sections. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
+- **Customize YouTube.** Hide Shorts in the sidebar and supported feeds, channel banners, channel trailers and featured videos, and the “Our members” section. Choose which sidebar sections to show and adjust the sidebar width, minimum Video Deck column width, and comment font size. Changes apply immediately in open YouTube tabs.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
-
-<details>
-<summary>Feeds and subscriptions</summary>
-
-**Adding a feed by searching subscriptions**
-
-![Adding a feed by searching subscriptions](docs/images/add-feed.png)
-
-**Managing subscriptions and their groups**
-
-![Managing subscriptions and their groups](docs/images/manage-subscriptions.png)
-
-**Filtering subscriptions by group**
-
-![Filtering subscriptions by group](docs/images/filter-subscriptions.png)
-
-</details>
-
-<details>
-<summary>Subscription groups</summary>
-
-**Managing groups**
-
-![Managing groups](docs/images/manage-groups.png)
-
-**Selecting subscriptions for a group**
-
-![Selecting subscriptions for a group](docs/images/group-subscriptions.png)
-
-**Groups on a channel page**
-
-![Groups on a channel page](docs/images/channel-groups.png)
-
-**Groups on a video page**
-
-![Groups on a video page](docs/images/video-groups.png)
-
-</details>
-
-<details>
-<summary>Settings: before and after</summary>
-
-**Sidebar before hiding sections**
-
-![Sidebar before hiding sections](docs/images/sidebar-before.png)
-
-**Sidebar after hiding sections**
-
-![Sidebar after hiding sections](docs/images/sidebar-after.png)
-
-**Channel page before hiding elements**
-
-![Channel page before hiding elements](docs/images/channel-page-before.png)
-
-**Channel page after hiding elements**
-
-![Channel page after hiding elements](docs/images/channel-page-after.png)
-
-</details>
 
 ## Install from source
 
