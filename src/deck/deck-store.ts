@@ -313,14 +313,24 @@ export function setSidebarGroupsSortDescending(state: DeckState, enabled: boolea
     return next;
 }
 
-export function prioritizeSidebarGroupsWithUpdates<T extends { id: string; hasNewContent: boolean }>(
-    groups: readonly T[]
-): T[] {
+export function prioritizeSidebarGroupsWithUpdates<
+    T extends { id: string; hasNewContent: boolean; isLive?: boolean }
+>(groups: readonly T[]): T[] {
     const priority = (group: T): number => {
         if (group.id === UNGROUPED_SIDEBAR_ID) return 2;
-        return group.hasNewContent ? 0 : 1;
+        return group.isLive || group.hasNewContent ? 0 : 1;
     };
     return [...groups].sort((a, b) => priority(a) - priority(b));
+}
+
+export function prioritizeSidebarChannelsWithUpdates<
+    T extends { hasNewContent: boolean; isLive: boolean }
+>(channels: readonly T[]): T[] {
+    const priority = (channel: T): number => {
+        if (channel.isLive) return 0;
+        return channel.hasNewContent ? 1 : 2;
+    };
+    return [...channels].sort((a, b) => priority(a) - priority(b));
 }
 
 export function setChannelGroupMembership(

@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 import {
     getUngroupedSidebarGroup,
+    prioritizeSidebarChannelsWithUpdates,
     prioritizeSidebarGroupsWithUpdates,
     setChannelGroupsSidebarExpanded,
     setSidebarGroupsSortDescending,
     setSidebarGroupsUpdatesFirst,
     sortChannelGroups,
+    sortSubscriptionChannels,
     UNGROUPED_SIDEBAR_ID
 } from '../src/deck/deck-store';
 import { parseStoredDeckState, serializeDeckState } from '../src/shared/storage-schema';
@@ -31,17 +33,44 @@ it('persists expansion without storing a synthetic group', () => {
     expect(parseStoredDeckState({ version: 1, ungroupedExpanded: 'true' }).ungroupedExpanded).toBeUndefined();
 });
 
-it('prioritizes groups with new content while preserving their relative order and keeping Ungrouped last', () => {
+it('prioritizes groups with live or new content while preserving their relative order and keeping Ungrouped last', () => {
     const rows = [
         { id: 'a', hasNewContent: false, isLive: true },
-        { id: 'b', hasNewContent: true },
-        { id: 'c', hasNewContent: true },
-        { id: 'd', hasNewContent: false },
-        { id: UNGROUPED_SIDEBAR_ID, hasNewContent: true }
+        { id: 'b', hasNewContent: true, isLive: false },
+        { id: 'c', hasNewContent: false, isLive: false },
+        { id: 'd', hasNewContent: true, isLive: false },
+        { id: UNGROUPED_SIDEBAR_ID, hasNewContent: true, isLive: true }
     ];
     expect(prioritizeSidebarGroupsWithUpdates(rows).map(({ id }) => id))
-        .toEqual(['b', 'c', 'a', 'd', UNGROUPED_SIDEBAR_ID]);
+        .toEqual(['a', 'b', 'd', 'c', UNGROUPED_SIDEBAR_ID]);
     expect(rows.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd', UNGROUPED_SIDEBAR_ID]);
+});
+
+it('prioritizes live then updated channels while preserving A–Z and Z–A name order within each tier', () => {
+    const channels = [
+        { channelId: 'UCa', id: 'UCa', title: 'Alpha', handle: '', url: '', subscribers: '', avatar: '' },
+        { channelId: 'UCb', id: 'UCb', title: 'Beta', handle: '', url: '', subscribers: '', avatar: '' },
+        { channelId: 'UCg', id: 'UCg', title: 'Gamma', handle: '', url: '', subscribers: '', avatar: '' },
+        { channelId: 'UCd', id: 'UCd', title: 'Delta', handle: '', url: '', subscribers: '', avatar: '' },
+        { channelId: 'UCz', id: 'UCz', title: 'Zeta', handle: '', url: '', subscribers: '', avatar: '' }
+    ];
+    const activity = new Map([
+        ['UCa', { hasNewContent: true, isLive: false }],
+        ['UCb', { hasNewContent: false, isLive: false }],
+        ['UCg', { hasNewContent: false, isLive: true }],
+        ['UCd', { hasNewContent: true, isLive: false }],
+        ['UCz', { hasNewContent: false, isLive: true }]
+    ]);
+    const decorate = (direction: 'asc' | 'desc') =>
+        sortSubscriptionChannels(channels, direction, 'en').map((ch) => ({
+            id: ch.channelId,
+            ...activity.get(ch.channelId)!
+        }));
+
+    expect(prioritizeSidebarChannelsWithUpdates(decorate('asc')).map(({ id }) => id))
+        .toEqual(['UCg', 'UCz', 'UCa', 'UCd', 'UCb']);
+    expect(prioritizeSidebarChannelsWithUpdates(decorate('desc')).map(({ id }) => id))
+        .toEqual(['UCz', 'UCg', 'UCd', 'UCa', 'UCb']);
 });
 
 it('preserves Z–A name order within each update tier and keeps Ungrouped last', () => {

@@ -152,9 +152,10 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     actions.append(toggleAll, menuButton, popover.element);
     header.append(headerIcon, heading, actions);
     const saveError = document.createElement('p');
+    saveError.className = 'sidebar-status';
     saveError.setAttribute('role', 'status');
     saveError.hidden = true;
-    element.append(header, list, saveError);
+    element.append(header, saveError, list);
     const rows = new Map<string, SidebarGroupRow>();
 
     function createLiveIndicator(): HTMLSpanElement {
@@ -229,7 +230,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         row.body.replaceChildren(contents);
     }
 
-    function render(groups: readonly SidebarGroup[], showSaveError: boolean, menu: SidebarMenuState): void {
+    function render(groups: readonly SidebarGroup[], errorMessage: string, menu: SidebarMenuState): void {
         const { showCounts, updatesFirst, sortDescending } = menu;
         toggleCounts.setAttribute('aria-checked', String(showCounts));
         toggleUpdatesFirst.setAttribute('aria-checked', String(updatesFirst));
@@ -267,8 +268,8 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             if (row.element !== position) list.insertBefore(row.element, position);
             position = row.element.nextElementSibling;
         }
-        saveError.hidden = !showSaveError;
-        saveError.textContent = showSaveError ? messages.groupSaveError : '';
+        saveError.hidden = !errorMessage;
+        saveError.textContent = errorMessage;
     }
 
     return { element, render };

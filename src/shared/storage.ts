@@ -151,6 +151,13 @@ export function mutateDeckState(
     return nextOperation;
 }
 
+export function isContextInvalidatedError(err: unknown): boolean {
+    if (!chrome?.runtime?.id) {
+        return true;
+    }
+    return err instanceof Error && /Extension context invalidated/i.test(err.message);
+}
+
 export function subscribeDeckState(
     onChange: (state: DeckState) => void
 ): () => void {

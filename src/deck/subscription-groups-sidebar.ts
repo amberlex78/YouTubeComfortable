@@ -1,5 +1,12 @@
 import { getDeckMessages, type SupportedLocale } from '../shared/i18n';
-import { loadSettings, subscribeSettings, loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
+import {
+    isContextInvalidatedError,
+    loadSettings,
+    subscribeSettings,
+    loadDeckState,
+    mutateDeckState,
+    subscribeDeckState
+} from '../shared/storage';
 import { createEmptyDeckState } from '../shared/storage-schema';
 import type { ChannelMarkers, DeckChannelGroup, ExtensionSettings, SubscriptionChannel } from '../shared/types';
 import {
@@ -12,6 +19,7 @@ import { DECK_HASH } from './deck-host-bridge';
 import {
     getGroupActivity,
     getUngroupedSidebarGroup,
+    prioritizeSidebarChannelsWithUpdates,
     prioritizeSidebarGroupsWithUpdates,
     UNGROUPED_SIDEBAR_ID,
     resolveMarkedChannelIds,
@@ -41,7 +49,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     let subscriptions = getCachedSubscriptions();
     let loading = false;
     let loadFailed = false;
-    let saveFailed = false;
+    let errorMessage = '';
     const pending = new Map<string, { expanded: boolean }>();
     const pendingOptions = new Map<SidebarOption, { enabled: boolean }>();
 
@@ -77,11 +85,12 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         const menu = { showCounts, updatesFirst, sortDescending };
         if (isYtSignedOut() || (!state.groups.length && !showUngrouped)) {
             host.remove();
-            view.render([], false, menu);
+            view.render([], '', menu);
             return;
         }
 
-        const sidebarGroups = sortChannelGroups(state.groups, locale, sortDescending ? 'desc' : 'asc');
+        const sortDirection = sortDescending ? 'desc' : 'asc';
+        const sidebarGroups = sortChannelGroups(state.groups, locale, sortDirection);
         if (showUngrouped) {
             const available = subscriptions && !subscriptions.loggedOut && !subscriptions.unrecognizedFormat;
             const group = getUngroupedSidebarGroup(state, available ? subscriptions?.channels : undefined,
@@ -91,7 +100,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         visibleIds = new Set(sidebarGroups.map(({ id }) => id));
         if (!sidebarGroups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
-            view.render([], false, menu);
+            view.render([], '', menu);
             return;
         }
         const { newContent, live } = readGuideChannelActivity();
@@ -122,7 +131,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
             } else {
                 const channels = group.channelIds.map((id) => byId.get(id))
                     .filter((channel): channel is SubscriptionChannel => channel !== undefined);
-                row.channels = sortSubscriptionChannels(channels, 'asc', locale).map((channel) => ({
+                const mappedChannels = sortSubscriptionChannels(channels, sortDirection, locale).map((channel) => ({
                     id: channel.channelId,
                     href: getGuideChannelPath(channel),
                     title: channel.title || channel.handle || channel.channelId,
@@ -131,11 +140,14 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
                     hasNewContent: updatedIds.has(channel.channelId),
                     isLive: liveIds.has(channel.channelId)
                 }));
+                row.channels = updatesFirst
+                    ? prioritizeSidebarChannelsWithUpdates(mappedChannels)
+                    : mappedChannels;
                 if (!channels.length) row.message = messages.sidebarGroupNoSubscriptions;
             }
             return row;
         });
-        view.render(updatesFirst ? prioritizeSidebarGroupsWithUpdates(groups) : groups, saveFailed, menu);
+        view.render(updatesFirst ? prioritizeSidebarGroupsWithUpdates(groups) : groups, errorMessage, menu);
         if (!subscriptions && !loading && !loadFailed
             && (showUngrouped || newContent.handles.size > 0 || live.handles.size > 0
                 || state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0))) {
@@ -166,14 +178,15 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         const change = { expanded };
         const revision = storageRevision;
         for (const id of ids) pending.set(id, change);
-        saveFailed = false;
+        errorMessage = '';
         render();
         try {
             const next = await mutateDeckState((current) => setChannelGroupsSidebarExpanded(current, ids, expanded));
             if (revision === storageRevision) state = next;
-        } catch {
+        } catch (err) {
+            const message = isContextInvalidatedError(err) ? messages.contextInvalidated : messages.groupSaveError;
             for (const id of ids) {
-                if (pending.get(id) === change) saveFailed = true;
+                if (pending.get(id) === change) errorMessage = message;
             }
         } finally {
             for (const id of ids) {
@@ -187,13 +200,15 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         const change = { enabled };
         const revision = storageRevision;
         pendingOptions.set(option, change);
-        saveFailed = false;
+        errorMessage = '';
         render();
         try {
             const next = await mutateDeckState((current) => sidebarOptionSetters[option](current, enabled));
             if (revision === storageRevision) state = next;
-        } catch {
-            if (pendingOptions.get(option) === change) saveFailed = true;
+        } catch (err) {
+            if (pendingOptions.get(option) === change) {
+                errorMessage = isContextInvalidatedError(err) ? messages.contextInvalidated : messages.groupSaveError;
+            }
         } finally {
             if (pendingOptions.get(option) === change) pendingOptions.delete(option);
             render();
@@ -215,6 +230,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
 
     subscribeDeckState((next) => {
         storageRevision++;
+        errorMessage = '';
         state = next;
         render();
     });

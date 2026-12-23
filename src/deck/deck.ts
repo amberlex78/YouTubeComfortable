@@ -5,7 +5,12 @@ import {
     type SupportedLocale
 } from '../shared/i18n';
 import { createEmptyDeckState } from '../shared/storage-schema';
-import { loadDeckState, mutateDeckState, subscribeDeckState } from '../shared/storage';
+import {
+    isContextInvalidatedError,
+    loadDeckState,
+    mutateDeckState,
+    subscribeDeckState
+} from '../shared/storage';
 import type {
     DeckColumnConfig,
     DeckState,
@@ -79,13 +84,6 @@ interface ColumnRuntimeFeed {
 
 let hostBridge: DeckHostBridge | null = null;
 let closeDeckOverlays: (() => void) | undefined;
-
-function isContextInvalidatedError(err: unknown): boolean {
-    if (!chrome?.runtime?.id) {
-        return true;
-    }
-    return err instanceof Error && /Extension context invalidated/i.test(err.message);
-}
 
 function queryShadowElement<T extends HTMLElement>(root: ParentNode, id: string): T {
     const el = root.querySelector<T>(`#${id}`);
