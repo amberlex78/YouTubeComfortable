@@ -50,17 +50,21 @@ export function isCanonicalDeckEnvelope(rawEntry: unknown): rawEntry is Persiste
     );
 }
 
-export function parseStoredSettingsState(rawEntry: unknown): SettingsState {
+export function parseStoredSettingsState(
+    rawEntry: unknown,
+    fallbackLocale: SupportedLocale = DEFAULT_LOCALE
+): SettingsState {
+    const defaultLocale = isSupportedLocale(fallbackLocale) ? fallbackLocale : DEFAULT_LOCALE;
     if (!isPlainObject(rawEntry) || rawEntry.version !== SETTINGS_SCHEMA_VERSION) {
         return {
             settings: { ...DEFAULT_SETTINGS },
-            locale: DEFAULT_LOCALE
+            locale: defaultLocale
         };
     }
 
     return {
         settings: resolveSettings(rawEntry.settings),
-        locale: isSupportedLocale(rawEntry.locale) ? rawEntry.locale : DEFAULT_LOCALE
+        locale: isSupportedLocale(rawEntry.locale) ? rawEntry.locale : defaultLocale
     };
 }
 

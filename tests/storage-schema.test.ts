@@ -112,6 +112,28 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                     hideShorts: false
                 }
             });
+            expect(parseStoredSettingsState(undefined, 'en')).toEqual({
+                locale: 'en',
+                settings: DEFAULT_SETTINGS
+            });
+            expect(
+                parseStoredSettingsState(
+                    { version: 1, locale: 'invalid', settings: { hideShorts: false } },
+                    'en'
+                )
+            ).toEqual({
+                locale: 'en',
+                settings: {
+                    ...DEFAULT_SETTINGS,
+                    hideShorts: false
+                }
+            });
+            expect(
+                parseStoredSettingsState(
+                    { version: 1, locale: 'uk', settings: { hideShorts: false } },
+                    'en'
+                ).locale
+            ).toBe('uk');
         });
     });
 

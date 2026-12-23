@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, getPopupMessages } from '../shared/i18n';
+import { getPopupMessages, resolveLocale } from '../shared/i18n';
 import {
     loadDeckState, loadSettingsState, subscribeDeckState, subscribeSettings, updateSetting
 } from '../shared/storage';
@@ -30,13 +30,17 @@ async function initPopup(): Promise<void> {
     });
     window.addEventListener('pagehide', unsubscribe, { once: true });
 
+    const browserLocale = resolveLocale(
+        chrome.i18n?.getUILanguage?.() || navigator.language
+    );
     const initialContext = readPopupContext();
     let initialState: SettingsState;
     try {
-        initialState = await loadSettingsState();
+        initialState = await loadSettingsState(browserLocale);
     } catch {
         unsubscribe();
-        error.textContent = getPopupMessages(DEFAULT_LOCALE).loadError;
+        document.documentElement.lang = browserLocale;
+        error.textContent = getPopupMessages(browserLocale).loadError;
         return;
     }
 

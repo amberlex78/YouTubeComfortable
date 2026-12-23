@@ -571,6 +571,11 @@ describe('architecture invariants & layer boundaries', () => {
             host_permissions?: unknown;
             optional_permissions?: unknown;
             content_scripts?: Array<{ matches?: unknown }>;
+            browser_specific_settings?: {
+                gecko?: {
+                    data_collection_permissions?: Record<string, unknown>;
+                };
+            };
         };
 
         expect(
@@ -591,6 +596,13 @@ describe('architecture invariants & layer boundaries', () => {
             matches,
             'manifest.json content_scripts must match only ["*://*.youtube.com/*"].'
         ).toEqual(['*://*.youtube.com/*']);
+
+        const geckoDataCollection =
+            manifest.browser_specific_settings?.gecko?.data_collection_permissions;
+        expect(
+            geckoDataCollection,
+            'Firefox data_collection_permissions must declare only valid keys (required: ["none"]).'
+        ).toEqual({ required: ['none'] });
     });
 
     it('enforces one-way dependency boundaries across shared, popup, youtube, content, and deck', () => {

@@ -72,9 +72,11 @@ function enqueueSettingsMutation(
     return nextOperation;
 }
 
-export async function loadSettingsState(): Promise<SettingsState> {
+export async function loadSettingsState(
+    fallbackLocale?: SupportedLocale
+): Promise<SettingsState> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
-    return parseStoredSettingsState(result[STORAGE_KEYS.settings]);
+    return parseStoredSettingsState(result[STORAGE_KEYS.settings], fallbackLocale);
 }
 
 export async function loadSettings(): Promise<ExtensionSettings> {
