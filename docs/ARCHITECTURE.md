@@ -36,7 +36,7 @@ The desktop baseline is the collapsible guide. YouTube owns the order and expans
 
 Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`, including `lockupViewModel`) together. YouTube can serve both in one session. For changes to guide containers, headings, or activity markers, inspect selectors, `guide.ts`, `filters.css`, and `deck-host.css`. When a new Shorts shelf leaves its heading visible, target the enclosing shelf in the Shorts section of the stylesheet.
 
-[spa.ts](../src/youtube/spa.ts) handles YouTube navigation events, history and hash changes, guide observation, language, and the `html[dark]` theme. Test direct loads and in-page transitions. Debounce observers and bound automatic actions. YouTube controls the expansion state of You, Subscriptions, and More. The guide observer batches mutations in the full and compact menus and detects replacement of either root. It skips mutations within the page manager before scanning added subtrees. The full guide may render Shorts as a direct shortcut with a title and no href. Keep that match scoped to the shortcut so a channel named Shorts remains visible. During a redirect, hide sorting and continuation controls only on the selected Shorts tab with Shorts links and no watch links. The channel Shorts redirect uses a two-stage, four-second session storage guard. If a channel redirects back from Videos, the channel root provides an escape route.
+[spa.ts](../src/youtube/spa.ts) handles YouTube navigation events, history and hash changes, guide observation, language, and the `html[dark]` theme. Test direct loads and in-page transitions. Debounce observers and bound automatic actions. YouTube controls the expansion state of You, Subscriptions, and More. The guide observer batches mutations in the full and compact menus and detects replacement of either root. It skips mutations within the page manager before scanning added subtrees. Identify sidebar Shorts by the /shorts path. For a missing, empty or placeholder link, match only the direct shortcut following Home (/). Keep labels and titles out of sidebar matching. During a redirect, hide sorting and continuation controls only on the selected Shorts tab with Shorts links and no watch links. The channel Shorts redirect uses a two-stage, four-second session storage guard. If a channel redirects back from Videos, the channel root provides an escape route.
 
 [deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
@@ -181,17 +181,7 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 
 ### Browser checks
 
-Run the [collapsible guide fixture](../tests/browser/guide.html) from the project root to check DOM selectors, CSS visibility, activity markers and deck reattachment without a YouTube account.
-
-```sh
-npm run build
-fixture=$(mktemp -d)
-cp tests/browser/guide.html dist/content/filters.css dist/content/deck-host.css "$fixture/"
-node_modules/.bin/esbuild tests/browser/guide.ts --bundle --outfile="$fixture/guide.js"
-firefox "$fixture/guide.html"
-```
-
-Check that every line says PASS and the report ends with Done. The fixture uses synthetic markup. Verify real navigation, trusted clicks and account-specific layouts on YouTube separately.
+On YouTube, toggle Shorts in the expanded and compact guides. Check that Home and subscriptions remain visible and the shortcut returns when the filter is disabled. Verify that collapsing subscriptions preserves group markers.
 
 With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Subscriptions tab and the group editor. Check that the new subscription appears without a manual refresh.
 
