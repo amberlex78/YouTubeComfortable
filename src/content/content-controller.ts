@@ -7,8 +7,7 @@ import {
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 import { setChannelFeaturedVideoHidden } from '../youtube/channel-featured-video';
-import { markSubscriptionsGuideSection } from '../youtube/guide';
-import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
+import { closestAny, queryAll, YT_SELECTORS } from '../youtube/selectors';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
@@ -79,35 +78,6 @@ export function redirectChannelShortsIfNeeded(): boolean {
     return true;
 }
 
-export function expandYouSection(): void {
-    const seen = new Set<HTMLElement>();
-    const youContainers = queryAll(document, YT_SELECTORS.youGuideSection);
-
-    for (const container of youContainers) {
-        const collapsibles = queryAll(container, YT_SELECTORS.youCollapsibleEntry);
-        for (const collapsible of collapsibles) {
-            if (seen.has(collapsible) || collapsible.hasAttribute('expanded')) {
-                continue;
-            }
-            seen.add(collapsible);
-
-            const now = Date.now();
-            const lastAttempt = Number(collapsible.dataset.ytcExpandTs || '0');
-            const attempts = Number(collapsible.dataset.ytcExpandCount || '0');
-            if (attempts >= 5 || now - lastAttempt < 250) {
-                continue;
-            }
-
-            const trigger = queryFirst(collapsible, YT_SELECTORS.youExpanderTrigger);
-            if (trigger instanceof HTMLElement) {
-                collapsible.dataset.ytcExpandTs = String(now);
-                collapsible.dataset.ytcExpandCount = String(attempts + 1);
-                trigger.click();
-            }
-        }
-    }
-}
-
 export function resetYouMiniPopupSize(): void {
     const sheets = queryAll(document, YT_SELECTORS.youMiniPopupSheet);
     for (const sheet of sheets) {
@@ -121,47 +91,6 @@ export function resetYouMiniPopupSize(): void {
             if (window.getComputedStyle(dropdown).display !== 'none') {
                 dropdown.dispatchEvent(new CustomEvent('iron-resize', { bubbles: false }));
             }
-        }
-    }
-}
-
-export function syncGuideSections(): void {
-    markSubscriptionsGuideSection();
-    expandYouSection();
-    resetYouMiniPopupSize();
-
-    const sectionsContainer = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    if (!sectionsContainer) {
-        return;
-    }
-
-    const sections = queryAll(sectionsContainer, YT_SELECTORS.directGuideSections);
-
-    for (const sec of sections) {
-        delete sec.dataset.ytcAllHidden;
-        delete sec.dataset.ytcLastVisible;
-    }
-
-    for (const sec of sections) {
-        if (window.getComputedStyle(sec).display === 'none') {
-            continue;
-        }
-        const items = queryFirst(sec, YT_SELECTORS.sectionItemsContainer);
-        if (!items || items.children.length === 0) {
-            continue;
-        }
-        const hasVisibleItem = Array.from(items.children).some(
-            (child) => window.getComputedStyle(child).display !== 'none'
-        );
-        if (!hasVisibleItem) {
-            sec.dataset.ytcAllHidden = 'true';
-        }
-    }
-
-    for (let i = sections.length - 1; i >= 0; i--) {
-        if (window.getComputedStyle(sections[i]).display !== 'none') {
-            sections[i].dataset.ytcLastVisible = 'true';
-            break;
         }
     }
 }
@@ -193,7 +122,7 @@ function applySettings(settings: ExtensionSettings): void {
         return;
     }
 
-    requestAnimationFrame(syncGuideSections);
+    requestAnimationFrame(resetYouMiniPopupSize);
 }
 
 export function initContentController(): void {

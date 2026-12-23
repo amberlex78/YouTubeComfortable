@@ -18,8 +18,7 @@
 }
 
 section {
-    border-bottom: 1px solid var(--yt-spec-10-percent-layer, var(--sidebar-hover));
-    padding: 12px;
+    margin-inline-end: 12px;
     font: 14px/20px Roboto, Arial, sans-serif;
 }
 
@@ -28,12 +27,13 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-inline: 12px 4px;
+    min-height: 40px;
+    padding-inline-start: 12px;
 }
 
 h2 {
     margin: 0;
-    font: 500 16px/22px Roboto, Arial, sans-serif;
+    font: 500 14px/20px Roboto, Arial, sans-serif;
 }
 
 summary,
@@ -42,7 +42,7 @@ a {
     align-items: center;
     gap: 16px;
     box-sizing: border-box;
-    min-height: 44px;
+    min-height: 40px;
     border-radius: 8px;
     padding: 0 12px;
     color: inherit;
@@ -99,7 +99,7 @@ details[data-active] > summary::before {
 }
 
 a {
-    padding-inline-start: 24px;
+    padding-inline-start: 29px;
     gap: 12px;
 }
 
@@ -213,8 +213,8 @@ button {
     display: grid;
     place-items: center;
     flex: none;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     margin: 0;
     padding: 0;
     border: 0;

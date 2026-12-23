@@ -8,7 +8,6 @@ const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
 // YouTube identifies channel pages with this root visual element in webCommandMetadata.
 const CHANNEL_ROOT_VE = 3611;
 let cancelPendingNavigation: (() => void) | undefined;
-let markedSubscriptionsSection: Element | null = null;
 
 export function readYouGuideItems(): YouGuideItems | null {
     const sections = [
@@ -19,9 +18,6 @@ export function readYouGuideItems(): YouGuideItems | null {
     const readySections = sections.filter((section) =>
         queryFirst(section, YT_SELECTORS.youHistoryLink)
         && queryFirst(section, YT_SELECTORS.youListLink)
-        && !queryAll(section, YT_SELECTORS.youCollapsibleEntry).some((row) =>
-            !row.hasAttribute('expanded') && queryFirst(row, YT_SELECTORS.youExpanderTrigger)
-        )
     );
     if (!readySections.length) return null;
 
@@ -32,54 +28,11 @@ export function readYouGuideItems(): YouGuideItems | null {
     };
 }
 
-function findPrimaryGuideSection(sections: Element): Element | undefined {
-    return Array.from(sections.children).find(
-        (section) => queryFirst(section, YT_SELECTORS.guideSectionMainHome) !== null
-    );
-}
-
-export function findPrimaryGuideItems(): HTMLElement | null {
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    const primary = sections && findPrimaryGuideSection(sections);
-    return primary ? queryFirst(primary, YT_SELECTORS.sectionItemsContainer) : null;
-}
-
-function findSubscriptionsGuideSection(sections: Element, primary?: Element): Element | null {
-    // The primary guide can also link to the subscriptions feed.
-    const candidates = Array.from(sections.children).filter((section) => section !== primary);
-    for (const selector of YT_SELECTORS.guideSectionSubscriptionsHeader) {
-        const section = candidates.find((candidate) => candidate.querySelector(selector));
-        if (section) return section;
-    }
-    return null;
-}
-
 export function mountBeforeGuideSubscriptions(entry: HTMLElement): boolean {
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    if (!sections) return false;
-
-    const primary = findPrimaryGuideSection(sections);
-    const subscriptions = findSubscriptionsGuideSection(sections, primary);
+    const subscriptions = queryFirst(document, YT_SELECTORS.guideSubscriptions);
     if (!subscriptions) return false;
-
-    if (primary) {
-        // Keep both subscription blocks together when YouTube changes the guide order.
-        if (primary.nextElementSibling !== entry) primary.after(entry);
-        if (entry.nextElementSibling !== subscriptions) entry.after(subscriptions);
-    } else if (entry.nextElementSibling !== subscriptions) {
-        subscriptions.before(entry);
-    }
+    if (subscriptions.previousElementSibling !== entry) subscriptions.before(entry);
     return true;
-}
-
-export function markSubscriptionsGuideSection(): void {
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
-    if (section === markedSubscriptionsSection) return;
-
-    markedSubscriptionsSection?.removeAttribute('data-ytc-native-subscriptions');
-    section?.setAttribute('data-ytc-native-subscriptions', '');
-    markedSubscriptionsSection = section;
 }
 
 function readGuideChannelMarkers(section: Element | null, selectors: readonly string[]): ChannelMarkers {
@@ -98,8 +51,7 @@ function readGuideChannelMarkers(section: Element | null, selectors: readonly st
 }
 
 export function readGuideChannelActivity() {
-    const sections = queryFirst(document, YT_SELECTORS.guideSectionsContainer);
-    const section = sections && findSubscriptionsGuideSection(sections, findPrimaryGuideSection(sections));
+    const section = queryFirst(document, YT_SELECTORS.guideSubscriptions);
     return {
         newContent: readGuideChannelMarkers(section, YT_SELECTORS.guideNewContentLink),
         live: readGuideChannelMarkers(section, YT_SELECTORS.guideLiveLink)

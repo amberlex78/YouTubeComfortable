@@ -74,7 +74,7 @@ html[dark] {
     }
 
     & .ytc-nav-icon {
-        margin-right: 24px;
+        margin-inline-end: 24px;
         flex-shrink: 0;
     }
 
@@ -84,26 +84,16 @@ html[dark] {
 }
 
 #yt-comfortable-mini-guide-entry {
-    flex-direction: column;
+    width: 100%;
+    min-height: 40px;
     justify-content: center;
-    width: 64px;
-    padding: 16px 0 14px;
-    margin: 0 auto;
+
+    & .ytc-nav-label {
+        display: none;
+    }
 
     html ytd-mini-guide-renderer:has(ytd-mini-guide-entry-renderer:hover) &[data-active="true"] {
         background-color: transparent;
-    }
-
-    & .ytc-nav-icon {
-        margin-bottom: 6px;
-    }
-
-    & .ytc-nav-label {
-        font-size: 10px;
-        line-height: 14px;
-        font-weight: 400;
-        max-width: 60px;
-        text-align: center;
     }
 }
 

@@ -27,9 +27,7 @@ describe('settings normalization and dataset mapping', () => {
         const resolved = resolveSettings({
             enabled: false,
             hideShorts: 'false',
-            hideExplore: 0,
-            hideMoreFromYt: null,
-            hideReportHistory: false,
+            hideMore: null,
             hidePageHeaderBanner: false,
             hideYouPlaylists: false,
             hideYouCourses: { nested: true },
@@ -38,7 +36,6 @@ describe('settings normalization and dataset mapping', () => {
 
         expect(resolved).toEqual({
             ...DEFAULT_SETTINGS,
-            hideReportHistory: false,
             hidePageHeaderBanner: false,
             hideYouPlaylists: false
         });
@@ -60,9 +57,7 @@ describe('settings normalization and dataset mapping', () => {
             hideShorts: 'ytcHideShorts',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
-            hideExplore: 'ytcHideExplore',
-            hideMoreFromYt: 'ytcHideMoreYt',
-            hideReportHistory: 'ytcHideReportHistory',
+            hideMore: 'ytcHideMore',
             hideFooterInfo: 'ytcHideFooterInfo',
             hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
             hideChannelFeaturedVideo: 'ytcHideChannelFeaturedVideo',
@@ -130,6 +125,12 @@ describe('settings normalization and dataset mapping', () => {
         for (const sidebarWidth of [280, '240px', '270px', '320px', true, null]) {
             expect(resolveSettings({ sidebarWidth }).sidebarWidth).toBe('default');
         }
+    });
+
+    it('hides More by default and accepts an explicit override', () => {
+        expect(resolveSettings().hideMore).toBe(true);
+        expect(resolveSettings({ hideMore: 'off' }).hideMore).toBe(true);
+        expect(resolveSettings({ hideMore: false }).hideMore).toBe(false);
     });
 
     it('keeps native subscriptions visible by default and accepts an explicit hide setting', () => {

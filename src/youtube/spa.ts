@@ -1,4 +1,4 @@
-import { closestAny, YT_SELECTORS } from './selectors';
+import { YT_SELECTORS } from './selectors';
 
 export interface YtNavigationHandlers {
     onNavigateStart?: () => void;
@@ -6,12 +6,6 @@ export interface YtNavigationHandlers {
     onNavigateFinish?: () => void;
     onHistoryStateChange?: () => void;
     onGuideHover?: () => void;
-}
-
-export interface ObserveYtGuideMutationsOptions {
-    isEntryMissing: () => boolean;
-    onShouldSync: () => void;
-    debounceMs?: number;
 }
 
 export function onYtNavigation(handlers: YtNavigationHandlers): () => void {
@@ -96,8 +90,8 @@ export function getYtLanguage(): string {
     return document.documentElement?.getAttribute('lang')?.trim() ?? '';
 }
 
-export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions): () => void {
-    const { isEntryMissing, onShouldSync, debounceMs = 200 } = options;
+export function observeYtGuideMutations(onShouldSync: () => void): () => void {
+    const guideSelector = YT_SELECTORS.guideRoot.join(', ');
     const observeRoot = document.body || document.documentElement;
     if (!observeRoot) {
         return () => undefined;
@@ -110,20 +104,22 @@ export function observeYtGuideMutations(options: ObserveYtGuideMutationsOptions)
             return;
         }
 
-        const missingEntry = isEntryMissing();
-        const guideChanged =
-            !missingEntry &&
-            mutations.some(
-                (m) =>
-                    m.target instanceof Element &&
-                    closestAny(m.target, YT_SELECTORS.guideRoot) !== null
-            );
+        // Either guide can be absent at a given viewport width or replaced during navigation.
+        const guideChanged = mutations.some(({ target, addedNodes }) => {
+            if (target instanceof Element && target.closest(guideSelector)) return true;
+            for (const node of addedNodes) {
+                if (node instanceof Element && (node.matches(guideSelector) || node.querySelector(guideSelector))) {
+                    return true;
+                }
+            }
+            return false;
+        });
 
-        if (missingEntry || guideChanged) {
+        if (guideChanged) {
             timerId = window.setTimeout(() => {
                 timerId = null;
                 onShouldSync();
-            }, debounceMs);
+            }, 200);
         }
     });
 

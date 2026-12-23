@@ -8,7 +8,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 
 | Tab | Controls |
 | --- | --- |
-| Sections | Hide Shorts, default subscriptions, subscription groups, and other sidebar sections. |
+| Sections | Hide Shorts, the subscribed channel list, subscription groups, More, and footer info. |
 | “You” section | Hide individual entries in You. |
 | Page | Hide channel elements and choose the comment font size, sidebar width, and minimum Video Deck column width. |
 

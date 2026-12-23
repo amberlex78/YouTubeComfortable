@@ -66,7 +66,7 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                 sidebarWidth: '280px' as const,
                 columnMinWidth: '320px' as const,
                 hideChannelMembers: true,
-                hideExplore: false,
+                hideMore: false,
                 hideYouPlaylists: true,
                 hideYouPodcasts: true
             };

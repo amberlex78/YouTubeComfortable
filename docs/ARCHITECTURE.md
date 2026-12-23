@@ -13,7 +13,7 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 | [shared](../src/shared/) | Domain types, typed messages, locale dictionaries, settings, schema validation, and storage. Independent of feature layers and YouTube formats. |
 | [popup](../src/popup/) | Toolbar configuration, view, context requests, and coordinator. External imports come from shared. |
 | [youtube](../src/youtube/) | Adapters for YouTube DOM, navigation, session, cookies, and InnerTube. Uses its own utilities and shared domain types. |
-| [content](../src/content/) | Applies settings, controls guide expansion and Shorts redirects, and loads filters. |
+| [content](../src/content/) | Applies settings, handles Shorts redirects, and loads filters. |
 | [deck](../src/deck/) | Coordinates feeds, channels, groups, and host integration through shared and YouTube adapters. |
 | [deck/ui](../src/deck/ui/) | Shadow DOM components receive data and callbacks. Coordinators handle storage and YouTube access. |
 
@@ -30,11 +30,11 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 
 ### DOM, navigation, and themes
 
-[selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/history`, `/playlist?list=WL`, `/reporthistory`, `/shorts/`, or the Studio host. Labels vary by locale.
+[selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/history`, `/playlist?list=WL`, `/feed/subscriptions`, `/shorts/`, or the Studio host. Labels vary by locale.
 
 Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`, including `lockupViewModel`) together. YouTube can serve both in one session. For changes to guide containers, headings, or activity markers, inspect selectors, `guide.ts`, `filters.css`, and `deck-host.css`. When a new Shorts shelf leaves its heading visible, target the enclosing shelf in the Shorts section of the stylesheet.
 
-[spa.ts](../src/youtube/spa.ts) handles YouTube navigation events, history and hash changes, guide observation, language, and the `html[dark]` theme. Test direct loads and in-page transitions. Debounce observers and bound automatic actions. The You section expansion uses a five-attempt limit and a 250 ms cooldown. The channel Shorts redirect uses a two-stage, four-second session storage guard. If a channel redirects back from Videos, the channel root provides an escape route.
+[spa.ts](../src/youtube/spa.ts) handles YouTube navigation events, history and hash changes, guide observation, language, and the `html[dark]` theme. Test direct loads and in-page transitions. Debounce observers and bound automatic actions. YouTube controls the expansion state of You, Subscriptions, and More. The guide observer batches mutations in the full and compact menus and detects replacement of either root. The channel Shorts redirect uses a two-stage, four-second session storage guard. If a channel redirects back from Videos, the channel root provides an escape route.
 
 [deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
@@ -62,7 +62,7 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 ### Add a filter
 
 1. Extend `ExtensionSettings` in `shared/types.ts`, then update `DEFAULT_SETTINGS` and `SETTING_TO_DATASET` in [settings.ts](../src/shared/settings.ts). Test missing and invalid values in `tests/settings.test.ts`. Cover persistence changes in `tests/storage-schema.test.ts`.
-2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. Custom comment font sizes and sidebar widths write their CSS values. Shorts use `:not([data-ytc-hide-shorts="off"])`. Default subscriptions use `[data-ytc-hide-native-subscriptions="on"]`. For structural targets, mark the element in a YouTube adapter such as `markSubscriptionsGuideSection()`. Comment typography lives in [comments.css](../src/youtube/comments.css).
+2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. Custom comment font sizes and sidebar widths write their CSS values. Shorts use `:not([data-ytc-hide-shorts="off"])`. The native subscription list uses `[data-ytc-hide-native-subscriptions="on"]`. Scope each guide filter to its collapsible block. More uses a toggle header without a feed link and a hash link in the mini-guide. Comment typography lives in [comments.css](../src/youtube/comments.css).
 3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
 #### Channel page filters
@@ -147,8 +147,8 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 
 ### Sidebar groups
 
-- [The sidebar coordinator](../src/deck/subscription-groups-sidebar.ts) mounts a shadow host marked `data-ytc-subscription-groups`, joins saved memberships with shared subscriptions, and sorts by name through the store. Its UI component receives rows and callbacks. The sidebar stylesheet owns the divider.
-- The guide adapter identifies the main section by its Home link and native subscriptions by channel-list or feed links outside that section. Place groups and native subscriptions consecutively after the main section, preserving other sections’ relative order. Mark native subscriptions with `data-ytc-native-subscriptions`. Keep the main feed link accessible.
+- [The sidebar coordinator](../src/deck/subscription-groups-sidebar.ts) mounts a shadow host marked `data-ytc-subscription-groups`, joins saved memberships with shared subscriptions, and sorts by name through the store. Its UI component receives rows and callbacks.
+- The full guide has one list of shortcuts and collapsible blocks. Place Video Deck after the top-level shortcuts in both guides. The mini-guide uses an icon with an accessible name. Identify You and Subscriptions by their header links (`/feed/you` and `/feed/subscriptions`). Insert the group host immediately before Subscriptions, outside its collapsible content. Hiding the native list hides the channel rows and their toggle while preserving the feed link.
 - `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
 - The sidebar header's options menu toggles subscription counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.

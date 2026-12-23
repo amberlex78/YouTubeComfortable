@@ -1,5 +1,5 @@
 import { closestAny, queryAll, queryFirst, YT_SELECTORS } from '../youtube/selectors';
-import { closeOverlayGuideIfNeeded, findPrimaryGuideItems } from '../youtube/guide';
+import { closeOverlayGuideIfNeeded } from '../youtube/guide';
 import {
     isYtDarkTheme,
     observeYtGuideMutations,
@@ -50,10 +50,8 @@ function createNavIconElement(): HTMLSpanElement {
     return span;
 }
 
-function syncGuideEntryWidth(itemsContainer: HTMLElement, entry: HTMLElement): void {
-    const sibling = queryAll(itemsContainer, YT_SELECTORS.guideEntry).find(
-        (el) => el.offsetWidth > 0
-    );
+function syncGuideEntryWidth(itemsContainer: HTMLElement, entry: HTMLElement, shortcuts: HTMLElement[]): void {
+    const sibling = shortcuts.find((el) => el.offsetWidth > 0);
     if (!sibling || itemsContainer.clientWidth === 0) {
         return;
     }
@@ -115,6 +113,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         el.setAttribute('role', 'button');
         el.setAttribute('tabindex', '0');
         el.setAttribute('title', options.navLabel);
+        el.setAttribute('aria-label', options.navLabel);
 
         const icon = createNavIconElement();
         const label = document.createElement('span');
@@ -208,32 +207,26 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         options.onSidebarSynced?.();
     }
 
+    function ensureNavEntry(navType: NavType): void {
+        const mini = navType === 'mini-guide';
+        const items = queryFirst(document, mini ? YT_SELECTORS.miniGuideItems : YT_SELECTORS.guideItems);
+        if (!items) return;
+
+        // Only top-level shortcuts precede the deck. The collapsible sections belong below it.
+        const shortcuts = queryAll(items, mini ? YT_SELECTORS.miniGuideShortcuts : YT_SELECTORS.guideShortcuts);
+        const last = shortcuts.at(-1);
+        if (!last) return;
+
+        const id = mini ? MINI_GUIDE_ENTRY_ID : GUIDE_ENTRY_ID;
+        const entry = document.getElementById(id) ?? buildNavEntry(id, navType);
+        if (last.nextElementSibling !== entry) last.after(entry);
+        entry.dataset.active = String(isPageOpen());
+        if (!mini) syncGuideEntryWidth(items, entry, shortcuts);
+    }
+
     function ensureSidebarEntries(): void {
-        const guideItems = findPrimaryGuideItems();
-        if (guideItems) {
-            let guideEntry = document.getElementById(GUIDE_ENTRY_ID);
-            if (!guideEntry) {
-                guideEntry = buildNavEntry(GUIDE_ENTRY_ID, 'guide');
-                guideItems.appendChild(guideEntry);
-            } else if (guideEntry.parentElement !== guideItems) {
-                guideItems.appendChild(guideEntry);
-            }
-            guideEntry.dataset.active = String(isPageOpen());
-            syncGuideEntryWidth(guideItems, guideEntry);
-        }
-
-        const miniGuideItems = queryFirst(document, YT_SELECTORS.miniGuideItems);
-        if (miniGuideItems) {
-            let miniEntry = document.getElementById(MINI_GUIDE_ENTRY_ID);
-            if (!miniEntry) {
-                miniEntry = buildNavEntry(MINI_GUIDE_ENTRY_ID, 'mini-guide');
-                miniGuideItems.appendChild(miniEntry);
-            } else if (miniEntry.parentElement !== miniGuideItems) {
-                miniGuideItems.appendChild(miniEntry);
-            }
-            miniEntry.dataset.active = String(isPageOpen());
-        }
-
+        ensureNavEntry('guide');
+        ensureNavEntry('mini-guide');
         options.onSidebarSynced?.();
 
         if (window.location.hash === DECK_HASH && !isPageOpen()) {
@@ -318,15 +311,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             syncHostTheme(isDark);
         });
 
-        observeYtGuideMutations({
-            isEntryMissing: () =>
-                !document.getElementById(GUIDE_ENTRY_ID) ||
-                !document.getElementById(MINI_GUIDE_ENTRY_ID),
-            onShouldSync: () => {
-                ensureSidebarEntries();
-            },
-            debounceMs: 200
-        });
+        observeYtGuideMutations(ensureSidebarEntries);
     }
 
     function start(): void {

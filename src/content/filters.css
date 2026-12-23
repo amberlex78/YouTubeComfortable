@@ -84,8 +84,11 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     display: none !important;
 }
 
-/* Стандартна секція підписок у бічному меню */
-html[data-ytc-hide-native-subscriptions="on"] [data-ytc-native-subscriptions] {
+/* Приховуємо список каналів, залишаючи посилання на стрічку підписок. */
+html[data-ytc-hide-native-subscriptions="on"] ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(
+    > #header a[href="/feed/subscriptions"],
+    > #header a[href^="/feed/subscriptions?"]
+) :is(#section-items-wrapper, #header #expander-collapser-button) {
     display: none !important;
 }
 
@@ -93,78 +96,21 @@ html[data-ytc-hide-subscription-groups="on"] [data-ytc-subscription-groups] {
     display: none !important;
 }
 
-/* === 2. Блок «Що нового» (Explore) у бічному меню === */
-html:not([data-ytc-hide-explore="off"]) ytd-guide-section-renderer:has(
-    a[href="/gaming"],
-    a[href^="/gaming?"],
-    a[href^="/feed/storefront"],
-    a[href^="/feed/trending"],
-    a[href^="/feed/courses"],
-    a[href^="/podcasts"],
-    a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"],
-    a[href="/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"],
-    a[href="/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"]
-):not(:has(
-    a[href="/"],
-    a[href="/feed/subscriptions"],
-    a[href="/feed/you"],
-    a[href="/feed/history"],
-    a[href="/feed/channels"],
-    a[href^="/@"],
-    #yt-comfortable-guide-entry
-)) {
-    display: none !important;
-}
-
-/* === 3. Блок «Більше з YouTube» (More from YouTube) у бічному меню === */
-html:not([data-ytc-hide-more-yt="off"]) ytd-guide-section-renderer:has(
-    a[href*="music.youtube.com"],
-    a[href*="youtubekids.com"],
-    a[href*="studio.youtube.com"],
-    a[href="/premium"],
-    a[href^="/premium?"],
-    a[href="/new"],
-    a[href^="/new?"],
-    a[href*="youtube.com/new"]
-):not(:has(
-    a[href="/"],
-    a[href="/feed/subscriptions"],
-    a[href="/feed/you"],
-    a[href="/feed/history"],
-    a[href="/feed/channels"],
-    #yt-comfortable-guide-entry
-)) {
-    display: none !important;
-}
-
-/* === 4. Пункт / блок «Історія скарг» === */
-html:not([data-ytc-hide-report-history="off"]) :is(
-    ytd-guide-entry-renderer:has(
-        a[href="/reporthistory"],
-        a[href^="/reporthistory?"],
-        a[href$="youtube.com/reporthistory"]
+/* Блок «Більше» має заголовок-перемикач без посилання на стрічку. */
+html:not([data-ytc-hide-more="off"]) :is(
+    ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer[has-header-toggle-section]:has(
+        > #header a#endpoint:not([href])
     ),
-    ytd-guide-section-renderer:has(
-        a[href="/reporthistory"],
-        a[href^="/reporthistory?"]
-    ):not(:has(
-        ytd-guide-entry-renderer:not(:has(a[href="/reporthistory"], a[href^="/reporthistory?"]))
-    ))
+    ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer[ally-show-menu-on-tap]:has(a[href="#"])
 ) {
     display: none !important;
 }
 
-/* Приховування секції меню, якщо всі її пункти вже приховані (щоб не лишалося порожнього блоку з лініями) */
-ytd-guide-section-renderer[data-ytc-all-hidden="true"] {
-    display: none !important;
-}
-
-/* === 5. Блок «Інформація» (нижній футер бічного меню) === */
 html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #footer {
     display: none !important;
 }
 
-html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide-section-renderer[data-ytc-last-visible="true"] {
+html:not([data-ytc-hide-footer-info="off"]) ytd-guide-renderer #sections > ytd-guide-section-renderer {
     border-bottom: none !important;
 }
 
@@ -197,81 +143,11 @@ html:not([data-ytc-hide-page-header-banner="off"]) :is(
     display: none !important;
 }
 
-/* === 6. Секція «Ви» у бічному меню (завжди розгорнута + вибіркове приховування пунктів) === */
-ytd-guide-renderer :is(
-    ytd-guide-collapsible-section-entry-renderer:has(
-        a[href="/feed/you"],
-        a[href^="/feed/you?"],
-        a[href="/feed/history"]
-    ),
-    ytd-guide-section-renderer:has(
-        a[href="/feed/you"],
-        a[href^="/feed/you?"],
-        a[href="/feed/history"]
-    ):not(:has(
-        a[href="/"],
-        a[href="/feed/subscriptions"],
-        a[href="/feed/channels"]
-    ))
-) {
-    & ytd-guide-collapsible-entry-renderer :is(#expander-item, #collapser-item) {
-        display: none !important;
-    }
-
-    & ytd-guide-collapsible-entry-renderer :is(#expanded, #expandable-items) {
-        display: block !important;
-    }
-
-    & ytd-guide-entry-renderer {
-        /* Ваш канал */
-        html[data-ytc-hide-you-channel="on"] &:has(
-            a[href^="/@"],
-            a[href^="/channel/"],
-            a[href^="/c/"],
-            a[href^="/user/"]
-        ),
-        /* Списки відтворення */
-        html[data-ytc-hide-you-playlists="on"] &:has(
-            a[href="/feed/playlists"],
-            a[href^="/feed/playlists?"]
-        ),
-        /* Переглянути пізніше */
-        html[data-ytc-hide-you-watch-later="on"] &:has(
-            a[href="/playlist?list=WL"],
-            a[href^="/playlist?list=WL&"]
-        ),
-        /* Ваші відео */
-        html[data-ytc-hide-you-videos="on"] &:has(
-            a[href*="studio.youtube.com"],
-            a[href="/create_channel"],
-            a[href^="/create_channel?"],
-            a[href="https://www.youtube.com/create_channel"],
-            a[href^="https://www.youtube.com/create_channel?"]
-        ),
-        /* Завантаження */
-        html[data-ytc-hide-you-downloads="on"] &:has(
-            a[href="/feed/downloads"],
-            a[href^="/feed/downloads?"]
-        ),
-        /* Курси */
-        html[data-ytc-hide-you-courses="on"] &:has(
-            a[href="/feed/courses"],
-            a[href^="/feed/courses?"],
-            a[href^="/feed/courses_"]
-        ),
-        /* Подкасти */
-        html[data-ytc-hide-you-podcasts="on"] &:has(
-            a[href="/feed/podcasts"],
-            a[href^="/feed/podcasts?"],
-            a[href="https://www.youtube.com/feed/podcasts"],
-            a[href^="https://www.youtube.com/feed/podcasts?"]
-        ) {
-            display: none !important;
-        }
-    }
-}
-
-/* === 6.1. Секція «Ви» у випливаючому меню на вузькому екрані (ytd-mini-guide-renderer hover) === */
+/* Фільтри «Ви» для бічної панелі та меню при наведенні. */
+ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(
+    > #header a[href="/feed/you"],
+    > #header a[href^="/feed/you?"]
+) #section-items,
 ytd-popup-container :is(
     yt-sheet-view-model,
     ytd-guide-section-renderer
@@ -292,7 +168,6 @@ ytd-popup-container :is(
     a[href="/feed/subscriptions"],
     a[href="/feed/channels"]
 )) {
-    /* Показати більше (веде на /feed/you, як і клік по кнопці «Ви») */
     &:is(yt-sheet-view-model) yt-list-item-view-model:has(
         a[href="/feed/you"],
         a[href^="/feed/you?"]
@@ -300,7 +175,7 @@ ytd-popup-container :is(
         display: none !important;
     }
 
-    & :is(yt-list-item-view-model, ytd-guide-entry-renderer) {
+    & :is(yt-list-item-view-model, ytd-guide-entry-renderer, ytd-guide-downloads-entry-renderer) {
         /* Ваш канал */
         html[data-ytc-hide-you-channel="on"] &:has(
             a[href^="/@"],

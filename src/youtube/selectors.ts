@@ -8,30 +8,16 @@ export const YT_SELECTORS = Object.freeze({
     // Меню та секції
     guideRoot: [
         'ytd-guide-renderer',
-        'tp-yt-app-drawer#guide #guide-content'
+        'ytd-mini-guide-renderer'
     ],
-    miniGuideItems: [
-        'ytd-mini-guide-renderer #items',
-        'ytd-mini-guide-renderer [role="navigation"]'
+    guideItems: ['ytd-guide-renderer #sections > ytd-guide-section-renderer > #items'],
+    miniGuideItems: ['ytd-mini-guide-renderer #items'],
+    guideShortcuts: [':scope > :is(ytd-guide-entry-renderer, yt-list-item-view-model)'],
+    miniGuideShortcuts: [
+        ':scope > ytd-mini-guide-entry-renderer:has(a[href="/"], a[href^="/?"], a[href^="/shorts"])'
     ],
-    guideSectionsContainer: [
-        'ytd-guide-renderer #sections',
-        '#guide-content #sections'
-    ],
-    guideSectionSubscriptionsHeader: [
-        'a[href="/feed/channels"], a[href^="/feed/channels?"]',
-        'a[href="/feed/subscriptions"], a[href^="/feed/subscriptions?"]'
-    ],
-    guideSectionMainHome: ['a[href="/"], a[href^="/?"]'],
-    directGuideSections: [
-        ':scope > ytd-guide-section-renderer'
-    ],
-    sectionItemsContainer: [
-        '#items'
-    ],
-    guideEntry: [
-        'ytd-guide-entry-renderer',
-        'yt-list-item-view-model'
+    guideSubscriptions: [
+        'ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(> #header a[href="/feed/subscriptions"], > #header a[href^="/feed/subscriptions?"])'
     ],
     guideNewContentLink: [
         ':is(ytd-guide-entry-renderer, yt-list-item-view-model)[line-end-style="dot"] a[href]'
@@ -43,15 +29,7 @@ export const YT_SELECTORS = Object.freeze({
 
     // Секція «Ви» та попап
     youGuideSection: [
-        'ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"])',
-        'ytd-guide-renderer ytd-guide-section-renderer:has(a[href="/feed/you"], a[href^="/feed/you?"], a[href="/feed/history"]):not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/channels"]))'
-    ],
-    youCollapsibleEntry: [
-        'ytd-guide-collapsible-entry-renderer'
-    ],
-    youExpanderTrigger: [
-        '#expander-item a#endpoint',
-        '#expander-item'
+        'ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(> #header a[href="/feed/you"], > #header a[href^="/feed/you?"])'
     ],
     youMiniPopupSheet: [
         `ytd-popup-container yt-sheet-view-model:has(${YOU_HISTORY_LINK})${YOU_POPUP_REQUIRED_ITEMS}${YOU_POPUP_EXCLUDED_MAIN}`,
@@ -134,6 +112,9 @@ export const YT_SELECTORS = Object.freeze({
         '#yt-comfortable-mini-guide-entry',
         '#yt-comfortable-page-host',
         '[data-ytc-nav]',
+        '#expander-collapser-button',
+        'ytd-guide-collapsible-section-entry-renderer[has-header-toggle-section] > #header',
+        'ytd-mini-guide-entry-renderer:has(a[href="#"])',
         '#expander-item',
         '#collapser-item'
     ],

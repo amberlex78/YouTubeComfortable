@@ -3,7 +3,7 @@ import { GET_YOUTUBE_POPUP_CONTEXT, type YouTubePopupContext } from '../shared/m
 import { readYouGuideItems } from '../youtube/guide';
 import { isYtSignedOut } from '../youtube/session';
 import { isYtDarkTheme } from '../youtube/spa';
-import { initContentController, syncGuideSections } from './content-controller';
+import { initContentController, resetYouMiniPopupSize } from './content-controller';
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
     if (message !== GET_YOUTUBE_POPUP_CONTEXT) return;
@@ -26,4 +26,4 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
 });
 
 initContentController();
-initDeck({ onSidebarSynced: syncGuideSections });
+initDeck({ onSidebarSynced: resetYouMiniPopupSize });

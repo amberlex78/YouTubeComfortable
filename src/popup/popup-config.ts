@@ -19,8 +19,8 @@ export const POPUP_TABS = [
         groups: [{
             caption: 'sectionHideSections',
             settings: [
-                'hideShorts', 'hideNativeSubscriptions', 'hideSubscriptionGroups', 'hideExplore',
-                'hideMoreFromYt', 'hideReportHistory', 'hideFooterInfo'
+                'hideShorts', 'hideNativeSubscriptions', 'hideSubscriptionGroups',
+                'hideMore', 'hideFooterInfo'
             ]
         }]
     },

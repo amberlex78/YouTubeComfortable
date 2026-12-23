@@ -1,9 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getGuideChannelPath, navigateFromGuide, readGuideChannelActivity } from '../src/youtube/guide';
+import {
+    getGuideChannelPath,
+    mountBeforeGuideSubscriptions,
+    navigateFromGuide,
+    readGuideChannelActivity
+} from '../src/youtube/guide';
+import { YT_SELECTORS } from '../src/youtube/selectors';
 
 const origin = 'https://www.youtube.com';
-const homeSelector = 'a[href="/"], a[href^="/?"]';
-const subscriptionsSelector = 'a[href="/feed/channels"], a[href^="/feed/channels?"]';
+const [subscriptionsSelector] = YT_SELECTORS.guideSubscriptions;
 const entrySelector = ':is(ytd-guide-entry-renderer, yt-list-item-view-model)';
 
 afterEach(() => {
@@ -12,12 +17,7 @@ afterEach(() => {
 });
 
 it('reads separate new-content and live markers from native subscriptions only', () => {
-    const primary = {
-        querySelector: (selector: string) => selector === homeSelector ? {} : null,
-        querySelectorAll: vi.fn()
-    };
     const subscriptions = {
-        querySelector: (selector: string) => selector === subscriptionsSelector ? {} : null,
         querySelectorAll: (selector: string) => {
             if (selector === `${entrySelector}[line-end-style="dot"] a[href]`) {
                 return [new URL('/channel/UCnew', origin)];
@@ -34,18 +34,35 @@ it('reads separate new-content and live markers from native subscriptions only',
     };
     vi.stubGlobal('window', { location: { origin } });
     vi.stubGlobal('document', {
-        querySelector: () => ({ children: [primary, subscriptions] })
+        querySelector: (selector: string) => selector === subscriptionsSelector ? subscriptions : null
     });
 
     expect(readGuideChannelActivity()).toEqual({
         newContent: { channelIds: new Set(['UCnew']), handles: new Set() },
         live: { channelIds: new Set(['UClive']), handles: new Set(['@livechannel']) }
     });
-    expect(primary.querySelectorAll).not.toHaveBeenCalled();
+});
+
+it('places groups before the subscriptions block once and remounts after guide replacement', () => {
+    const entry = {} as HTMLElement;
+    let block = { previousElementSibling: null as HTMLElement | null, before: vi.fn() };
+    vi.stubGlobal('document', {
+        querySelector: (selector: string) => selector === subscriptionsSelector ? block : null
+    });
+
+    expect(mountBeforeGuideSubscriptions(entry)).toBe(true);
+    block.previousElementSibling = entry;
+    expect(mountBeforeGuideSubscriptions(entry)).toBe(true);
+    expect(block.before).toHaveBeenCalledExactlyOnceWith(entry);
+
+    block = { previousElementSibling: null, before: vi.fn() };
+    expect(mountBeforeGuideSubscriptions(entry)).toBe(true);
+    expect(block.before).toHaveBeenCalledExactlyOnceWith(entry);
 });
 
 it('returns empty markers while the native guide is missing', () => {
     vi.stubGlobal('document', { querySelector: () => null });
+    expect(mountBeforeGuideSubscriptions({} as HTMLElement)).toBe(false);
 
     expect(readGuideChannelActivity()).toEqual({
         newContent: { channelIds: new Set(), handles: new Set() },

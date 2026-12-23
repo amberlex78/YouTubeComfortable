@@ -13,9 +13,7 @@ export interface ExtensionSettings {
     hideShorts: boolean;
     hideNativeSubscriptions: boolean;
     hideSubscriptionGroups: boolean;
-    hideExplore: boolean;
-    hideMoreFromYt: boolean;
-    hideReportHistory: boolean;
+    hideMore: boolean;
     hideFooterInfo: boolean;
     hidePageHeaderBanner: boolean;
     hideChannelFeaturedVideo: boolean;
