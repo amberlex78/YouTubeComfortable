@@ -14,16 +14,11 @@ import {
 import type {
     DeckColumnConfig,
     DeckState,
-    DeckVideoItem,
     FetchSubscriptionsResult,
     ChannelMarkers,
     SubscriptionChannel
 } from '../shared/types';
-import {
-    clearChannelVideosCache,
-    fetchChannelVideosInitial,
-    fetchChannelVideosMore
-} from '../youtube/channel-videos-service';
+import { clearChannelVideosCache } from '../youtube/channel-videos-service';
 import { readGuideChannelActivity } from '../youtube/guide';
 import { isYtSignedOut, observeYtSignedOut } from '../youtube/session';
 import { getYtLanguage } from '../youtube/spa';
@@ -34,6 +29,7 @@ import {
     unsubscribeFromChannel
 } from '../youtube/subscriptions-service';
 import { initChannelPageGroups } from './channel-page-groups';
+import { createDeckFeedsController } from './deck-feeds-controller';
 import { createDeckHostBridge, type DeckHostBridge } from './deck-host-bridge';
 import { createSubscriptionGroupsSidebar } from './subscription-groups-sidebar';
 import deckShadowStyles from './deck-shadow.css';
@@ -71,17 +67,6 @@ import { isolateKeyEvents } from './ui/modal-focus';
 
 const DECK_TAB_ORDER = ['feeds', 'channels', 'groups'] as const;
 type DeckTabId = (typeof DECK_TAB_ORDER)[number];
-
-const INITIAL_VISIBLE_VIDEOS = 5;
-const LOAD_MORE_STEP = 5;
-
-interface ColumnRuntimeFeed {
-    videos: DeckVideoItem[];
-    visibleCount: number;
-    hasMoreRemote: boolean;
-    requestToken: number;
-    isLoadingMore: boolean;
-}
 
 let hostBridge: DeckHostBridge | null = null;
 let closeDeckOverlays: (() => void) | undefined;
@@ -148,7 +133,6 @@ function mountDeckShadowUi(
     const dialog: ConfirmationDialog = createConfirmationDialog();
     let subscriptionsModal: SubscriptionsModal;
 
-    const runtimeFeeds = new Map<string, ColumnRuntimeFeed>();
     let currentState = createEmptyDeckState();
     let receivedDeckUpdate = false;
     let signedOut = isYtSignedOut();
@@ -161,129 +145,15 @@ function mountDeckShadowUi(
         return currentState.columns.find((item) => item.channelId === channelId);
     }
 
-    function renderReadyFeed(channelId: string, feed: ColumnRuntimeFeed): void {
-        if (feed.videos.length === 0) {
-            board.setColumnState(channelId, { status: 'empty' });
-            return;
+    const feedsController = createDeckFeedsController({
+        messages: msg,
+        setColumnState: (channelId, state) => {
+            board.setColumnState(channelId, state);
+        },
+        onErrorToast: (message) => {
+            toast.show(message);
         }
-        board.setColumnState(channelId, {
-            status: 'ready',
-            videos: feed.videos.slice(0, feed.visibleCount),
-            hasMore: feed.visibleCount < feed.videos.length || feed.hasMoreRemote,
-            isLoadingMore: feed.isLoadingMore
-        });
-    }
-
-    function loadColumnFeed(column: DeckColumnConfig, forceRefresh = false): void {
-        const { channelId } = column;
-        const prev = runtimeFeeds.get(channelId);
-        const requestToken = (prev?.requestToken ?? 0) + 1;
-
-        const feed: ColumnRuntimeFeed = {
-            videos: [],
-            visibleCount: INITIAL_VISIBLE_VIDEOS,
-            hasMoreRemote: false,
-            requestToken,
-            isLoadingMore: false
-        };
-        runtimeFeeds.set(channelId, feed);
-        board.setColumnState(channelId, { status: 'loading' });
-
-        void fetchChannelVideosInitial(column, { forceRefresh })
-            .then((result) => {
-                const current = runtimeFeeds.get(channelId);
-                if (!current || current.requestToken !== requestToken) {
-                    return;
-                }
-
-                if (result.status === 'empty') {
-                    board.setColumnState(channelId, { status: 'empty' });
-                    return;
-                }
-                if (result.status === 'loggedOut') {
-                    board.setColumnState(channelId, { status: 'error', message: msg.loggedOut });
-                    return;
-                }
-                if (result.status === 'unrecognizedFormat') {
-                    board.setColumnState(channelId, {
-                        status: 'error',
-                        message: msg.columnUnrecognizedFormat
-                    });
-                    return;
-                }
-                if (result.status === 'error') {
-                    board.setColumnState(channelId, {
-                        status: 'error',
-                        message: msg.columnLoadError
-                    });
-                    return;
-                }
-
-                current.videos = result.videos;
-                current.hasMoreRemote = result.hasMore;
-                renderReadyFeed(channelId, current);
-            })
-            .catch(() => {
-                const current = runtimeFeeds.get(channelId);
-                if (!current || current.requestToken !== requestToken) {
-                    return;
-                }
-                board.setColumnState(channelId, { status: 'error', message: msg.columnLoadError });
-            });
-    }
-
-    function loadMoreForColumn(channelId: string): void {
-        const feed = runtimeFeeds.get(channelId);
-        if (!feed || feed.isLoadingMore) {
-            return;
-        }
-
-        if (feed.visibleCount < feed.videos.length) {
-            feed.visibleCount = Math.min(feed.videos.length, feed.visibleCount + LOAD_MORE_STEP);
-            renderReadyFeed(channelId, feed);
-            return;
-        }
-
-        if (!feed.hasMoreRemote) {
-            return;
-        }
-
-        const requestToken = feed.requestToken;
-        feed.isLoadingMore = true;
-        renderReadyFeed(channelId, feed);
-
-        void fetchChannelVideosMore(channelId)
-            .then((result) => {
-                const current = runtimeFeeds.get(channelId);
-                if (!current || current.requestToken !== requestToken) {
-                    return;
-                }
-
-                current.isLoadingMore = false;
-                if (result.status === 'error') {
-                    toast.show(msg.columnLoadError);
-                    renderReadyFeed(channelId, current);
-                    return;
-                }
-
-                current.videos = result.videos;
-                current.hasMoreRemote = result.hasMore;
-                current.visibleCount = Math.min(
-                    current.videos.length,
-                    current.visibleCount + LOAD_MORE_STEP
-                );
-                renderReadyFeed(channelId, current);
-            })
-            .catch(() => {
-                const current = runtimeFeeds.get(channelId);
-                if (!current || current.requestToken !== requestToken) {
-                    return;
-                }
-                current.isLoadingMore = false;
-                toast.show(msg.columnLoadError);
-                renderReadyFeed(channelId, current);
-            });
-    }
+    });
 
     const handleUnsubscribeChannel = async (channel: SubscriptionChannel): Promise<void> => {
         const rowId = resolveSubscriptionChannelId(channel);
@@ -538,26 +408,26 @@ function mountDeckShadowUi(
         onRefreshColumn: (channelId) => {
             const col = findColumn(channelId);
             if (col) {
-                loadColumnFeed(col, true);
+                feedsController.loadColumn(col, true);
             }
         },
         onRemoveColumn: (channelId) => {
             void updateDeck((state) => removeChannelColumn(state, channelId));
         },
         onLoadMoreColumn: (channelId) => {
-            loadMoreForColumn(channelId);
+            feedsController.loadMore(channelId);
         },
         onRetryColumn: (channelId) => {
             const col = findColumn(channelId);
             if (col) {
-                loadColumnFeed(col, true);
+                feedsController.loadColumn(col, true);
             }
         },
         onColumnMounted: (column) => {
-            loadColumnFeed(column);
+            feedsController.loadColumn(column);
         },
         onColumnUnmounted: (channelId) => {
-            runtimeFeeds.delete(channelId);
+            feedsController.unmountColumn(channelId);
         }
     });
 
@@ -658,10 +528,7 @@ function mountDeckShadowUi(
     btnAddTop.addEventListener('click', openModal);
     btnAddCenter.addEventListener('click', openModal);
     btnRefreshAll.addEventListener('click', () => {
-        clearChannelVideosCache();
-        for (const col of currentState.columns) {
-            loadColumnFeed(col, true);
-        }
+        feedsController.refreshAll(currentState.columns);
     });
     btnClosePage.addEventListener('click', () => {
         bridge.closeDeckPage({ restoreScroll: true });
