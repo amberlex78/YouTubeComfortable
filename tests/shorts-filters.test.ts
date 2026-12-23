@@ -146,6 +146,7 @@ describe('Shorts DOM markers and redirect controller', () => {
         expect(css).toContain('ytd-browse[page-subtype="history"] *');
         expect(css).toContain('[tab-identifier="FEhistory"] *');
         expect(css).toContain('html[data-ytc-page="history"] ytm-browse *');
+        expect(css).toContain(':has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]) *');
         expect(css).toContain('ytd-shorts');
         expect(css).toContain('ytm-shorts');
         expect(css).toContain('[title*="Shorts" i]');

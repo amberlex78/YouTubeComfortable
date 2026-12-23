@@ -148,6 +148,26 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     ytd-browse[page-subtype="history"] *,
     [tab-identifier="FEhistory"] *,
     html[data-ytc-page="history"] ytm-browse *,
+    :is(ytd-browse, ytm-browse) :is(
+        ytd-rich-section-renderer,
+        ytd-rich-shelf-renderer,
+        ytd-shelf-renderer,
+        grid-shelf-view-model,
+        ytd-item-section-renderer,
+        ytm-rich-section-renderer,
+        ytm-shelf-renderer,
+        ytm-item-section-renderer
+    ):has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]),
+    :is(ytd-browse, ytm-browse) :is(
+        ytd-rich-section-renderer,
+        ytd-rich-shelf-renderer,
+        ytd-shelf-renderer,
+        grid-shelf-view-model,
+        ytd-item-section-renderer,
+        ytm-rich-section-renderer,
+        ytm-shelf-renderer,
+        ytm-item-section-renderer
+    ):has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]) *,
     ytd-shorts,
     ytd-shorts *,
     ytm-shorts,
