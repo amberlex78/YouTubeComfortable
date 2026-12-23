@@ -25,7 +25,7 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 - **Build a personal video dashboard.** Add a feed of recent videos from any subscription. Drag columns to reorder them and refresh each feed independently.
 - **Group your subscriptions.** Add a subscription to several groups from Video Deck, a channel page, or a video page. Expand groups in the YouTube sidebar to see your subscriptions and any live or new-video indicators YouTube provides.
 - **Manage subscriptions.** Open the **Subscriptions** tab to search, filter by group, find subscriptions without a group, and unsubscribe.
-- **Customize YouTube.** Hide Shorts, channel banners, sidebar sections, or individual items under You. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
+- **Customize YouTube.** Hide Shorts, channel banners, or sidebar sections. Adjust the comment font size. Changes apply immediately in open YouTube tabs.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
 
@@ -77,14 +77,6 @@ The extension supports English and Ukrainian and follows YouTube’s light and d
 **Sidebar after hiding sections**
 
 ![Sidebar after hiding sections](docs/images/sidebar-after.png)
-
-**You section before customization**
-
-![You section before customization](docs/images/you-section-before.png)
-
-**You section after customization**
-
-![You section after customization](docs/images/you-section-after.png)
 
 **Channel page before hiding elements**
 

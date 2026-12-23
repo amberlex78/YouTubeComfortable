@@ -4,7 +4,6 @@ export const uk = Object.freeze({
         saveError: 'Не вдалося зберегти налаштування.',
         tabsAriaLabel: 'Розділи розширення',
         tabSections: 'Розділи',
-        tabYou: 'Розділ «Ви»',
         tabPage: 'Сторінка',
         sectionHide: 'Приховувати',
         sectionHideSections: 'Приховувати розділи',
@@ -21,15 +20,7 @@ export const uk = Object.freeze({
         commentFontSize: 'Розмір шрифту коментарів',
         sidebarWidth: 'Ширина бічної панелі',
         columnMinWidth: 'Мінімальна ширина стрічки',
-        youtubeDefault: 'Як на YouTube',
-        sectionHideInYou: 'Приховувати у розділі',
-        hideYouChannel: 'Ваш канал',
-        hideYouPlaylists: 'Списки відтворення',
-        hideYouWatchLater: 'Переглянути пізніше',
-        hideYouVideos: 'Ваші відео',
-        hideYouDownloads: 'Завантаження',
-        hideYouCourses: 'Курси',
-        hideYouPodcasts: 'Подкасти'
+        youtubeDefault: 'Як на YouTube'
     }),
     deck: Object.freeze({
         navLabel: 'Відеодека',

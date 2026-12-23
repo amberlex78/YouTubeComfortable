@@ -24,14 +24,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     hideFooterInfo: true,
     hidePageHeaderBanner: true,
     hideChannelFeaturedVideo: false,
-    hideChannelMembers: false,
-    hideYouChannel: false,
-    hideYouPlaylists: false,
-    hideYouWatchLater: false,
-    hideYouVideos: false,
-    hideYouDownloads: false,
-    hideYouCourses: false,
-    hideYouPodcasts: false
+    hideChannelMembers: false
 });
 
 export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.freeze({
@@ -46,14 +39,7 @@ export const SETTING_TO_DATASET: Readonly<Record<SettingKey, string>> = Object.f
     hideFooterInfo: 'ytcHideFooterInfo',
     hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
     hideChannelFeaturedVideo: 'ytcHideChannelFeaturedVideo',
-    hideChannelMembers: 'ytcHideChannelMembers',
-    hideYouChannel: 'ytcHideYouChannel',
-    hideYouPlaylists: 'ytcHideYouPlaylists',
-    hideYouWatchLater: 'ytcHideYouWatchLater',
-    hideYouVideos: 'ytcHideYouVideos',
-    hideYouDownloads: 'ytcHideYouDownloads',
-    hideYouCourses: 'ytcHideYouCourses',
-    hideYouPodcasts: 'ytcHideYouPodcasts'
+    hideChannelMembers: 'ytcHideChannelMembers'
 });
 
 export const SETTING_KEYS: readonly SettingKey[] = Object.freeze(

@@ -63,10 +63,6 @@ import { createGroupsPanel } from './ui/groups-panel';
 import type { SaveGroupOutcome } from './ui/group-form';
 import { iconMarkup } from './ui/icons';
 
-export interface InitDeckOptions {
-    onSidebarSynced?: () => void;
-}
-
 const DECK_TAB_ORDER = ['feeds', 'channels', 'groups'] as const;
 type DeckTabId = (typeof DECK_TAB_ORDER)[number];
 
@@ -705,7 +701,7 @@ function mountDeckShadowUi(
     return syncDeckNewContent;
 }
 
-function startDeck(options: InitDeckOptions): void {
+function startDeck(): void {
     if (!hostBridge) {
         initChannelPageGroups();
         observeYtSignedOut((signedOut) => {
@@ -725,7 +721,6 @@ function startDeck(options: InitDeckOptions): void {
             onSidebarSynced: () => {
                 const newContent = syncSubscriptionGroups();
                 syncDeckNewContent?.(newContent);
-                options.onSidebarSynced?.();
             }
         });
         hostBridge = bridge;
@@ -734,7 +729,7 @@ function startDeck(options: InitDeckOptions): void {
     hostBridge.start();
 }
 
-export function initDeck(options: InitDeckOptions = {}): void {
+export function initDeck(): void {
     if (window.top !== window.self) {
         return;
     }
@@ -744,13 +739,9 @@ export function initDeck(options: InitDeckOptions = {}): void {
         return;
     }
 
-    const boot = (): void => {
-        startDeck(options);
-    };
-
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot, { once: true });
+        document.addEventListener('DOMContentLoaded', startDeck, { once: true });
     } else {
-        boot();
+        startDeck();
     }
 }

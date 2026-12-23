@@ -1,8 +1,7 @@
 import type { PopupMessages } from '../shared/i18n';
-import type { YouTubePopupContext } from '../shared/messages';
 import { COLUMN_MIN_WIDTHS, COMMENT_FONT_SIZES, isToggleSettingKey, SIDEBAR_WIDTHS } from '../shared/settings';
 import type { ExtensionSettings, SettingKey, ToggleSettingKey } from '../shared/types';
-import { OPTIONAL_YOU_ITEMS, POPUP_TABS } from './popup-config';
+import { POPUP_TABS } from './popup-config';
 
 type ChangeSetting = <K extends SettingKey>(key: K, value: ExtensionSettings[K]) => void;
 
@@ -22,7 +21,6 @@ export function createPopupView(options: {
     content: HTMLElement;
     messages: PopupMessages;
     onChange: ChangeSetting;
-    onOpenYou: () => void;
 }) {
     const { tabList, content, messages } = options;
     const rows = new Map<SettingKey, HTMLLabelElement>();
@@ -72,7 +70,6 @@ export function createPopupView(options: {
         button.id = `tab-${id}`;
         button.setAttribute('role', 'tab');
         button.setAttribute('aria-controls', `panel-${id}`);
-        button.hidden = id === 'you';
 
         const icon = document.querySelector<HTMLTemplateElement>(`#icon-${id}`);
         if (icon) button.append(icon.content.cloneNode(true));
@@ -95,16 +92,13 @@ export function createPopupView(options: {
             panel.append(section);
         }
         content.append(panel);
-        return { id, button, panel };
+        return { button, panel };
     });
 
     type Tab = typeof tabs[number];
     const firstTab = tabs[0];
-    const youTab = tabs.find(({ id }) => id === 'you')!;
-    let activeTab = firstTab;
 
     function activate(tab: Tab, focus = false): void {
-        activeTab = tab;
         for (const item of tabs) {
             const selected = item === tab;
             item.button.setAttribute('aria-selected', String(selected));
@@ -114,27 +108,21 @@ export function createPopupView(options: {
         if (focus) tab.button.focus();
     }
 
-    function openTab(tab: Tab, focus = false): void {
-        activate(tab, focus);
-        if (tab === youTab) options.onOpenYou();
-    }
-
     tabList.setAttribute('aria-label', messages.tabsAriaLabel);
     for (const tab of tabs) {
-        tab.button.addEventListener('click', () => openTab(tab));
+        tab.button.addEventListener('click', () => activate(tab));
         tab.button.addEventListener('keydown', (event) => {
-            const visible = tabs.filter(({ button }) => !button.hidden);
-            const index = visible.indexOf(tab);
+            const index = tabs.indexOf(tab);
             let target: Tab;
             switch (event.key) {
-                case 'Home': target = visible[0]; break;
-                case 'End': target = visible[visible.length - 1]; break;
-                case 'ArrowLeft': target = visible[(index + visible.length - 1) % visible.length]; break;
-                case 'ArrowRight': target = visible[(index + 1) % visible.length]; break;
+                case 'Home': target = tabs[0]; break;
+                case 'End': target = tabs[tabs.length - 1]; break;
+                case 'ArrowLeft': target = tabs[(index + tabs.length - 1) % tabs.length]; break;
+                case 'ArrowRight': target = tabs[(index + 1) % tabs.length]; break;
                 default: return;
             }
             event.preventDefault();
-            openTab(target, true);
+            activate(target, true);
         });
     }
     activate(firstTab);
@@ -168,21 +156,6 @@ export function createPopupView(options: {
                 control.setAttribute('aria-describedby', description.id);
             }
             description.textContent = text;
-        },
-        renderContext(context: YouTubePopupContext | undefined): void {
-            if (context?.signedOut && activeTab === youTab) {
-                const focus = document.activeElement === youTab.button ||
-                    youTab.panel.contains(document.activeElement);
-                activate(firstTab, focus);
-            }
-            youTab.button.hidden = context?.signedOut === true;
-            for (const key of ['channel', 'courses', 'podcasts'] as const) {
-                const row = rows.get(OPTIONAL_YOU_ITEMS[key]);
-                if (!row) continue;
-                const hidden = context?.youItems?.[key] === false;
-                if (hidden && row.contains(document.activeElement)) youTab.button.focus();
-                row.hidden = hidden;
-            }
         }
     };
 }

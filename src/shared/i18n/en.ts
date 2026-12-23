@@ -6,7 +6,6 @@ export const en: LocaleMessages = Object.freeze({
         saveError: 'Could not save settings.',
         tabsAriaLabel: 'Extension sections',
         tabSections: 'Sections',
-        tabYou: '“You” section',
         tabPage: 'Page',
         sectionHide: 'Hide',
         sectionHideSections: 'Hide sections',
@@ -23,15 +22,7 @@ export const en: LocaleMessages = Object.freeze({
         commentFontSize: 'Comment font size',
         sidebarWidth: 'Sidebar width',
         columnMinWidth: 'Minimum feed width',
-        youtubeDefault: 'YouTube default',
-        sectionHideInYou: 'Hide in this section',
-        hideYouChannel: 'Your channel',
-        hideYouPlaylists: 'Playlists',
-        hideYouWatchLater: 'Watch later',
-        hideYouVideos: 'Your videos',
-        hideYouDownloads: 'Downloads',
-        hideYouCourses: 'Courses',
-        hideYouPodcasts: 'Podcasts'
+        youtubeDefault: 'YouTube default'
     }),
     deck: Object.freeze({
         navLabel: 'Video Deck',

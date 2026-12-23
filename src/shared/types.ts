@@ -19,19 +19,6 @@ export interface ExtensionSettings {
     hidePageHeaderBanner: boolean;
     hideChannelFeaturedVideo: boolean;
     hideChannelMembers: boolean;
-    hideYouChannel: boolean;
-    hideYouPlaylists: boolean;
-    hideYouWatchLater: boolean;
-    hideYouVideos: boolean;
-    hideYouDownloads: boolean;
-    hideYouCourses: boolean;
-    hideYouPodcasts: boolean;
-}
-
-export interface YouGuideItems {
-    channel: boolean;
-    courses: boolean;
-    podcasts: boolean;
 }
 
 export type SettingKey = keyof ExtensionSettings;

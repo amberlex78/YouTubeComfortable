@@ -1,6 +1,6 @@
 # Toolbar popup architecture
 
-The toolbar popup edits extension settings and asks the active YouTube tab which controls apply. See the [architecture guide](ARCHITECTURE.md) for layer boundaries and YouTube integration.
+The toolbar popup edits extension settings and asks the active YouTube tab for its theme. See the [architecture guide](ARCHITECTURE.md) for layer boundaries and YouTube integration.
 
 ## Entry points
 
@@ -9,7 +9,6 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | Tab | Controls |
 | --- | --- |
 | Sections | Hide Shorts, the subscribed channel list, subscription groups, More, and footer info. |
-| “You” section | Hide individual entries in You. |
 | Page | Hide channel elements and choose the comment font size, sidebar width, and minimum Video Deck column width. |
 
 ## Files and configuration
@@ -38,19 +37,15 @@ The subscription group hint appears when the deck has no saved groups. The popup
 
 A checked hide switch means `hide*: true`. Use the same key in the view and in `ExtensionSettings`. [resolveSettings()](../src/shared/settings.ts) fills missing or invalid fields from `DEFAULT_SETTINGS` and ignores unknown keys. See [state and UI contracts](ARCHITECTURE.md#3-state-and-ui-contracts) for storage versions and write queues.
 
-[content-controller.ts](../src/content/content-controller.ts) maps settings to page attributes. [filters.css](../src/content/filters.css) matches attributes such as `data-ytc-hide-you-channel="on"`.
+[content-controller.ts](../src/content/content-controller.ts) maps settings to page attributes. [filters.css](../src/content/filters.css) matches attributes such as `data-ytc-hide-more="on"`.
 
 ## YouTube context
 
-On opening and whenever the user activates the You tab, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the session state, page theme, and guide adapter’s findings. The popup follows the system color scheme until the active YouTube tab supplies its theme.
-
-- Confirmed sign-out hides the You tab. If selected, the popup switches to Sections.
-- `OPTIONAL_YOU_ITEMS` maps Your channel, Courses, and Podcasts to their switches. A switch disappears only when the adapter confirms that the entry is absent. Rows hidden by extension filters still count.
-- While the guide is loading or context is unavailable, the controls remain available.
+On opening, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the page theme. The popup follows the system color scheme until the active YouTube tab supplies its theme.
 
 ## Keyboard, focus, and layout
 
-The view links `tablist`, `tab`, and `tabpanel` roles via `aria-controls` and `aria-labelledby`. The selected tab has `aria-selected="true"` and `tabIndex = 0`. Arrow keys select adjacent visible tabs and wrap at the ends. Home and End select the first and last visible tabs. Hiding a focused row or tab moves focus to an available tab.
+The view links `tablist`, `tab`, and `tabpanel` roles via `aria-controls` and `aria-labelledby`. The selected tab has `aria-selected="true"` and `tabIndex = 0`. Arrow keys select adjacent visible tabs and wrap at the ends. Home and End select the first and last visible tabs.
 
 The sibling selector `.settings-group + .settings-group` separates groups. The select row uses `contain: inline-size` to limit its effect on popup width. Check both locales after changing labels.
 
@@ -65,4 +60,4 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 
 [Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover unsupported versions, field validation, and round trips. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
-Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check the You tab when signed in, signed out, outside YouTube, and with optional entries missing.
+Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check theme selection on and outside YouTube.

@@ -1,5 +1,5 @@
 import type { PopupMessageKey } from '../shared/i18n';
-import type { SettingKey, YouGuideItems } from '../shared/types';
+import type { SettingKey } from '../shared/types';
 
 type SettingsGroup = {
     caption?: PopupMessageKey;
@@ -25,17 +25,6 @@ export const POPUP_TABS = [
         }]
     },
     {
-        id: 'you',
-        title: 'tabYou',
-        groups: [{
-            caption: 'sectionHideInYou',
-            settings: [
-                'hideYouChannel', 'hideYouPlaylists', 'hideYouWatchLater',
-                'hideYouVideos', 'hideYouDownloads', 'hideYouCourses', 'hideYouPodcasts'
-            ]
-        }]
-    },
-    {
         id: 'page',
         title: 'tabPage',
         groups: [
@@ -47,9 +36,3 @@ export const POPUP_TABS = [
         ]
     }
 ] as const satisfies readonly PopupTab[];
-
-export const OPTIONAL_YOU_ITEMS = {
-    channel: 'hideYouChannel',
-    courses: 'hideYouCourses',
-    podcasts: 'hideYouPodcasts'
-} as const satisfies Record<keyof YouGuideItems, SettingKey>;

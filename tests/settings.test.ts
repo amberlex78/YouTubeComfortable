@@ -29,15 +29,12 @@ describe('settings normalization and dataset mapping', () => {
             hideShorts: 'false',
             hideMore: null,
             hidePageHeaderBanner: false,
-            hideYouPlaylists: false,
-            hideYouCourses: { nested: true },
             unknownExtraKey: true
         });
 
         expect(resolved).toEqual({
             ...DEFAULT_SETTINGS,
-            hidePageHeaderBanner: false,
-            hideYouPlaylists: false
+            hidePageHeaderBanner: false
         });
         expect('enabled' in resolved).toBe(false);
         expect('unknownExtraKey' in resolved).toBe(false);
@@ -62,14 +59,7 @@ describe('settings normalization and dataset mapping', () => {
             hideFooterInfo: 'ytcHideFooterInfo',
             hidePageHeaderBanner: 'ytcHidePageHeaderBanner',
             hideChannelFeaturedVideo: 'ytcHideChannelFeaturedVideo',
-            hideChannelMembers: 'ytcHideChannelMembers',
-            hideYouChannel: 'ytcHideYouChannel',
-            hideYouPlaylists: 'ytcHideYouPlaylists',
-            hideYouWatchLater: 'ytcHideYouWatchLater',
-            hideYouVideos: 'ytcHideYouVideos',
-            hideYouDownloads: 'ytcHideYouDownloads',
-            hideYouCourses: 'ytcHideYouCourses',
-            hideYouPodcasts: 'ytcHideYouPodcasts'
+            hideChannelMembers: 'ytcHideChannelMembers'
         });
 
         const datasetValues = Object.values(SETTING_TO_DATASET);
@@ -82,7 +72,7 @@ describe('settings normalization and dataset mapping', () => {
     it('validates setting keys via isSettingKey', () => {
         expect(isSettingKey('hideShorts')).toBe(true);
         expect(isSettingKey('hidePageHeaderBanner')).toBe(true);
-        expect(isSettingKey('hideYouCourses')).toBe(true);
+        expect(isSettingKey('hideYouCourses')).toBe(false);
         expect(isSettingKey('enabled')).toBe(false);
         expect(isSettingKey('__proto__')).toBe(false);
         expect(isSettingKey('commentFontSize')).toBe(true);
@@ -180,10 +170,8 @@ describe('settings normalization and dataset mapping', () => {
         });
     });
 
-    it('keeps podcasts visible by default and accepts an explicit off value', () => {
-        expect(resolveSettings({}).hideYouPodcasts).toBe(false);
-        expect(resolveSettings({ hideYouPodcasts: 'false' }).hideYouPodcasts).toBe(false);
-        expect(resolveSettings({ hideYouPodcasts: true }).hideYouPodcasts).toBe(true);
+    it('ignores saved You filters', () => {
+        expect(resolveSettings({ hideYouPodcasts: true, hideYouPlaylists: true })).toEqual(DEFAULT_SETTINGS);
     });
 
     it('compares ExtensionSettings objects via areSettingsEqual', () => {

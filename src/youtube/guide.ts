@@ -1,4 +1,4 @@
-import type { ChannelMarkers, SubscriptionChannel, YouGuideItems } from '../shared/types';
+import type { ChannelMarkers, SubscriptionChannel } from '../shared/types';
 import { findChannelIdForPage, getChannelPagePath } from './channel-page-parser';
 import { safeDecodeHandle } from './json-utils';
 import { queryAll, queryFirst, YT_SELECTORS } from './selectors';
@@ -8,25 +8,6 @@ const GUIDE_NAVIGATION_TIMEOUT_MS = 500;
 // YouTube identifies channel pages with this root visual element in webCommandMetadata.
 const CHANNEL_ROOT_VE = 3611;
 let cancelPendingNavigation: (() => void) | undefined;
-
-export function readYouGuideItems(): YouGuideItems | null {
-    const sections = [
-        ...queryAll(document, YT_SELECTORS.youGuideSection),
-        ...queryAll(document, YT_SELECTORS.youMiniPopupSheet)
-    ];
-    // The feed header can exist before the entries are populated.
-    const readySections = sections.filter((section) =>
-        queryFirst(section, YT_SELECTORS.youHistoryLink)
-        && queryFirst(section, YT_SELECTORS.youListLink)
-    );
-    if (!readySections.length) return null;
-
-    return {
-        channel: readySections.some((section) => queryFirst(section, YT_SELECTORS.youChannelLink)),
-        courses: readySections.some((section) => queryFirst(section, YT_SELECTORS.youCoursesLink)),
-        podcasts: readySections.some((section) => queryFirst(section, YT_SELECTORS.youPodcastsLink))
-    };
-}
 
 export function mountBeforeGuideSubscriptions(entry: HTMLElement): boolean {
     const subscriptions = queryFirst(document, YT_SELECTORS.guideSubscriptions);

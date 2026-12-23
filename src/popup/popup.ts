@@ -44,14 +44,12 @@ async function initPopup(): Promise<void> {
     const { locale } = initialState;
     document.documentElement.lang = locale;
     const messages = getPopupMessages(locale);
-    let contextRequest = 0;
     const pending = new Map<SettingKey, { apply: (settings: ExtensionSettings) => void }>();
 
     const view = createPopupView({
         tabList,
         content,
         messages,
-        onOpenYou: () => { void syncContext(); },
         onChange: (key, value) => { void saveSetting(key, value); }
     });
 
@@ -61,7 +59,10 @@ async function initPopup(): Promise<void> {
         view.renderSettings(settings);
     };
     renderSettings();
-    void syncContext(initialContext);
+    void initialContext.then((context) => {
+        darkTheme = context?.darkTheme;
+        applyTheme();
+    });
 
     function renderGroupsHint(hasGroups: boolean): void {
         view.setSettingDescription('hideSubscriptionGroups', hasGroups ? undefined : messages.subscriptionGroupsHint);
@@ -76,15 +77,6 @@ async function initPopup(): Promise<void> {
     void loadDeckState().then(({ groups }) => {
         if (!receivedDeckUpdate) renderGroupsHint(groups.length > 0);
     }).catch(() => undefined);
-
-    async function syncContext(request = readPopupContext()): Promise<void> {
-        const revision = ++contextRequest;
-        const context = await request;
-        if (revision !== contextRequest) return;
-        darkTheme = context?.darkTheme;
-        applyTheme();
-        view.renderContext(context);
-    }
 
     async function saveSetting<K extends SettingKey>(key: K, value: ExtensionSettings[K]): Promise<void> {
         const change = { apply: (settings: ExtensionSettings) => { settings[key] = value; } };

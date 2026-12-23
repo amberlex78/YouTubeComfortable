@@ -44,9 +44,8 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                 settings: {
                     hideShorts: false,
                     hideFooterInfo: false,
-                    hideYouDownloads: 'invalid',
+                    hideMore: 'invalid',
                     hideYouPlaylists: true,
-                    showYouPlaylists: true,
                     commentFontSize: '20px',
                     extraUnknownField: true
                 }
@@ -54,7 +53,6 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                 ...DEFAULT_SETTINGS,
                 hideShorts: false,
                 hideFooterInfo: false,
-                hideYouPlaylists: true,
                 commentFontSize: '20px'
             });
         });
@@ -66,9 +64,7 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                 sidebarWidth: '280px' as const,
                 columnMinWidth: '320px' as const,
                 hideChannelMembers: true,
-                hideMore: false,
-                hideYouPlaylists: true,
-                hideYouPodcasts: true
+                hideMore: false
             };
 
             const persistedDefault = serializeSettings(custom);

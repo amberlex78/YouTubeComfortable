@@ -89,9 +89,7 @@ body {
     padding: 12px 12px 14px;
 }
 
-.tab[hidden],
-.tab-panel[hidden],
-.setting-row[hidden] {
+.tab-panel[hidden] {
     display: none;
 }
 

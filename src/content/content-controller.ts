@@ -7,7 +7,6 @@ import {
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 import { setChannelFeaturedVideoHidden } from '../youtube/channel-featured-video';
-import { closestAny, queryAll, YT_SELECTORS } from '../youtube/selectors';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
 const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
@@ -78,23 +77,6 @@ export function redirectChannelShortsIfNeeded(): boolean {
     return true;
 }
 
-export function resetYouMiniPopupSize(): void {
-    const sheets = queryAll(document, YT_SELECTORS.youMiniPopupSheet);
-    for (const sheet of sheets) {
-        sheet.style.removeProperty('max-height');
-        sheet.style.removeProperty('height');
-
-        const dropdown = closestAny(sheet, YT_SELECTORS.ironDropdown);
-        if (dropdown) {
-            dropdown.style.removeProperty('max-height');
-            dropdown.style.removeProperty('height');
-            if (window.getComputedStyle(dropdown).display !== 'none') {
-                dropdown.dispatchEvent(new CustomEvent('iron-resize', { bubbles: false }));
-            }
-        }
-    }
-}
-
 function applySettings(settings: ExtensionSettings): void {
     if (!settingsLoaded || currentSettings.hideChannelFeaturedVideo !== settings.hideChannelFeaturedVideo) {
         setChannelFeaturedVideoHidden(settings.hideChannelFeaturedVideo);
@@ -118,11 +100,7 @@ function applySettings(settings: ExtensionSettings): void {
         }
     }
 
-    if (redirectChannelShortsIfNeeded()) {
-        return;
-    }
-
-    requestAnimationFrame(resetYouMiniPopupSize);
+    redirectChannelShortsIfNeeded();
 }
 
 export function initContentController(): void {

@@ -17,7 +17,7 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 | [deck](../src/deck/) | Coordinates feeds, channels, groups, and host integration through shared and YouTube adapters. |
 | [deck/ui](../src/deck/ui/) | Shadow DOM components receive data and callbacks. Coordinators handle storage and YouTube access. |
 
-[content/index.ts](../src/content/index.ts) is the only composition point joining content and deck. Route host interactions through YouTube adapters. The popup gets session and guide context through `GET_YOUTUBE_POPUP_CONTEXT` in `shared/messages.ts`.
+[content/index.ts](../src/content/index.ts) is the only composition point joining content and deck. Route host interactions through YouTube adapters. The popup gets the page theme through `GET_YOUTUBE_POPUP_CONTEXT` in `shared/messages.ts`.
 
 ### Build and test contracts
 
@@ -30,7 +30,7 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 
 ### DOM, navigation, and themes
 
-[selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/history`, `/playlist?list=WL`, `/feed/subscriptions`, `/shorts/`, or the Studio host. Labels vary by locale.
+[selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/subscriptions` or `/shorts/`. Labels vary by locale.
 
 Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`, including `lockupViewModel`) together. YouTube can serve both in one session. For changes to guide containers, headings, or activity markers, inspect selectors, `guide.ts`, `filters.css`, and `deck-host.css`. When a new Shorts shelf leaves its heading visible, target the enclosing shelf in the Shorts section of the stylesheet.
 
@@ -148,7 +148,7 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 ### Sidebar groups
 
 - [The sidebar coordinator](../src/deck/subscription-groups-sidebar.ts) mounts a shadow host marked `data-ytc-subscription-groups`, joins saved memberships with shared subscriptions, and sorts by name through the store. Its UI component receives rows and callbacks.
-- The full guide has one list of shortcuts and collapsible blocks. Place Video Deck after the top-level shortcuts in both guides. The mini-guide uses an icon with an accessible name. Identify You and Subscriptions by their header links (`/feed/you` and `/feed/subscriptions`). Insert the group host immediately before Subscriptions, outside its collapsible content. Hiding the native list hides the channel rows and their toggle while preserving the feed link.
+- The full guide has one list of shortcuts and collapsible blocks. Place Video Deck after the top-level shortcuts in both guides. The mini-guide uses an icon with an accessible name. Identify Subscriptions by its header link (`/feed/subscriptions`). Insert the group host immediately before Subscriptions, outside its collapsible content. Hiding the native list hides the channel rows and their toggle while preserving the feed link.
 - `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
 - The sidebar header's options menu toggles subscription counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.
@@ -165,7 +165,7 @@ Check all three picker locations, row and marker clicks, tag removal, duplicate 
 
 ## 7. Sign-in state
 
-[session.ts](../src/youtube/session.ts) recognizes `LOGGED_IN: false` in initial configuration or `yt-signed-out` on the root element and observes attribute changes. The content script waits for DOM readiness before answering early popup requests. See [popup context](ARCHITECTURE_POPUP.md#youtube-context) for optional entries.
+[session.ts](../src/youtube/session.ts) recognizes `LOGGED_IN: false` in initial configuration or `yt-signed-out` on the root element and observes attribute changes. The content script waits for DOM readiness before answering early popup requests. See [popup context](ARCHITECTURE_POPUP.md#youtube-context) for theme detection.
 
 Guests see the Subscriptions tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. The sidebar and the group controls on channel and watch pages mount after sign-in. The subscription service skips loading on known sign-out, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
 
