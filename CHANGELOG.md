@@ -23,6 +23,8 @@
 
 ### Fixes
 
+- Hide Shorts shortcuts without hiding channels named Shorts.
+- Return from Video Deck promptly when YouTube finishes navigation without a separate page update.
 - Restore subscription groups and activity indicators in YouTube’s collapsible sidebar. Keep the Subscriptions feed link available when hiding the channel list.
 - Place Video Deck after the main shortcuts in both sidebar sizes and use one switch for More.
 - Keep YouTube page layouts aligned with the configured sidebar width.

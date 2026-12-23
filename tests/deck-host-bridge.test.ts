@@ -95,3 +95,40 @@ it('still closes immediately on a plain history return from the deck', () => {
     navigation.onHistoryStateChange?.();
     expect(bridge.isPageOpen()).toBe(false);
 });
+
+it('reveals a finished route after a short grace period without a page-data event', () => {
+    const { bridge, location, paint } = setup();
+    navigation.onNavigateStart?.();
+    location.hash = '';
+    navigation.onNavigateFinish?.();
+    vi.advanceTimersByTime(400);
+    navigation.onNavigateFinish?.();
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    vi.advanceTimersByTime(100);
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    paint();
+    expect(bridge.isPageOpen()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+it('cancels the grace period when another navigation starts or the deck reopens', () => {
+    const { bridge, location, paint } = setup();
+    navigation.onNavigateStart?.();
+    location.hash = '';
+    navigation.onNavigateFinish?.();
+    navigation.onNavigateStart?.();
+    vi.advanceTimersByTime(600);
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    navigation.onNavigateFinish?.();
+    location.hash = DECK_HASH;
+    navigation.onHistoryStateChange?.();
+    expect(vi.getTimerCount()).toBe(0);
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+});

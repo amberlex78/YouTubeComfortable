@@ -170,7 +170,6 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         const folder = document.createElement('span');
         folder.className = 'folder';
         folder.setAttribute('aria-hidden', 'true');
-        folder.innerHTML = iconMarkup('folder');
         const label = document.createElement('span');
         label.className = 'label';
         const count = document.createElement('span');
@@ -255,9 +254,11 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
             row.label.title = group.name;
             row.count.hidden = !showCounts || group.channelCount === null;
             row.count.textContent = group.channelCount?.toString() ?? '';
-            row.element.open = group.expanded;
+            if (row.element.open !== group.expanded || !row.folder.firstChild) {
+                row.element.open = group.expanded;
+                row.folder.innerHTML = iconMarkup(group.expanded ? 'folderOpen' : 'folder');
+            }
             row.element.toggleAttribute('data-active', group.active);
-            row.folder.innerHTML = iconMarkup(group.expanded ? 'folderOpen' : 'folder');
             row.dot.hidden = group.expanded || !group.hasNewContent;
             row.liveIndicator.hidden = group.expanded || !group.isLive;
             if (group.expanded) updateRowContent(row, group);

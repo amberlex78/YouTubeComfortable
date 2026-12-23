@@ -87,14 +87,11 @@ export const YT_SELECTORS = Object.freeze({
         '#yt-comfortable-page-host',
         '[data-ytc-nav]',
         '#expander-collapser-button',
-        'ytd-guide-collapsible-section-entry-renderer[has-header-toggle-section] > #header',
-        'ytd-mini-guide-entry-renderer:has(a[href="#"])',
-        '#expander-item',
-        '#collapser-item'
+        'ytd-guide-collapsible-section-entry-renderer[has-header-toggle-section] > #header:not(:has(a[href^="/"]))'
     ],
     deckExitClickTargets: [
-        'ytd-guide-entry-renderer',
-        'ytd-mini-guide-entry-renderer',
+        'ytd-guide-renderer :is(ytd-guide-entry-renderer, yt-list-item-view-model):has(a[href^="/"])',
+        'ytd-mini-guide-entry-renderer:has(a[href^="/"])',
         'ytd-popup-container yt-list-item-view-model',
         'ytd-topbar-logo-renderer',
         'a#logo',

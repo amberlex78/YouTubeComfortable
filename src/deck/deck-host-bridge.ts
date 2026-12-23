@@ -13,7 +13,7 @@ export const PAGE_HOST_ID = 'yt-comfortable-page-host';
 export const DECK_HASH = '#ytc-deck';
 
 // Native shortcuts may target the current page and never start a SPA navigation.
-const SHORTCUT_FALLBACK_MS = 500;
+const EXIT_FALLBACK_MS = 500;
 const NAVIGATION_TIMEOUT_MS = 10_000;
 
 type NavType = 'guide' | 'mini-guide';
@@ -87,6 +87,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let started = false;
     let pendingExit: {
         timer: number;
+        renderTimer?: number;
         dataUpdated: boolean;
         finished: boolean;
         scheduled: boolean;
@@ -95,6 +96,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     function cancelPendingExit(): void {
         if (pendingExit === undefined) return;
         window.clearTimeout(pendingExit.timer);
+        window.clearTimeout(pendingExit.renderTimer);
         pendingExit = undefined;
     }
 
@@ -112,7 +114,19 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
 
     function revealAfterRender(): void {
         const exit = pendingExit;
-        if (!exit?.finished || !exit.dataUpdated || exit.scheduled) return;
+        if (!exit?.finished || exit.scheduled) return;
+        // A completed route may have no separate page-data event.
+        if (!exit.dataUpdated) {
+            exit.renderTimer ??= window.setTimeout(scheduleReveal, EXIT_FALLBACK_MS);
+            return;
+        }
+        scheduleReveal();
+    }
+
+    function scheduleReveal(): void {
+        const exit = pendingExit;
+        if (!exit || exit.scheduled) return;
+        window.clearTimeout(exit.renderTimer);
         exit.scheduled = true;
         // A frame callback runs before paint. Give YouTube a rendering opportunity
         // with the deck still covering the page, including callbacks queued after ours.
@@ -273,7 +287,9 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         ensureNavEntry('mini-guide');
         options.onSidebarSynced?.();
 
-        if (window.location.hash === DECK_HASH && !isPageOpen()) {
+        if (isPageOpen() && !pageHost?.isConnected) {
+            ensurePageHost();
+        } else if (window.location.hash === DECK_HASH && !isPageOpen()) {
             openDeckPage({ updateHistory: false });
         }
     }
@@ -333,7 +349,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
                     return;
                 }
                 if (closestAny(target, YT_SELECTORS.deckExitClickTargets)) {
-                    deferExit(SHORTCUT_FALLBACK_MS);
+                    deferExit(EXIT_FALLBACK_MS);
                 }
             },
             true
@@ -350,7 +366,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
                     target instanceof Element &&
                     closestAny(target, YT_SELECTORS.mastheadContainers)
                 ) {
-                    deferExit(SHORTCUT_FALLBACK_MS);
+                    deferExit(EXIT_FALLBACK_MS);
                 }
             },
             true

@@ -46,7 +46,7 @@ The deck overlays the page manager. Keep native pages in layout so YouTube can m
 | --- | --- |
 | Recognized unmodified shortcut click or masthead form submission | Schedule a close after 500 ms in case the current page is selected again. |
 | YouTube navigation starts | Replace the pending exit, reset both event flags and start a 10 s timeout. |
-| Page data and navigation finish arrive, in either order | Close after two animation frame callbacks if the same exit is still pending. Either missing event leaves the timeout in charge. |
+| Page data and navigation finish arrive, in either order | Close after two animation frame callbacks if the same exit is still pending. If finish arrives alone, allow 500 ms for page data before scheduling the same two frames. Without finish the navigation timeout remains in charge. |
 | History changes | Reopening `#ytc-deck` cancels a pending exit. Leaving that hash closes immediately when no exit is pending. |
 
 For a browser check, open a channel, open Video Deck, then select a different channel from the guide. Inspect the native page dimensions while covered and check that the previous channel never flashes. Repeat with the compact guide and check that the deck follows the page offset.
@@ -99,7 +99,7 @@ For channel and video actions start with [channel-page.ts](../src/youtube/channe
 
 | Symptom | What to inspect |
 | --- | --- |
-| Missing or misplaced Video Deck | Check the first matching items container and its direct shortcuts. The mini-guide uses Home and Shorts as anchors. Verify one entry per available guide after replacement. |
+| Missing or misplaced Video Deck | Check the first matching items container and its direct shortcuts. The mini-guide uses Home and Shorts as anchors. Verify one entry per available guide after replacement. A sidebar sync also reattaches a disconnected open deck without remounting its UI. |
 | Missing groups and activity indicators | Both depend on the Subscriptions header link. Check `guideSubscriptions` together with both subscription filters in `filters.css`. Hiding a loaded block preserves its DOM. A missing block gives the adapter no mount point or activity data. |
 | A shortcut leaves the deck open | Check `deckIgnoreClickTargets` and `deckExitClickTargets` against the clicked element. Record the event order for same-page clicks, a second navigation, and Back/Forward. Check that the host is still attached and scrolling returns on exit. |
 | A filter hides unrelated items | Compare a native shortcut with a channel link bearing the same title. Check both renderer families and both switch positions. |
@@ -180,6 +180,18 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 - Links use the channel's same-origin address from subscriptions, with `/channel/<ID>` as a fallback. `navigateFromGuide` uses that same path and YouTube's channel page metadata for ordinary SPA clicks and preserves modified clicks. Update `aria-current="page"` after navigation and history changes using IDs, handles, or known URLs. Highlight Video Deck while open.
 
 ### Browser checks
+
+Run the [collapsible guide fixture](../tests/browser/guide.html) from the project root to check DOM selectors, CSS visibility, activity markers and deck reattachment without a YouTube account.
+
+```sh
+npm run build
+fixture=$(mktemp -d)
+cp tests/browser/guide.html dist/content/filters.css dist/content/deck-host.css "$fixture/"
+node_modules/.bin/esbuild tests/browser/guide.ts --bundle --outfile="$fixture/guide.js"
+firefox "$fixture/guide.html"
+```
+
+Check that every line says PASS and the report ends with Done. The fixture uses synthetic markup. Verify real navigation, trusted clicks and account-specific layouts on YouTube separately.
 
 With the subscription list already loaded, subscribe on a channel page and create a group from that page. Expand the group in the sidebar and open the Subscriptions tab and the group editor. Check that the new subscription appears without a manual refresh.
 
