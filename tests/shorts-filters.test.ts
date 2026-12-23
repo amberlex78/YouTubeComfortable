@@ -28,8 +28,9 @@ class FakeElement {
 }
 
 describe('Shorts DOM markers and redirect controller', () => {
-    it('marks only exact "Shorts" filter chips and mobile Shorts badges without relying on internal Wiz classes', () => {
+    it('marks only exact "Shorts" / "YouTube Shorts" filter chips and mobile Shorts badges without relying on internal Wiz classes', () => {
         const shortsChip = new FakeElement('chip-view-model', '  Shorts  ');
+        const localizedShortsChip = new FakeElement('chip-view-model', 'YouTube\u00a0Shorts');
         const topicChip = new FakeElement('chip-view-model', 'Running shorts');
         const reusedChip = new FakeElement('yt-chip-cloud-chip-renderer', 'Videos');
         reusedChip.setAttribute('data-ytc-shorts-chip', '');
@@ -38,7 +39,7 @@ describe('Shorts DOM markers and redirect controller', () => {
 
         const root = {
             querySelectorAll(selector: string): FakeElement[] {
-                if (selector === 'chip-view-model') return [shortsChip, topicChip];
+                if (selector === 'chip-view-model') return [shortsChip, localizedShortsChip, topicChip];
                 if (selector === 'yt-chip-cloud-chip-renderer') return [reusedChip];
                 if (selector === 'ytm-thumbnail-overlay-time-status-renderer[data-style="SHORTS"]') {
                     return [mobileBadge];
@@ -50,6 +51,7 @@ describe('Shorts DOM markers and redirect controller', () => {
         syncShortsDomMarkers(root);
 
         expect(shortsChip.hasAttribute('data-ytc-shorts-chip')).toBe(true);
+        expect(localizedShortsChip.hasAttribute('data-ytc-shorts-chip')).toBe(true);
         expect(topicChip.hasAttribute('data-ytc-shorts-chip')).toBe(false);
         expect(reusedChip.hasAttribute('data-ytc-shorts-chip')).toBe(false);
         expect(mobileBadge.hasAttribute('data-ytc-shorts-badge')).toBe(true);
@@ -146,6 +148,9 @@ describe('Shorts DOM markers and redirect controller', () => {
         expect(css).toContain('html[data-ytc-page="history"] ytm-browse *');
         expect(css).toContain('ytd-shorts');
         expect(css).toContain('ytm-shorts');
+        expect(css).toContain('[title*="Shorts" i]');
+        expect(css).toContain('[tab-title*="Shorts" i]');
+        expect(css).toContain('[title="YouTube Shorts" i]');
         expect(css).toContain('ytd-playlist-video-renderer');
         expect(css).toContain('ytd-playlist-panel-video-renderer');
         expect(css).toContain('ytm-shorts-lockup-view-model-v2');

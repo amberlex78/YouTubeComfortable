@@ -2,10 +2,11 @@ import { closestAny, queryAll, YT_SELECTORS } from './selectors';
 
 const SHORTS_CHIP_ATTR = 'data-ytc-shorts-chip';
 const SHORTS_BADGE_ATTR = 'data-ytc-shorts-badge';
+const SHORTS_CHIP_LABEL_RE = /^(?:youtube\s+)?shorts$/i;
 
 export function syncShortsDomMarkers(root: ParentNode = document): void {
     for (const chip of queryAll(root, YT_SELECTORS.shortsFilterChips)) {
-        const isExactShorts = /^shorts$/i.test(chip.textContent?.trim() ?? '');
+        const isExactShorts = SHORTS_CHIP_LABEL_RE.test(chip.textContent?.trim() ?? '');
         if (isExactShorts) {
             chip.setAttribute(SHORTS_CHIP_ATTR, '');
         } else if (chip.hasAttribute(SHORTS_CHIP_ATTR)) {

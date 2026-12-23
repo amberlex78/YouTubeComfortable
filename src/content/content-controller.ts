@@ -115,6 +115,9 @@ function applySettings(settings: ExtensionSettings): void {
     }
 
     syncPageRouteDataset();
+    if (settings.hideShorts) {
+        syncShortsDomMarkers();
+    }
     redirectChannelShortsIfNeeded();
 }
 
