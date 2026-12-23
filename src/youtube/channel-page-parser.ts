@@ -1,9 +1,57 @@
 import type { SubscriptionChannel } from '../shared/types';
 import { getNestedString, safeDecodeHandle } from './json-utils';
 
+export interface ChannelShortsRedirectGuard {
+    base: string;
+    ts: number;
+}
+
+export interface ChannelShortsRedirectDecision {
+    targetPath: string | null;
+    nextGuard: ChannelShortsRedirectGuard | null;
+}
+
 export function getChannelPagePath(pathname: string): string | null {
-    const match = pathname.match(/^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)(?=\/|$)/);
+    const match = pathname.match(/^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)(?=\/|$)/i);
     return match?.[0] ?? null;
+}
+
+export function getChannelShortsBasePath(pathname: string): string | null {
+    const base = getChannelPagePath(pathname);
+    if (!base) return null;
+    const rest = pathname.slice(base.length);
+    return /^\/shorts\/?$/i.test(rest) ? base : null;
+}
+
+export function isChannelShortsRedirectGuard(value: unknown): value is ChannelShortsRedirectGuard {
+    if (!value || typeof value !== 'object') return false;
+    const candidate = value as Record<string, unknown>;
+    return typeof candidate.base === 'string' && typeof candidate.ts === 'number';
+}
+
+export function resolveChannelShortsRedirect(
+    pathname: string,
+    guard: ChannelShortsRedirectGuard | null,
+    now: number,
+    guardWindowMs = 4000
+): ChannelShortsRedirectDecision {
+    const channelBase = getChannelShortsBasePath(pathname);
+    if (!channelBase) {
+        return { targetPath: null, nextGuard: null };
+    }
+
+    if (guard && guard.base === channelBase && now - guard.ts < guardWindowMs) {
+        return { targetPath: null, nextGuard: null };
+    }
+
+    return {
+        targetPath: channelBase,
+        nextGuard: { base: channelBase, ts: now }
+    };
+}
+
+export function isWatchHistoryPath(pathname: string): boolean {
+    return /^\/feed\/history\/?$/i.test(pathname);
 }
 
 export function findChannelIdForPage(

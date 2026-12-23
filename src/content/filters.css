@@ -1,48 +1,83 @@
 /* === 1. YouTube Shorts === */
+/* Пункти меню, вкладки каналу та службові елементи Shorts-сітки приховуємо глобально */
 html:not([data-ytc-hide-shorts="off"]) :is(
-    ytd-guide-entry-renderer:has(
-        a[href="/shorts"],
-        a[href^="/shorts/"],
-        a[title="Shorts"],
-        a[title="YouTube Shorts"],
-        a[title*="Shorts" i]:not([href^="/@"]):not([href^="/channel/"]):not([href^="/c/"]):not([href^="/user/"])
+    ytd-guide-renderer :is(ytd-guide-entry-renderer, yt-list-item-view-model):is(
+        :has(a[href="/shorts"], a[href^="/shorts/"], a[href^="/shorts?"]),
+        :not(:has(a[href]:not([href=""]):not([href="#"]))):is(
+            [title="Shorts" i],
+            [title="YouTube Shorts" i],
+            [aria-label="Shorts" i],
+            [aria-label="YouTube Shorts" i],
+            :has(
+                [title="Shorts" i],
+                [title="YouTube Shorts" i],
+                [aria-label="Shorts" i],
+                [aria-label="YouTube Shorts" i]
+            )
+        )
     ),
-    ytd-mini-guide-entry-renderer:has(
-        a[href="/shorts"],
-        a[href^="/shorts/"],
-        a[title*="Shorts" i]
+    ytd-mini-guide-entry-renderer:is(
+        :has(a[href="/shorts"], a[href^="/shorts/"], a[href^="/shorts?"]),
+        :not(:has(a[href]:not([href=""]):not([href="#"]))):is(
+            [title="Shorts" i],
+            [title="YouTube Shorts" i],
+            [aria-label="Shorts" i],
+            [aria-label="YouTube Shorts" i],
+            :has(
+                [title="Shorts" i],
+                [title="YouTube Shorts" i],
+                [aria-label="Shorts" i],
+                [aria-label="YouTube Shorts" i]
+            )
+        )
     ),
-    ytm-pivot-bar-item-renderer:has(a[href="/shorts"], .pivot-shorts),
-    yt-tab-shape[tab-title*="Shorts" i],
-    [role="tab"][tab-title*="Shorts" i],
-    :is(yt-tab-shape, tp-yt-paper-tab):has(
+    ytm-pivot-bar-item-renderer:is(
+        :has(a[href="/shorts"], a[href^="/shorts/"], a[href^="/shorts?"], .pivot-shorts),
+        :not(:has(a[href]:not([href=""]):not([href="#"]))):has([aria-label="Shorts" i])
+    ),
+    :is(yt-tab-shape, tp-yt-paper-tab, ytm-tab-renderer, [role="tab"]):is(
+        [tab-title="Shorts" i],
+        [aria-label="Shorts" i]
+    ),
+    :is(yt-tab-shape, tp-yt-paper-tab, ytm-tab-renderer):has(
         a[href^="/@"][href$="/shorts"],
+        a[href^="/@"][href$="/shorts/"],
+        a[href^="/@"][href*="/shorts?"],
         a[href^="/channel/"][href$="/shorts"],
-        a[href^="/c/"][href$="/shorts"],
-        a[href^="/user/"][href$="/shorts"]
-    ),
-    ytm-tab-renderer:has(
-        a[href^="/@"][href$="/shorts"],
-        a[href^="/channel/"][href$="/shorts"]
+        a[href^="/channel/"][href$="/shorts/"],
+        a[href^="/channel/"][href*="/shorts?"],
+        a[href^="/c/"][href$="/shorts"]:not([href="/c/shorts" i]),
+        a[href^="/c/"][href$="/shorts/"]:not([href="/c/shorts/" i]),
+        a[href^="/c/"][href*="/shorts?"],
+        a[href^="/user/"][href$="/shorts"]:not([href="/user/shorts" i]),
+        a[href^="/user/"][href$="/shorts/"]:not([href="/user/shorts/" i]),
+        a[href^="/user/"][href*="/shorts?"]
     ),
     ytd-browse[page-subtype="channels"] ytd-rich-grid-renderer:has(
         ytm-shorts-lockup-view-model,
-        [href^="/shorts/"]
+        ytm-shorts-lockup-view-model-v2,
+        a[href^="/shorts/"],
+        [overlay-style="SHORTS"]
     ):not(:has(
-        ytd-rich-item-renderer:not(:has(ytm-shorts-lockup-view-model, [href^="/shorts/"]))
-    )) :is(ytd-continuation-item-renderer, #header),
-    :is(
-        yt-chip-cloud-chip-renderer,
-        ytm-chip-cloud-chip-renderer,
-        chip-view-model
-    ):has([title*="Shorts" i], [aria-label*="Shorts" i])
+        ytd-rich-item-renderer:not(:has(
+            ytm-shorts-lockup-view-model,
+            ytm-shorts-lockup-view-model-v2,
+            a[href^="/shorts/"],
+            [overlay-style="SHORTS"]
+        ))
+    )) :is(ytd-continuation-item-renderer, #header)
 ) {
     display: none !important;
 }
 
 /* YouTube кешує зміщення спільної лінії. Прив'язуємо її до активної
    вкладки в обох станах фільтра, щоб і повернення Shorts не зсувало лінію. */
-yt-tab-group-shape:has(yt-tab-shape[tab-title*="Shorts" i], yt-tab-shape a[href$="/shorts"]) {
+yt-tab-group-shape:has(
+    yt-tab-shape[tab-title="Shorts" i],
+    yt-tab-shape a[href$="/shorts"],
+    yt-tab-shape a[href$="/shorts/"],
+    yt-tab-shape a[href*="/shorts?"]
+) {
     &:has(yt-tab-shape[aria-selected="true"] .ytTabShapeTabSelected) > .tabGroupShapeSlider {
         display: none !important;
     }
@@ -57,30 +92,147 @@ yt-tab-group-shape:has(yt-tab-shape[tab-title*="Shorts" i], yt-tab-shape a[href$
     }
 }
 
-/* В історії переглядів («Усі») залишаємо переглянуті Shorts, щоб їх можна було відкрити за /shorts/<id> */
+/* Чіпи-фільтри, цілі полиці Shorts, картки у змішаних добірках/плейлістах/сповіщеннях і посилання —
+   приховуємо всюди, крім історії переглядів і плеєра конкретного Short (/shorts/<id>). */
 html:not([data-ytc-hide-shorts="off"]) :is(
+    /* Чіпи та фільтри пошуку «Shorts» */
+    [data-ytc-shorts-chip],
+    :is(
+        yt-chip-cloud-chip-renderer,
+        ytm-chip-cloud-chip-renderer,
+        chip-view-model,
+        ytd-search-filter-renderer
+    ):has(
+        [title="Shorts" i],
+        [aria-label="Shorts" i],
+        a[href*="&sp=EgIYAQ"]
+    ),
+    /* Спеціалізовані полиці Shorts */
     ytd-reel-shelf-renderer,
-    ytd-rich-shelf-renderer:has([href*="/shorts/"], ytm-shorts-lockup-view-model),
     ytm-reel-shelf-renderer,
-    [href^="/shorts/"],
+    ytd-rich-shelf-renderer[is-shorts],
+    ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], ytd-reel-shelf-renderer),
+    ytm-rich-section-renderer:has(ytm-reel-shelf-renderer),
+    /* Універсальні полиці та секції — ховаємо повністю лише якщо в них немає звичайних відео/плейлістів/дописів/каналів */
+    :is(
+        ytd-rich-section-renderer,
+        ytd-rich-shelf-renderer,
+        ytd-shelf-renderer,
+        grid-shelf-view-model,
+        ytd-rich-grid-group,
+        ytm-rich-section-renderer,
+        ytm-shelf-renderer
+    ):has(
+        a[href^="/shorts/"],
+        a[href^="/shorts?"],
+        ytm-shorts-lockup-view-model,
+        ytm-shorts-lockup-view-model-v2,
+        ytd-reel-item-renderer,
+        ytm-reel-item-renderer,
+        [overlay-style="SHORTS"],
+        [data-ytc-shorts-badge]
+    ):not(:has(
+        a[href^="/watch"]:not(:has([overlay-style="SHORTS"], [data-ytc-shorts-badge])),
+        a[href^="/post/"],
+        ytd-playlist-renderer,
+        ytd-grid-playlist-renderer,
+        ytm-compact-playlist-renderer,
+        yt-lockup-view-model:has(a[href^="/playlist?"]),
+        ytd-channel-renderer,
+        ytd-grid-channel-renderer,
+        ytm-compact-channel-renderer
+    )),
+    ytd-item-section-renderer:has(
+        > #contents > :is(
+            ytd-reel-shelf-renderer,
+            ytd-rich-shelf-renderer,
+            ytd-shelf-renderer,
+            grid-shelf-view-model
+        ):has(
+            a[href^="/shorts/"],
+            a[href^="/shorts?"],
+            ytm-shorts-lockup-view-model,
+            ytm-shorts-lockup-view-model-v2,
+            ytd-reel-item-renderer,
+            [overlay-style="SHORTS"],
+            [data-ytc-shorts-badge]
+        )
+    ):not(:has(
+        a[href^="/watch"]:not(:has([overlay-style="SHORTS"], [data-ytc-shorts-badge])),
+        a[href^="/post/"],
+        ytd-playlist-renderer,
+        ytd-grid-playlist-renderer,
+        yt-lockup-view-model:has(a[href^="/playlist?"]),
+        ytd-channel-renderer,
+        ytd-grid-channel-renderer,
+        > #contents > :not(
+            ytd-reel-shelf-renderer,
+            ytd-rich-shelf-renderer,
+            ytd-shelf-renderer,
+            grid-shelf-view-model,
+            ytd-continuation-item-renderer,
+            [hidden]
+        )
+    )),
+    /* Окремі картки Shorts (стрічки, пошук, рекомендації, змішані полиці, плейлісти, сповіщення) */
     ytd-reel-item-renderer,
     ytm-reel-item-renderer,
     ytm-shorts-lockup-view-model,
+    ytm-shorts-lockup-view-model-v2,
     :is(
-        ytm-rich-section-renderer,
-        grid-shelf-view-model,
-        ytd-rich-grid-group,
         ytd-rich-item-renderer,
+        ytd-rich-grid-media,
+        ytd-rich-grid-slim-media,
         ytd-video-renderer,
         ytd-grid-video-renderer,
         ytd-compact-video-renderer,
+        ytd-playlist-video-renderer,
+        ytd-playlist-panel-video-renderer,
+        ytd-notification-renderer,
         yt-lockup-view-model,
         ytm-rich-item-renderer,
         ytm-video-with-context-renderer,
         ytm-grid-video-renderer,
-        ytd-notification-renderer
-    ):has([href^="/shorts/"], ytm-shorts-lockup-view-model)
-):not(ytd-browse[page-subtype="history"] *) {
+        ytm-compact-video-renderer,
+        ytm-playlist-video-renderer,
+        ytm-playlist-panel-video-renderer
+    ):is(
+        :has(
+            ytm-shorts-lockup-view-model,
+            ytm-shorts-lockup-view-model-v2,
+            [overlay-style="SHORTS"],
+            badge-shape[class*="shorts" i],
+            [data-ytc-shorts-badge]
+        ),
+        :has(
+            a[href^="/shorts/"],
+            a[href^="/shorts?"],
+            a[href^="https://www.youtube.com/shorts/"],
+            a[href^="https://m.youtube.com/shorts/"]
+        ):not(:has(
+            a#thumbnail[href^="/watch"],
+            a.yt-lockup-view-model__content-image[href^="/watch"]
+        ))
+    ),
+    /* Окремі посилання на Shorts */
+    a[href="/shorts"],
+    a[href^="/shorts/"],
+    a[href^="/shorts?"],
+    a[href^="https://www.youtube.com/shorts/"],
+    a[href^="https://m.youtube.com/shorts/"]
+):not(
+    ytd-browse[page-subtype="history"] *,
+    [tab-identifier="FEhistory"] *,
+    html[data-ytc-page="history"] ytm-browse *,
+    ytd-shorts,
+    ytd-shorts *,
+    ytm-shorts,
+    ytm-shorts *,
+    ytm-reel-watch-renderer,
+    ytm-reel-watch-renderer *,
+    shorts-page,
+    shorts-page *
+) {
     display: none !important;
 }
 

@@ -7,72 +7,86 @@ import {
 import { loadSettings, subscribeSettings, updateLocale } from '../shared/storage';
 import type { ExtensionSettings } from '../shared/types';
 import { setChannelFeaturedVideoHidden } from '../youtube/channel-featured-video';
+import {
+    type ChannelShortsRedirectGuard,
+    getChannelShortsBasePath,
+    isChannelShortsRedirectGuard,
+    isWatchHistoryPath,
+    resolveChannelShortsRedirect
+} from '../youtube/channel-page-parser';
+import { observeShortsDomMarkers, syncShortsDomMarkers } from '../youtube/shorts-filters';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
-const CHANNEL_SHORTS_PATH_RE = /^(\/(?:@[^/]+|(?:channel|c|user)\/[^/]+))\/shorts\/?$/i;
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
-
-interface RedirectGuard {
-    base: string;
-    ts: number;
-    stage: number;
-}
+const IN_FLIGHT_REDIRECT_TTL_MS = 1500;
 
 let currentSettings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 let settingsLoaded = false;
+let inFlightRedirect: { path: string; ts: number } | null = null;
 
-function isRedirectGuard(value: unknown): value is RedirectGuard {
-    if (!value || typeof value !== 'object') {
-        return false;
+function syncPageRouteDataset(): void {
+    const root = document.documentElement;
+    if (!root) return;
+
+    if (isWatchHistoryPath(window.location.pathname)) {
+        root.dataset.ytcPage = 'history';
+    } else {
+        delete root.dataset.ytcPage;
     }
-    const candidate = value as Record<string, unknown>;
-    return (
-        typeof candidate.base === 'string' &&
-        typeof candidate.ts === 'number' &&
-        typeof candidate.stage === 'number'
-    );
+}
+
+function readRedirectGuard(): ChannelShortsRedirectGuard | null {
+    try {
+        const rawGuard = window.sessionStorage.getItem(REDIRECT_GUARD_KEY);
+        if (!rawGuard) return null;
+        const parsed: unknown = JSON.parse(rawGuard);
+        return isChannelShortsRedirectGuard(parsed) ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeRedirectGuard(guard: ChannelShortsRedirectGuard): void {
+    try {
+        window.sessionStorage.setItem(REDIRECT_GUARD_KEY, JSON.stringify(guard));
+    } catch {
+        // Ігноруємо помилки доступу до sessionStorage
+    }
 }
 
 export function redirectChannelShortsIfNeeded(): boolean {
+    const pathname = window.location.pathname;
+    if (!getChannelShortsBasePath(pathname)) {
+        inFlightRedirect = null;
+        return false;
+    }
+
     if (!settingsLoaded || !currentSettings.hideShorts) {
         return false;
     }
 
-    const match = window.location.pathname.match(CHANNEL_SHORTS_PATH_RE);
-    if (!match) {
+    const now = Date.now();
+    if (
+        inFlightRedirect &&
+        inFlightRedirect.path === pathname &&
+        now - inFlightRedirect.ts < IN_FLIGHT_REDIRECT_TTL_MS
+    ) {
         return false;
     }
 
-    const channelBase = match[1];
-    const now = Date.now();
-    let targetPath = `${channelBase}/videos`;
-
-    try {
-        const rawGuard = window.sessionStorage.getItem(REDIRECT_GUARD_KEY);
-        if (rawGuard) {
-            const guard: unknown = JSON.parse(rawGuard);
-            if (isRedirectGuard(guard) && guard.base === channelBase && now - guard.ts < 4000) {
-                if (guard.stage === 1) {
-                    targetPath = channelBase;
-                    window.sessionStorage.setItem(
-                        REDIRECT_GUARD_KEY,
-                        JSON.stringify({ base: channelBase, ts: now, stage: 2 })
-                    );
-                    window.location.replace(targetPath);
-                    return true;
-                }
-                return false;
-            }
-        }
-
-        window.sessionStorage.setItem(
-            REDIRECT_GUARD_KEY,
-            JSON.stringify({ base: channelBase, ts: now, stage: 1 })
-        );
-    } catch {
-        // Ігноруємо помилки доступу до sessionStorage
+    const { targetPath, nextGuard } = resolveChannelShortsRedirect(
+        pathname,
+        readRedirectGuard(),
+        now
+    );
+    if (!targetPath) {
+        return false;
     }
 
+    if (nextGuard) {
+        writeRedirectGuard(nextGuard);
+    }
+    inFlightRedirect = { path: pathname, ts: now };
     window.location.replace(targetPath);
     return true;
 }
@@ -100,6 +114,7 @@ function applySettings(settings: ExtensionSettings): void {
         }
     }
 
+    syncPageRouteDataset();
     redirectChannelShortsIfNeeded();
 }
 
@@ -113,25 +128,39 @@ export function initContentController(): void {
 
     if (document.documentElement) {
         syncStoredLocale();
+        syncPageRouteDataset();
     } else {
-        document.addEventListener('DOMContentLoaded', syncStoredLocale, { once: true });
+        document.addEventListener(
+            'DOMContentLoaded',
+            () => {
+                syncStoredLocale();
+                syncPageRouteDataset();
+            },
+            { once: true }
+        );
     }
+
+    observeShortsDomMarkers();
+
+    const handleNavigation = (): void => {
+        syncPageRouteDataset();
+        syncShortsDomMarkers();
+        redirectChannelShortsIfNeeded();
+    };
 
     onYtNavigation({
         onNavigateStart: () => {
+            syncPageRouteDataset();
             if (!redirectChannelShortsIfNeeded()) {
-                requestAnimationFrame(redirectChannelShortsIfNeeded);
+                requestAnimationFrame(() => {
+                    syncPageRouteDataset();
+                    redirectChannelShortsIfNeeded();
+                });
             }
         },
-        onPageDataUpdated: () => {
-            redirectChannelShortsIfNeeded();
-        },
-        onNavigateFinish: () => {
-            redirectChannelShortsIfNeeded();
-        },
-        onHistoryStateChange: () => {
-            redirectChannelShortsIfNeeded();
-        }
+        onPageDataUpdated: handleNavigation,
+        onNavigateFinish: handleNavigation,
+        onHistoryStateChange: handleNavigation
     });
 
     void loadSettings().then(applySettings);

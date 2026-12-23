@@ -8,7 +8,8 @@ export const YT_SELECTORS = Object.freeze({
     miniGuideItems: ['ytd-mini-guide-renderer #items'],
     guideShortcuts: [':scope > :is(ytd-guide-entry-renderer, yt-list-item-view-model)'],
     miniGuideShortcuts: [
-        ':scope > ytd-mini-guide-entry-renderer:has(a[href="/"], a[href^="/?"], a[href^="/shorts"])'
+        ':scope > ytd-mini-guide-entry-renderer:has(a[href="/"], a[href^="/?"], a[href^="/shorts"])',
+        ':scope > ytd-mini-guide-entry-renderer:not(:has(a[href]:not([href=""]):not([href="#"]))):is([aria-label="Shorts" i], [aria-label="YouTube Shorts" i], :has([title="Shorts" i], [title="YouTube Shorts" i]))'
     ],
     guideSubscriptions: [
         'ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(> #header a[href="/feed/subscriptions"], > #header a[href^="/feed/subscriptions?"])'
@@ -91,11 +92,22 @@ export const YT_SELECTORS = Object.freeze({
     ],
     deckExitClickTargets: [
         'ytd-guide-renderer :is(ytd-guide-entry-renderer, yt-list-item-view-model):has(a[href^="/"])',
+        'ytd-guide-renderer :is(ytd-guide-entry-renderer, yt-list-item-view-model):not(:has(a[href]:not([href=""]):not([href="#"]))):is([title="Shorts" i], [aria-label="Shorts" i], :has([title="Shorts" i], [aria-label="Shorts" i]))',
         'ytd-mini-guide-entry-renderer:has(a[href^="/"])',
+        'ytd-mini-guide-entry-renderer:not(:has(a[href]:not([href=""]):not([href="#"]))):is([aria-label="Shorts" i], :has([title="Shorts" i], [aria-label="Shorts" i]))',
         'ytd-popup-container yt-list-item-view-model',
         'ytd-topbar-logo-renderer',
         'a#logo',
         'ytd-notification-renderer'
+    ],
+    shortsFilterChips: [
+        'yt-chip-cloud-chip-renderer',
+        'ytm-chip-cloud-chip-renderer',
+        'chip-view-model',
+        'ytd-search-filter-renderer'
+    ],
+    mobileShortsThumbnailBadges: [
+        'ytm-thumbnail-overlay-time-status-renderer[data-style="SHORTS"]'
     ],
     mastheadContainers: [
         'ytd-masthead',

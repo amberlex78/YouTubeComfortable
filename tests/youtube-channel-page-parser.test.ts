@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { findChannelIdForPage, getChannelPagePath, parseChannelPageId } from '../src/youtube/channel-page-parser';
+import {
+    findChannelIdForPage,
+    getChannelPagePath,
+    getChannelShortsBasePath,
+    isChannelShortsRedirectGuard,
+    isWatchHistoryPath,
+    parseChannelPageId,
+    resolveChannelShortsRedirect
+} from '../src/youtube/channel-page-parser';
 
 const page = JSON.parse(readFileSync(new URL('./fixtures/channel-page-wiz.json', import.meta.url), 'utf8'));
 
@@ -40,5 +48,51 @@ describe('channel page identity', () => {
         expect(parseChannelPageId(null)).toBe('');
         expect(parseChannelPageId({ header: page.header })).toBe('');
         expect(parseChannelPageId({ metadata: { channelMetadataRenderer: { externalId: '@TubeGuruji' } } })).toBe('');
+    });
+
+    it.each([
+        ['/@TubeGuruji/shorts', '/@TubeGuruji'],
+        ['/@TubeGuruji/shorts/', '/@TubeGuruji'],
+        ['/@shorts/shorts', '/@shorts'],
+        ['/channel/UC33Tc4FCgd_to314_b2hNTg/shorts', '/channel/UC33Tc4FCgd_to314_b2hNTg'],
+        ['/c/example/shorts', '/c/example'],
+        ['/c/shorts/shorts', '/c/shorts'],
+        ['/user/shorts/shorts/', '/user/shorts'],
+        ['/@shorts', null],
+        ['/c/shorts', null],
+        ['/user/shorts', null],
+        ['/@TubeGuruji/videos', null],
+        ['/shorts/abc123XYZ', null],
+        ['/feed/history', null]
+    ])('identifies channel Shorts tab route %s -> %s', (pathname, expected) => {
+        expect(getChannelShortsBasePath(pathname)).toBe(expected);
+    });
+
+    it('redirects channel Shorts tab straight to the channel root and prevents redirect loops', () => {
+        const first = resolveChannelShortsRedirect('/@Creator/shorts', null, 1_000);
+        expect(first).toEqual({
+            targetPath: '/@Creator',
+            nextGuard: { base: '/@Creator', ts: 1_000 }
+        });
+
+        // Bounce back within 4 s stops redirecting so it never loops
+        const halted = resolveChannelShortsRedirect('/@Creator/shorts', first.nextGuard, 2_500);
+        expect(halted).toEqual({ targetPath: null, nextGuard: null });
+
+        // Guard expires after 4 s or for another channel
+        expect(resolveChannelShortsRedirect('/@Creator/shorts', first.nextGuard, 6_000).targetPath)
+            .toBe('/@Creator');
+        expect(resolveChannelShortsRedirect('/@Other/shorts', first.nextGuard, 1_500).targetPath)
+            .toBe('/@Other');
+    });
+
+    it('validates redirect guards and watch history paths', () => {
+        expect(isChannelShortsRedirectGuard({ base: '/@a', ts: 1 })).toBe(true);
+        expect(isChannelShortsRedirectGuard({ base: '/@a', ts: '1' })).toBe(false);
+        expect(isChannelShortsRedirectGuard(null)).toBe(false);
+
+        expect(isWatchHistoryPath('/feed/history')).toBe(true);
+        expect(isWatchHistoryPath('/feed/history/')).toBe(true);
+        expect(isWatchHistoryPath('/feed/subscriptions')).toBe(false);
     });
 });
