@@ -1,21 +1,17 @@
 /* === 1. YouTube Shorts === */
-/* Ярлик без адреси стоїть одразу після головної. Вкладені секції не чіпаємо. */
 html:not([data-ytc-hide-shorts="off"]) :is(
-    ytd-guide-renderer #sections > ytd-guide-section-renderer,
-    ytd-mini-guide-renderer
-) > #items > :has(a[href="/"], a[href^="/?"])
-    + :is(ytd-guide-entry-renderer, yt-list-item-view-model, ytd-mini-guide-entry-renderer):has(
-        a:not([href]), a[href=""], a[href="#"]
+    ytd-guide-entry-renderer:has(
+        a[href="/shorts"],
+        a[href^="/shorts/"],
+        a[title="Shorts"],
+        a[title="YouTube Shorts"],
+        a[title*="Shorts" i]:not([href^="/@"]):not([href^="/channel/"]):not([href^="/c/"]):not([href^="/user/"])
     ),
-html:not([data-ytc-hide-shorts="off"]) :is(
-    ytd-guide-entry-renderer,
-    ytd-mini-guide-entry-renderer,
-    ytd-guide-renderer yt-list-item-view-model
-):has(a[href="/shorts"], a[href^="/shorts/"], a[href^="/shorts?"]) {
-    display: none !important;
-}
-
-html:not([data-ytc-hide-shorts="off"]) :is(
+    ytd-mini-guide-entry-renderer:has(
+        a[href="/shorts"],
+        a[href^="/shorts/"],
+        a[title*="Shorts" i]
+    ),
     ytm-pivot-bar-item-renderer:has(a[href="/shorts"], .pivot-shorts),
     yt-tab-shape[tab-title*="Shorts" i],
     [role="tab"][tab-title*="Shorts" i],
@@ -29,10 +25,12 @@ html:not([data-ytc-hide-shorts="off"]) :is(
         a[href^="/@"][href$="/shorts"],
         a[href^="/channel/"][href$="/shorts"]
     ),
-    /* Поки вкладка Shorts переходить до Videos, прибираємо сортування та підвантаження. */
-    ytd-browse[page-subtype="channels"]:has(yt-tab-shape[tab-title="Shorts"][aria-selected="true"])
-        ytd-rich-grid-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"]))
-        :is(#header, ytd-continuation-item-renderer),
+    ytd-browse[page-subtype="channels"] ytd-rich-grid-renderer:has(
+        ytm-shorts-lockup-view-model,
+        [href^="/shorts/"]
+    ):not(:has(
+        ytd-rich-item-renderer:not(:has(ytm-shorts-lockup-view-model, [href^="/shorts/"]))
+    )) :is(ytd-continuation-item-renderer, #header),
     :is(
         yt-chip-cloud-chip-renderer,
         ytm-chip-cloud-chip-renderer,
