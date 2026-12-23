@@ -27,7 +27,7 @@ function openChannel(pathname: string) {
     });
     const actions = { children: [{}], getClientRects: () => [{}], querySelectorAll: () => [] };
     const browse = { getClientRects: () => [{}], querySelectorAll: () => [actions] };
-    vi.stubGlobal('document', { querySelectorAll: () => [browse] });
+    vi.stubGlobal('document', { documentElement: { dataset: {} }, querySelectorAll: () => [browse] });
     const onChange = vi.fn();
     observeYouTubeChannelPage(onChange);
     return onChange;
@@ -56,4 +56,17 @@ it('fetches the canonical channel ID once for a handle missing from the cache', 
 
     expect(fetchYouTubeInitialPage).toHaveBeenCalledExactlyOnceWith('/@unknown');
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id, loading: false }));
+});
+
+it('ignores laid-out channel actions under the deck until the channel is revealed', async () => {
+    const onChange = openChannel('/channel/' + id);
+    document.documentElement.dataset.ytcDeckPage = 'open';
+    await vi.runAllTimersAsync();
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(fetchYouTubeInitialPage).not.toHaveBeenCalled();
+
+    delete document.documentElement.dataset.ytcDeckPage;
+    window.dispatchEvent(new Event('yt-navigate-finish'));
+    await vi.runAllTimersAsync();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id }));
 });

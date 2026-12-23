@@ -110,6 +110,9 @@ html[data-ytc-column-min-width="380px"] #yt-comfortable-page-host {
 }
 
 html[data-ytc-deck-page="open"] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+
     /* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з усіх інших активних пунктів YouTube */
     & ytd-guide-collapsible-section-entry-renderer #header:not(:hover) {
         &,
@@ -151,18 +154,22 @@ html[data-ytc-deck-page="open"] {
         max-height: var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)) !important;
     }
 
-    & ytd-page-manager#page-manager {
+    /* Зберігаємо розміри сторінки для SPA, навіть коли вона під Відеодекою. */
+    & :is(#page-manager, #content):has(> #yt-comfortable-page-host) {
+        position: relative;
         margin-top: var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)) !important;
 
         & > :not(#yt-comfortable-page-host) {
-            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
         }
     }
 
     & #yt-comfortable-page-host {
         display: block;
-        width: 100%;
-        min-height: calc(100vh - var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)));
+        position: absolute;
+        inset: 0 0 auto;
+        height: calc(100vh - var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)));
     }
 }
 

@@ -12,6 +12,10 @@ export const MINI_GUIDE_ENTRY_ID = 'yt-comfortable-mini-guide-entry';
 export const PAGE_HOST_ID = 'yt-comfortable-page-host';
 export const DECK_HASH = '#ytc-deck';
 
+// Native shortcuts may target the current page and never start a SPA navigation.
+const SHORTCUT_FALLBACK_MS = 500;
+const NAVIGATION_TIMEOUT_MS = 10_000;
+
 type NavType = 'guide' | 'mini-guide';
 
 export interface DeckHostBridgeOptions {
@@ -81,6 +85,20 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let previousScrollY = 0;
     let rafPending = false;
     let started = false;
+    let pendingExit: number | undefined;
+
+    function cancelPendingExit(): void {
+        if (pendingExit === undefined) return;
+        window.clearTimeout(pendingExit);
+        pendingExit = undefined;
+    }
+
+    // Keep the previous YouTube page hidden until the destination is rendered.
+    function deferExit(timeout: number): void {
+        if (!isPageOpen()) return;
+        cancelPendingExit();
+        pendingExit = window.setTimeout(() => closeDeckPage(), timeout);
+    }
 
     function isPageOpen(): boolean {
         return document.documentElement.dataset.ytcDeckPage === 'open';
@@ -161,6 +179,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     }
 
     function openDeckPage({ updateHistory = true }: { updateHistory?: boolean } = {}): void {
+        cancelPendingExit();
         if (!ensurePageHost()) {
             return;
         }
@@ -189,6 +208,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             return;
         }
 
+        cancelPendingExit();
         options.onBeforeClose?.();
         delete document.documentElement.dataset.ytcDeckPage;
         updateNavActiveState();
@@ -249,20 +269,24 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         const syncDeckWithHash = (): void => {
             if (window.location.hash === DECK_HASH) {
                 openDeckPage({ updateHistory: false });
-            } else {
+            } else if (pendingExit === undefined) {
                 closeDeckPage({ clearHash: false });
             }
         };
 
         onYtNavigation({
-            onNavigateStart: () => {
-                closeDeckPage({ clearHash: false });
-            },
+            onNavigateStart: () => deferExit(NAVIGATION_TIMEOUT_MS),
             onHistoryStateChange: () => {
                 syncDeckWithHash();
                 scheduleSidebarCheck();
             },
             onNavigateFinish: () => {
+                const exit = pendingExit;
+                if (exit !== undefined) {
+                    requestAnimationFrame(() => {
+                        if (pendingExit === exit) closeDeckPage();
+                    });
+                }
                 scheduleSidebarCheck();
             },
             onGuideHover: () => {
@@ -273,7 +297,8 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         document.addEventListener(
             'click',
             (event: MouseEvent) => {
-                if (!event.isTrusted || !isPageOpen()) {
+                if (!event.isTrusted || !isPageOpen() || event.button !== 0
+                    || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
                     return;
                 }
                 const target = event.target;
@@ -284,7 +309,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
                     return;
                 }
                 if (closestAny(target, YT_SELECTORS.deckExitClickTargets)) {
-                    closeDeckPage();
+                    deferExit(SHORTCUT_FALLBACK_MS);
                 }
             },
             true
@@ -301,7 +326,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
                     target instanceof Element &&
                     closestAny(target, YT_SELECTORS.mastheadContainers)
                 ) {
-                    closeDeckPage();
+                    deferExit(SHORTCUT_FALLBACK_MS);
                 }
             },
             true

@@ -22,6 +22,11 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
 
     function sync(): void {
         if (navigating) return;
+        // Covered controls retain their layout boxes under the deck.
+        if (document.documentElement.dataset.ytcDeckPage === 'open') {
+            onChange(null);
+            return;
+        }
         const watch = location.pathname === '/watch';
         const owner = watch ? queryAll(document, YT_SELECTORS.watchOwner)
             .find((element) => element.getClientRects().length > 0) : undefined;
