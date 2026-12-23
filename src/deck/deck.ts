@@ -67,6 +67,7 @@ import { createDeckToast } from './ui/toast';
 import { createGroupsPanel } from './ui/groups-panel';
 import type { SaveGroupOutcome } from './ui/group-form';
 import { iconMarkup } from './ui/icons';
+import { isolateKeyEvents } from './ui/modal-focus';
 
 const DECK_TAB_ORDER = ['feeds', 'channels', 'groups'] as const;
 type DeckTabId = (typeof DECK_TAB_ORDER)[number];
@@ -104,6 +105,7 @@ function mountDeckShadowUi(
 
     const wrapper = document.createElement('div');
     wrapper.className = 'deck-root';
+    isolateKeyEvents(wrapper);
     wrapper.innerHTML = `
         <header class="deck-topbar">
             <div class="deck-tabs" role="tablist" aria-label="${msg.tabsAriaLabel}">
@@ -148,6 +150,7 @@ function mountDeckShadowUi(
 
     const runtimeFeeds = new Map<string, ColumnRuntimeFeed>();
     let currentState = createEmptyDeckState();
+    let receivedDeckUpdate = false;
     let signedOut = isYtSignedOut();
     let activeTab: DeckTabId = signedOut ? 'channels' : 'feeds';
     let channelsLoadToken = 0;
@@ -324,6 +327,7 @@ function mountDeckShadowUi(
                 }
                 return next;
             });
+            receivedDeckUpdate = true;
             applyDeckState(updated);
         } catch (err) {
             if (isContextInvalidatedError(err)) {
@@ -393,9 +397,10 @@ function mountDeckShadowUi(
         await updateDeck((state) => deleteChannelGroup(state, id), msg.groupSaveError);
     }
 
-    async function handleSetMembership(groupId: string, channel: SubscriptionChannel, member: boolean): Promise<void> {
+    async function handleSetMembership(groupId: string, channel: SubscriptionChannel, member: boolean): Promise<boolean> {
         const id = getCanonicalChannelId(channel);
-        if (id) await updateDeck((state) => setChannelGroupMembership(state, groupId, id, member), msg.groupSaveError);
+        if (!id) return false;
+        return Boolean(await updateDeck((state) => setChannelGroupMembership(state, groupId, id, member), msg.groupSaveError));
     }
 
     function applySubscriptionsResult(result: FetchSubscriptionsResult): void {
@@ -509,6 +514,7 @@ function mountDeckShadowUi(
     ): Promise<DeckState | null> {
         try {
             const updated = await mutateDeckState(mutator);
+            receivedDeckUpdate = true;
             applyDeckState(updated);
             return updated;
         } catch (err) {
@@ -604,7 +610,9 @@ function mountDeckShadowUi(
         onSelectChannel: (channel) => {
             void handleSelectChannel(channel);
         },
-        onToggleGroupChannel: handleSetMembership
+        onToggleGroupChannel: async (groupId, channel, selected) => {
+            await handleSetMembership(groupId, channel, selected);
+        }
     });
 
     closeDeckOverlays = () => {
@@ -665,6 +673,7 @@ function mountDeckShadowUi(
     });
 
     subscribeDeckState((persistedState) => {
+        receivedDeckUpdate = true;
         applyDeckState(persistedState);
     });
 
@@ -688,7 +697,7 @@ function mountDeckShadowUi(
 
     void loadDeckState()
         .then((initialState) => {
-            applyDeckState(initialState);
+            if (!receivedDeckUpdate) applyDeckState(initialState);
         })
         .catch((err) => {
             if (isContextInvalidatedError(err)) {

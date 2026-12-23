@@ -188,8 +188,15 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                         channelId: 'UC_THIRD',
                         title: 'Третій канал',
                         handle: '@third',
-                        avatar: '',
+                        avatar: 'javascript:alert(1)',
                         url: 'https://www.youtube.com/channel/UC_THIRD'
+                    },
+                    {
+                        channelId: 'UC_UNSAFE_URL',
+                        title: 'Unsafe URL',
+                        handle: '@unsafe',
+                        avatar: 'http://insecure.example/avatar.jpg',
+                        url: 'javascript:void(0)'
                     }
                 ]
             });
@@ -215,6 +222,13 @@ describe('storage-schema (ytc_settings v1 & ytc_deck v1)', () => {
                     handle: '@third',
                     avatar: '',
                     url: 'https://www.youtube.com/channel/UC_THIRD'
+                },
+                {
+                    channelId: 'UC_UNSAFE_URL',
+                    title: 'Unsafe URL',
+                    handle: '@unsafe',
+                    avatar: '',
+                    url: ''
                 }
             ]);
         });

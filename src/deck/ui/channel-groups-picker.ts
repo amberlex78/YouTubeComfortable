@@ -7,7 +7,7 @@ interface PickerOptions {
     locale: SupportedLocale;
     channelId: string;
     isMember: (group: DeckChannelGroup) => boolean;
-    onAdd: (groupId: string) => void;
+    onAdd: (groupId: string) => Promise<boolean>;
     onCreate: (name: string) => Promise<SaveGroupOutcome>;
     onLayoutChange: () => void;
     onClose: () => void;
@@ -17,10 +17,7 @@ export function createChannelGroupsPicker(options: PickerOptions) {
     const picker = createChannelGroupPicker({
         ...options,
         mode: 'add',
-        onMembership: async (groupId) => {
-            options.onAdd(groupId);
-            return true;
-        }
+        onMembership: (groupId) => options.onAdd(groupId)
     });
 
     return {

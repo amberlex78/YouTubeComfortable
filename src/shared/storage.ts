@@ -43,30 +43,45 @@ function subscribeLocalKey(
     };
 }
 
+const SETTINGS_LOCK_NAME = 'ytc_settings_write';
+const DECK_LOCK_NAME = 'ytc_deck_write';
+
+async function withCrossTabLock<T>(lockName: string, task: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (locks && typeof locks.request === 'function') {
+        return await locks.request(lockName, task);
+    }
+    return task();
+}
+
 function enqueueSettingsMutation(
     mutator: (current: SettingsState) => SettingsState
 ): Promise<SettingsState> {
     const nextOperation = settingsWriteChain
         .catch(() => undefined)
-        .then(async () => {
+        .then(() => withCrossTabLock(SETTINGS_LOCK_NAME, async () => {
             const result = await chrome.storage.local.get(STORAGE_KEYS.settings);
             const rawEntry = result[STORAGE_KEYS.settings];
             const current = parseStoredSettingsState(rawEntry);
             const next = mutator(current);
+            const serialized = serializeSettings(next.settings, next.locale);
 
             if (
                 isCanonicalSettingsEnvelope(rawEntry) &&
-                next.locale === current.locale &&
-                areSettingsEqual(next.settings, current.settings)
+                serialized.locale === current.locale &&
+                areSettingsEqual(serialized.settings, current.settings)
             ) {
                 return current;
             }
 
             await chrome.storage.local.set({
-                [STORAGE_KEYS.settings]: serializeSettings(next.settings, next.locale)
+                [STORAGE_KEYS.settings]: serialized
             });
-            return next;
-        });
+            return {
+                settings: serialized.settings,
+                locale: serialized.locale
+            };
+        }));
 
     settingsWriteChain = nextOperation;
     return nextOperation;
@@ -131,7 +146,7 @@ export function mutateDeckState(
 ): Promise<DeckState> {
     const nextOperation = deckWriteChain
         .catch(() => undefined)
-        .then(async () => {
+        .then(() => withCrossTabLock(DECK_LOCK_NAME, async () => {
             const result = await chrome.storage.local.get(STORAGE_KEYS.deck);
             const rawEntry = result[STORAGE_KEYS.deck];
             const current = parseStoredDeckState(rawEntry);
@@ -147,7 +162,7 @@ export function mutateDeckState(
             });
             const { version: _version, ...saved } = serialized;
             return saved;
-        });
+        }));
 
     deckWriteChain = nextOperation;
     return nextOperation;

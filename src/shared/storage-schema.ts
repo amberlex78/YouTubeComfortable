@@ -83,6 +83,21 @@ export function serializeSettings(
     };
 }
 
+function sanitizeHttpsUrl(raw: unknown): string {
+    if (typeof raw !== 'string') {
+        return '';
+    }
+    const trimmed = raw.trim();
+    if (!trimmed || !URL.canParse(trimmed)) {
+        return '';
+    }
+    try {
+        return new URL(trimmed).protocol === 'https:' ? trimmed : '';
+    } catch {
+        return '';
+    }
+}
+
 function parseColumn(rawColumn: unknown): DeckColumnConfig | null {
     if (!isPlainObject(rawColumn)) {
         return null;
@@ -97,8 +112,8 @@ function parseColumn(rawColumn: unknown): DeckColumnConfig | null {
         channelId,
         title: typeof rawColumn.title === 'string' ? rawColumn.title : '',
         handle: typeof rawColumn.handle === 'string' ? rawColumn.handle : '',
-        avatar: typeof rawColumn.avatar === 'string' ? rawColumn.avatar : '',
-        url: typeof rawColumn.url === 'string' ? rawColumn.url : ''
+        avatar: sanitizeHttpsUrl(rawColumn.avatar),
+        url: sanitizeHttpsUrl(rawColumn.url)
     };
 }
 

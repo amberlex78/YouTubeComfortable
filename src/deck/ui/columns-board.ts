@@ -167,6 +167,7 @@ export function createColumnsBoard(options: ColumnsBoardOptions): ColumnsBoard {
 
         for (const [colId, comp] of columnMap.entries()) {
             if (!nextIdSet.has(colId)) {
+                comp.destroy();
                 comp.element.remove();
                 columnMap.delete(colId);
                 options.onColumnUnmounted?.(colId);

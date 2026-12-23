@@ -35,6 +35,7 @@ export interface ChannelColumnComponent {
     setState: (state: ColumnViewState) => void;
     setHasNewContent: (hasNewContent: boolean) => void;
     flashHighlight: () => void;
+    destroy: () => void;
 }
 
 function createSkeletonCard(): HTMLDivElement {
@@ -352,6 +353,13 @@ export function createChannelColumn(
         }, 1200);
     }
 
+    function destroy(): void {
+        if (highlightTimer !== null) {
+            window.clearTimeout(highlightTimer);
+            highlightTimer = null;
+        }
+    }
+
     setPosition(options.index, options.totalCount);
     setState({ status: 'loading' });
 
@@ -361,6 +369,7 @@ export function createChannelColumn(
         setPosition,
         setState,
         setHasNewContent: (hasNewContent) => { newContentDot.hidden = !hasNewContent; },
-        flashHighlight
+        flashHighlight,
+        destroy
     };
 }

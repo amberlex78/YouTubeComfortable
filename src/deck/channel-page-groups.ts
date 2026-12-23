@@ -6,7 +6,7 @@ import { observeYouTubeChannelPage, type YouTubeChannelPage } from '../youtube/c
 import { getYtLanguage, isYtDarkTheme, observeYtTheme } from '../youtube/spa';
 import { confirmSubscriptionChange } from '../youtube/subscriptions-service';
 import deckShadowStyles from './deck-shadow.css';
-import { createChannelGroup, removeChannelFromGroups, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
+import { createChannelGroup, removeChannelFromDeck, setChannelGroupMembership, validateChannelGroupName } from './deck-store';
 import { createAnchoredPopover } from './ui/anchored-popover';
 import { createChannelGroupPicker } from './ui/channel-group-picker';
 import type { SaveGroupOutcome } from './ui/group-form';
@@ -160,7 +160,7 @@ export function initChannelPageGroups(): void {
         try {
             const confirmed = await confirmSubscriptionChange(id, source.subscribed, isCurrent);
             if (confirmed && !source.subscribed) {
-                await mutateDeckState((current) => isCurrent() ? removeChannelFromGroups(current, id) : current);
+                await mutateDeckState((current) => isCurrent() ? removeChannelFromDeck(current, id) : current);
             }
         } finally {
             if (isCurrent()) pending.delete(id);

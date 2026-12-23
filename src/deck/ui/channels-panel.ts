@@ -46,7 +46,7 @@ export interface ChannelsPanelOptions {
     locale?: SupportedLocale;
     onRefresh: () => void;
     onUnsubscribe: (channel: SubscriptionChannel) => void;
-    onSetChannelGroup: (channel: SubscriptionChannel, groupId: string, member: boolean) => Promise<void>;
+    onSetChannelGroup: (channel: SubscriptionChannel, groupId: string, member: boolean) => Promise<boolean>;
     onCreateChannelGroup: (channel: SubscriptionChannel, name: string) => Promise<SaveGroupOutcome>;
 }
 
@@ -215,18 +215,23 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         return pendingMembership.get(channelId)?.get(group.id)?.member ?? group.channelIds.includes(channelId);
     }
 
-    function setMembership(channel: SubscriptionChannel, channelId: string, groupId: string, member: boolean): void {
+    async function setMembership(channel: SubscriptionChannel, channelId: string, groupId: string, member: boolean): Promise<boolean> {
         const changes = pendingMembership.get(channelId) ?? new Map<string, { member: boolean }>();
         const change = { member };
         changes.set(groupId, change);
         pendingMembership.set(channelId, changes);
         updateEditor(member ? undefined : groupId);
-        void options.onSetChannelGroup(channel, groupId, member).finally(() => {
-            if (changes.get(groupId) !== change) return;
-            changes.delete(groupId);
-            if (!changes.size) pendingMembership.delete(channelId);
-            updateEditor();
-        });
+        try {
+            return await options.onSetChannelGroup(channel, groupId, member);
+        } catch {
+            return false;
+        } finally {
+            if (changes.get(groupId) === change) {
+                changes.delete(groupId);
+                if (!changes.size) pendingMembership.delete(channelId);
+                updateEditor();
+            }
+        }
 
         function updateEditor(focusGroupId?: string): void {
             if (openPickerId !== channelId || !picker) return;
