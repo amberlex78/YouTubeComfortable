@@ -11,18 +11,8 @@ class FakeElement {
     readonly attrs = new Map<string, string>();
     constructor(
         public readonly tag: string,
-        public textContent: string | null = '',
-        private readonly childrenBySelector: Record<string, FakeElement | null> = {}
+        public textContent: string | null = ''
     ) {}
-
-    querySelector(selector: string): FakeElement | null {
-        for (const part of selector.split(',').map((s) => s.trim())) {
-            if (part in this.childrenBySelector) {
-                return this.childrenBySelector[part];
-            }
-        }
-        return null;
-    }
 
     hasAttribute(name: string): boolean {
         return this.attrs.has(name);
@@ -38,16 +28,10 @@ class FakeElement {
 }
 
 describe('Shorts DOM markers and redirect controller', () => {
-    it('marks only exact "Shorts" filter chips and mobile Shorts badges without touching "Running shorts" chips', () => {
-        const shortsChip = new FakeElement('chip-view-model', '', {
-            '.ytChipShapeChip': new FakeElement('div', '  Shorts  ')
-        });
-        const topicChip = new FakeElement('chip-view-model', '', {
-            '.ytChipShapeChip': new FakeElement('div', 'Running shorts')
-        });
-        const reusedChip = new FakeElement('yt-chip-cloud-chip-renderer', '', {
-            '#text': new FakeElement('yt-formatted-string', 'Videos')
-        });
+    it('marks only exact "Shorts" filter chips and mobile Shorts badges without relying on internal Wiz classes', () => {
+        const shortsChip = new FakeElement('chip-view-model', '  Shorts  ');
+        const topicChip = new FakeElement('chip-view-model', 'Running shorts');
+        const reusedChip = new FakeElement('yt-chip-cloud-chip-renderer', 'Videos');
         reusedChip.setAttribute('data-ytc-shorts-chip', '');
 
         const mobileBadge = new FakeElement('ytm-thumbnail-overlay-time-status-renderer');
@@ -85,11 +69,6 @@ describe('Shorts DOM markers and redirect controller', () => {
                 },
                 onChanged: { addListener: vi.fn(), removeListener: vi.fn() }
             }
-        });
-
-        vi.stubGlobal('MutationObserver', class {
-            observe(): void {}
-            disconnect(): void {}
         });
 
         const docRoot = {

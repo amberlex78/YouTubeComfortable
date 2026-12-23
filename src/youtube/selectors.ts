@@ -100,6 +100,10 @@ export const YT_SELECTORS = Object.freeze({
         'a#logo',
         'ytd-notification-renderer'
     ],
+    shortsFilterTriggers: [
+        'ytd-search-sub-menu-renderer',
+        '#filter-button'
+    ],
     shortsFilterChips: [
         'yt-chip-cloud-chip-renderer',
         'ytm-chip-cloud-chip-renderer',

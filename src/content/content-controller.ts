@@ -14,7 +14,7 @@ import {
     isWatchHistoryPath,
     resolveChannelShortsRedirect
 } from '../youtube/channel-page-parser';
-import { observeShortsDomMarkers, syncShortsDomMarkers } from '../youtube/shorts-filters';
+import { initShortsFilterTriggerSync, syncShortsDomMarkers } from '../youtube/shorts-filters';
 import { getYtLanguage, onYtNavigation } from '../youtube/spa';
 
 const REDIRECT_GUARD_KEY = 'ytc_channel_shorts_redirect';
@@ -140,7 +140,7 @@ export function initContentController(): void {
         );
     }
 
-    observeShortsDomMarkers();
+    initShortsFilterTriggerSync();
 
     const handleNavigation = (): void => {
         syncPageRouteDataset();
