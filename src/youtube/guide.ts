@@ -69,6 +69,15 @@ export function navigateFromGuide(event: MouseEvent, channelId: string, url: str
     cancelPendingNavigation?.();
     if (!appRoot) return;
 
+    const targetHref = URL.canParse(url, window.location.origin)
+        ? new URL(url, window.location.origin).href
+        : '';
+    if (targetHref && targetHref === window.location.href) {
+        event.preventDefault();
+        closeOverlayGuideIfNeeded();
+        return;
+    }
+
     const detail = {
         endpoint: {
             browseEndpoint: { browseId: channelId, canonicalBaseUrl: url },

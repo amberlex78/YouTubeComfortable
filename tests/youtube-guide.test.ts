@@ -91,7 +91,7 @@ it.each([channelPath, `/channel/${channelId}`])('uses the channel link path %s f
     });
     const dispatchEvent = vi.fn(() => browser.dispatchEvent(new Event('yt-navigate-start')));
     vi.stubGlobal('window', browser);
-    vi.stubGlobal('document', { querySelector: () => ({ dispatchEvent }) });
+    vi.stubGlobal('document', { querySelector: () => ({ dispatchEvent, hasAttribute: () => false }) });
     const click = Object.assign(new Event('click', { cancelable: true }), { button: 0 });
     const modifiedClick = Object.assign(new Event('click', { cancelable: true }), { button: 0, ctrlKey: true });
 
@@ -113,6 +113,25 @@ it.each([channelPath, `/channel/${channelId}`])('uses the channel link path %s f
         }
     }));
     expect(click.defaultPrevented).toBe(true);
+    vi.runAllTimers();
+    expect(browser.location.assign).not.toHaveBeenCalled();
+});
+
+it('does not reload when clicking the already-active channel in the sidebar', () => {
+    vi.useFakeTimers();
+    const browser = Object.assign(new EventTarget(), {
+        location: { origin, href: `${origin}${channelPath}`, assign: vi.fn() },
+        setTimeout,
+        clearTimeout
+    });
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal('window', browser);
+    vi.stubGlobal('document', { querySelector: () => ({ dispatchEvent, hasAttribute: () => false }) });
+    const click = Object.assign(new Event('click', { cancelable: true }), { button: 0 });
+
+    navigateFromGuide(click as MouseEvent, channelId, channelPath);
+    expect(click.defaultPrevented).toBe(true);
+    expect(dispatchEvent).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(browser.location.assign).not.toHaveBeenCalled();
 });

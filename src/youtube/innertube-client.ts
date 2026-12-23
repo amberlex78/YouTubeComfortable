@@ -6,6 +6,8 @@ import {
 } from './json-utils';
 import { buildSapisidAuthorizationHeader, type SapisidCookies } from './sapisid';
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
 export type InitialPageFetchResult =
     | {
           ok: true;
@@ -16,6 +18,21 @@ export type InitialPageFetchResult =
           ok: false;
           errorMessage: string;
       };
+
+function startRequestTimeout(timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS): {
+    signal: AbortSignal | undefined;
+    cleanup: () => void;
+} {
+    if (typeof AbortController === 'undefined') {
+        return { signal: undefined, cleanup: () => {} };
+    }
+    const controller = new AbortController();
+    const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+    return {
+        signal: controller.signal,
+        cleanup: () => globalThis.clearTimeout(timer)
+    };
+}
 
 function readCookie(name: string): string {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,35 +66,38 @@ async function sha1HexWebCrypto(input: string): Promise<string> {
 }
 
 export async function fetchYouTubeInitialPage(url: string): Promise<InitialPageFetchResult> {
-    let response: Response;
+    const { signal, cleanup } = startRequestTimeout();
     try {
-        response = await fetch(url, {
+        const response = await fetch(url, {
             method: 'GET',
             credentials: 'include',
+            signal,
             headers: {
                 Accept: 'text/html,application/xhtml+xml'
             }
         });
+
+        if (!response.ok) {
+            return {
+                ok: false,
+                errorMessage: `HTTP ${response.status}`
+            };
+        }
+
+        const html = await response.text();
+        return {
+            ok: true,
+            initialData: extractYtInitialData(html),
+            ytcfg: extractYtCfg(html)
+        };
     } catch (err) {
         return {
             ok: false,
             errorMessage: err instanceof Error ? err.message : 'Network error'
         };
+    } finally {
+        cleanup();
     }
-
-    if (!response.ok) {
-        return {
-            ok: false,
-            errorMessage: `HTTP ${response.status}`
-        };
-    }
-
-    const html = await response.text();
-    return {
-        ok: true,
-        initialData: extractYtInitialData(html),
-        ytcfg: extractYtCfg(html)
-    };
 }
 
 export async function buildInnerTubeHeaders(
@@ -131,33 +151,31 @@ async function postInnerTubeEndpoint(
         return null;
     }
 
-    const headers = await buildInnerTubeHeaders(ytcfg);
-    const url = `${window.location.origin}/youtubei/v1/${endpointPath}?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
-
-    let response: Response;
+    const { signal, cleanup } = startRequestTimeout();
     try {
-        response = await fetch(url, {
+        const headers = await buildInnerTubeHeaders(ytcfg);
+        const url = `${window.location.origin}/youtubei/v1/${endpointPath}?key=${encodeURIComponent(apiKey)}&prettyPrint=false`;
+        const response = await fetch(url, {
             method: 'POST',
             credentials: 'include',
+            signal,
             headers,
             body: JSON.stringify({
                 context,
                 ...body
             })
         });
-    } catch {
-        return null;
-    }
 
-    if (!response.ok) {
-        return null;
-    }
+        if (!response.ok) {
+            return null;
+        }
 
-    try {
         const data: unknown = await response.json();
         return isRecord(data) ? data : null;
     } catch {
         return null;
+    } finally {
+        cleanup();
     }
 }
 

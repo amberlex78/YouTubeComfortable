@@ -14,11 +14,28 @@ export interface YouTubeChannelPage {
     resolveChannelId: Promise<string>;
 }
 
-export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | null) => void): void {
+const NAVIGATING_RESET_TIMEOUT_MS = 10_000;
+
+export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | null) => void): () => void {
     let path: string | null = null;
     let identity: Pick<YouTubeChannelPage, 'channelId' | 'loading' | 'resolveChannelId'> | undefined;
     let navigating = false;
     let timer: number | undefined;
+    let navigatingResetTimer: number | undefined;
+
+    function clearScheduledSync(): void {
+        if (timer !== undefined) {
+            window.clearTimeout(timer);
+            timer = undefined;
+        }
+    }
+
+    function clearNavigatingReset(): void {
+        if (navigatingResetTimer !== undefined) {
+            window.clearTimeout(navigatingResetTimer);
+            navigatingResetTimer = undefined;
+        }
+    }
 
     function sync(): void {
         if (navigating) return;
@@ -50,15 +67,21 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
             return;
         }
 
-        if (!identity) {
+        if (!identity || (!identity.loading && !identity.channelId)) {
             const candidateId = findChannelIdForPage(currentPath, getCachedSubscriptions()?.channels ?? []);
             const knownId = candidateId && /^UC[\w-]{22}$/.test(candidateId) ? candidateId : '';
-            const resolveChannelId = knownId ? Promise.resolve(knownId) :
-                fetchYouTubeInitialPage(currentPath)
+            if (knownId) {
+                identity = { channelId: knownId, loading: false, resolveChannelId: Promise.resolve(knownId) };
+            } else if (!identity) {
+                const resolveChannelId = fetchYouTubeInitialPage(currentPath)
                     .then((result) => result.ok ? parseChannelPageId(result.initialData) : '')
                     .catch(() => '');
-            const request = identity = { channelId: knownId, loading: !knownId, resolveChannelId };
-            if (!knownId) {
+                const request: Pick<YouTubeChannelPage, 'channelId' | 'loading' | 'resolveChannelId'> = {
+                    channelId: '',
+                    loading: true,
+                    resolveChannelId
+                };
+                identity = request;
                 void resolveChannelId.then((id) => {
                     request.channelId = id;
                     request.loading = false;
@@ -99,6 +122,7 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
 
     function watchPage(): void {
         navigating = false;
+        clearNavigatingReset();
         observer.disconnect();
         if (getChannelPagePath(location.pathname) || location.pathname === '/watch') {
             observer.observe(document.documentElement, {
@@ -112,15 +136,28 @@ export function observeYouTubeChannelPage(onChange: (page: YouTubeChannelPage | 
         schedule();
     }
 
-    onYtNavigation({
+    const stopNavigation = onYtNavigation({
         onNavigateStart: () => {
             navigating = true;
+            clearScheduledSync();
+            clearNavigatingReset();
             observer.disconnect();
             onChange(null);
+            navigatingResetTimer = window.setTimeout(() => {
+                navigatingResetTimer = undefined;
+                if (navigating) watchPage();
+            }, NAVIGATING_RESET_TIMEOUT_MS);
         },
         onNavigateFinish: watchPage,
         onPageDataUpdated: schedule,
         onHistoryStateChange: watchPage
     });
     watchPage();
+
+    return () => {
+        clearScheduledSync();
+        clearNavigatingReset();
+        observer.disconnect();
+        stopNavigation();
+    };
 }

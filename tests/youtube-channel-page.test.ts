@@ -20,7 +20,7 @@ function openChannel(pathname: string) {
     vi.useFakeTimers();
     const location = { origin, pathname };
     vi.stubGlobal('location', location);
-    vi.stubGlobal('window', Object.assign(new EventTarget(), { location, setTimeout }));
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { location, setTimeout, clearTimeout }));
     vi.stubGlobal('MutationObserver', class {
         disconnect() {}
         observe() {}
@@ -69,4 +69,34 @@ it('ignores laid-out channel actions under the deck until the channel is reveale
     window.dispatchEvent(new Event('yt-navigate-finish'));
     await vi.runAllTimersAsync();
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id }));
+});
+
+it('recovers if yt-navigate-start is never followed by yt-navigate-finish', async () => {
+    const onChange = openChannel('/channel/' + id);
+    await vi.runAllTimersAsync();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id }));
+
+    window.dispatchEvent(new Event('yt-navigate-start'));
+    expect(onChange).toHaveBeenLastCalledWith(null);
+
+    await vi.advanceTimersByTimeAsync(10_100);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id }));
+});
+
+it('re-resolves channel ID from subscriptions cache after an initial HTML fetch failure', async () => {
+    vi.mocked(getCachedSubscriptions).mockReturnValue(null);
+    vi.mocked(fetchYouTubeInitialPage).mockResolvedValue({ ok: false, errorMessage: 'HTTP 500' });
+
+    const onChange = openChannel('/@recovered');
+    await vi.runAllTimersAsync();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: '', loading: false }));
+
+    vi.mocked(getCachedSubscriptions).mockReturnValue({
+        channels: [{ id, channelId: id, url: origin + '/@recovered', handle: '@recovered',
+            title: 'Recovered', subscribers: '', avatar: '' }],
+        loggedOut: false, truncated: false, unrecognizedFormat: false
+    });
+    window.dispatchEvent(new Event('yt-page-data-updated'));
+    await vi.runAllTimersAsync();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ channelId: id, loading: false }));
 });
