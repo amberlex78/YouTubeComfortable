@@ -60,10 +60,6 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
     const header = document.createElement('header');
-    const headerIcon = document.createElement('span');
-    headerIcon.className = 'header-icon';
-    headerIcon.setAttribute('aria-hidden', 'true');
-    headerIcon.innerHTML = iconMarkup('sidebarGroups');
     const heading = document.createElement('h2');
     heading.id = 'subscription-groups-title';
     heading.textContent = messages.sidebarSubscriptionGroups;
@@ -150,7 +146,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     const actions = document.createElement('div');
     actions.className = 'header-actions';
     actions.append(toggleAll, menuButton, popover.element);
-    header.append(headerIcon, heading, actions);
+    header.append(heading, actions);
     const saveError = document.createElement('p');
     saveError.className = 'sidebar-status';
     saveError.setAttribute('role', 'status');
