@@ -114,9 +114,12 @@ html[data-ytc-deck-page="open"] {
     scrollbar-gutter: stable;
 
     /* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з усіх інших активних пунктів YouTube */
+    /* Активну підкладку YouTube малює псевдоелемент `ytd-guide-entry-renderer[active]::before`. */
     & ytd-guide-collapsible-section-entry-renderer #header:not(:hover) {
         &,
-        & * {
+        & *,
+        & *::before,
+        & *::after {
             background-color: transparent !important;
             background-image: none !important;
             border-color: transparent !important;
@@ -131,7 +134,11 @@ html[data-ytc-deck-page="open"] {
         yt-list-item-view-model:is([active], :has([aria-current="page"]))
     ):not(:hover, #header:hover *) {
         &,
-        & *:not(#newness-dot, .guide-entry-badge, yt-img-shadow, img) {
+        &::before,
+        &::after,
+        & *:not(#newness-dot, .guide-entry-badge, yt-img-shadow, img),
+        & *:not(#newness-dot, .guide-entry-badge, yt-img-shadow, img)::before,
+        & *:not(#newness-dot, .guide-entry-badge, yt-img-shadow, img)::after {
             background-color: transparent !important;
             background-image: none !important;
             border-color: transparent !important;
