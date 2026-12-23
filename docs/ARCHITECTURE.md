@@ -30,6 +30,8 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 
 ### DOM, navigation, and themes
 
+The desktop baseline is the collapsible guide. YouTube owns the order and expansion of its native sections. The extension inserts its own entries and uses CSS to hide native content. Keep a single guide implementation. Add a selector alternative when a current DOM sample demonstrates a second structure. A change to the guide alone says nothing about which channel, watch page, or InnerTube formats are still in use.
+
 [selectors.ts](../src/youtube/selectors.ts) groups fallback selectors under `YT_SELECTORS`. Use `queryFirst`, `queryAll`, and `closestAny`. Identify entries by structure and stable links such as `/feed/subscriptions` or `/shorts/`. Labels vary by locale.
 
 Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`, including `lockupViewModel`) together. YouTube can serve both in one session. For changes to guide containers, headings, or activity markers, inspect selectors, `guide.ts`, `filters.css`, and `deck-host.css`. When a new Shorts shelf leaves its heading visible, target the enclosing shelf in the Shorts section of the stylesheet.
@@ -38,7 +40,14 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 
 [deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
-The deck overlays the page manager. Keep native pages in layout so YouTube can measure the destination during SPA navigation. The channel adapter skips covered controls because they retain their layout boxes. Keep the deck visible through intermediate URL changes. Wait for both page data and navigation completion in either order, then allow a render cycle under the deck before revealing the destination. A bounded timeout handles missing navigation events. Manual close restores the previous scroll position.
+The deck overlays the page manager. Keep native pages in layout so YouTube can measure the destination during SPA navigation. The channel adapter skips covered controls because they retain their layout boxes. Manual close restores the previous scroll position.
+
+| Event while Video Deck is open | Current behavior |
+| --- | --- |
+| Recognized unmodified shortcut click or masthead form submission | Schedule a close after 500 ms in case the current page is selected again. |
+| YouTube navigation starts | Replace the pending exit, reset both event flags and start a 10 s timeout. |
+| Page data and navigation finish arrive, in either order | Close after two animation frame callbacks if the same exit is still pending. Either missing event leaves the timeout in charge. |
+| History changes | Reopening `#ytc-deck` cancels a pending exit. Leaving that hash closes immediately when no exit is pending. |
 
 For a browser check, open a channel, open Video Deck, then select a different channel from the guide. Inspect the native page dimensions while covered and check that the previous channel never flashes. Repeat with the compact guide and check that the deck follows the page offset.
 
@@ -86,7 +95,16 @@ Coordinate actions in [deck.ts](../src/deck/deck.ts). Implement state transition
 
 ### Repair host integration
 
-Check the target selector, adapter marker, and matching CSS in order. For guide issues start with [guide.ts](../src/youtube/guide.ts). For channel and video actions start with [channel-page.ts](../src/youtube/channel-page.ts). Verify remounting after guide replacement, account changes, direct loads, and SPA transitions.
+For channel and video actions start with [channel-page.ts](../src/youtube/channel-page.ts). For the guide, check the actual DOM in both widths before changing [selectors.ts](../src/youtube/selectors.ts), [guide.ts](../src/youtube/guide.ts), or the host styles.
+
+| Symptom | What to inspect |
+| --- | --- |
+| Missing or misplaced Video Deck | Check the first matching items container and its direct shortcuts. The mini-guide uses Home and Shorts as anchors. Verify one entry per available guide after replacement. |
+| Missing groups and activity indicators | Both depend on the Subscriptions header link. Check `guideSubscriptions` together with both subscription filters in `filters.css`. Hiding a loaded block preserves its DOM. A missing block gives the adapter no mount point or activity data. |
+| A shortcut leaves the deck open | Check `deckIgnoreClickTargets` and `deckExitClickTargets` against the clicked element. Record the event order for same-page clicks, a second navigation, and Back/Forward. Check that the host is still attached and scrolling returns on exit. |
+| A filter hides unrelated items | Compare a native shortcut with a channel link bearing the same title. Check both renderer families and both switch positions. |
+
+The Node tests for [guide placement](../tests/youtube-guide.test.ts) and [navigation](../tests/deck-host-bridge.test.ts) use simulated selectors or events. Verify selector matching and computed styles in a browser. Recheck direct loads, SPA transitions and account changes.
 
 ## 5. Video Deck and subscriptions
 
@@ -153,7 +171,7 @@ The subscribe button can be a sibling of the owner renderer inside `#owner` whil
 
 - [The sidebar coordinator](../src/deck/subscription-groups-sidebar.ts) mounts a shadow host marked `data-ytc-subscription-groups`, joins saved memberships with shared subscriptions, and sorts by name through the store. Its UI component receives rows and callbacks.
 - The full guide has one list of shortcuts and collapsible blocks. Place Video Deck after the top-level shortcuts in both guides. The mini-guide uses an icon with an accessible name. Identify Subscriptions by its header link (`/feed/subscriptions`). Insert the group host immediately before Subscriptions, outside its collapsible content. Hiding the native list hides the channel rows and their toggle while preserving the feed link.
-- `hideNativeSubscriptions` and `hideSubscriptionGroups` independently control visibility. Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
+- `hideSubscriptionFeed` hides the native section. `hideNativeSubscriptions` hides only the native list and its toggle. `hideSubscriptionGroups` independently hides the extension's sidebar groups. See the [switch combinations](ARCHITECTURE_POPUP.md#hide-switches-and-defaults). Groups remain accessible in Video Deck. Show Ungrouped last when subscriptions lack membership, including when no groups exist. Compute its members from subscriptions and persist only `ungroupedExpanded`.
 - Missing `sidebarExpanded` means collapsed. Expand all when any group is collapsed, otherwise collapse all. Use `setChannelGroupsSidebarExpanded` inside one mutation to synchronize tabs.
 - The sidebar header's options menu toggles subscription counts for all groups, including Ungrouped. Counts are visible when `hideSidebarGroupCounts` is absent. Use `setSidebarGroupCountsVisible` inside `mutateDeckState` to save the preference independently of expansion.
 - The Sort Z–A option sets `sidebarGroupsSortDescending` in the deck state via `setSidebarGroupsSortDescending`. When the flag is absent, `sortChannelGroups` and `sortSubscriptionChannels` use ascending name order. The option applies to sidebar group names and to channels within expanded groups (including Ungrouped).

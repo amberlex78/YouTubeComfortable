@@ -8,7 +8,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 
 | Tab | Controls |
 | --- | --- |
-| Sections | Hide Shorts, the subscribed channel list, subscription groups, More, and footer info. |
+| Sections | Hide Shorts, Subscriptions, Subscribed channels, Subscription groups, More, and Footer info. |
 | Page | Hide channel elements and choose the comment font size, sidebar width, and minimum Video Deck column width. |
 
 ## Files and configuration
@@ -37,7 +37,15 @@ The subscription group hint appears when the deck has no saved groups. The popup
 
 A checked hide switch means `hide*: true`. Use the same key in the view and in `ExtensionSettings`. [resolveSettings()](../src/shared/settings.ts) fills missing or invalid fields from `DEFAULT_SETTINGS` and ignores unknown keys. See [state and UI contracts](ARCHITECTURE.md#3-state-and-ui-contracts) for storage versions and write queues.
 
-[content-controller.ts](../src/content/content-controller.ts) maps settings to page attributes. [filters.css](../src/content/filters.css) matches attributes such as `data-ytc-hide-more="on"`.
+[content-controller.ts](../src/content/content-controller.ts) omits attributes for default values. [filters.css](../src/content/filters.css) hides More by default. Turning that switch off writes `data-ytc-hide-more="off"`. The three subscription switches default to false and write `"on"` when checked.
+
+| Subscriptions (`hideSubscriptionFeed`) | Subscribed channels (`hideNativeSubscriptions`) | Native guide |
+| --- | --- | --- |
+| Off | Off | YouTube controls the feed link and channel list. |
+| Off | On | The feed link remains available. The list and its expand button are hidden. |
+| On | Disabled, retains its value | The full section and mini-guide feed shortcut are hidden. |
+
+Subscription groups (`hideSubscriptionGroups`) remains independent in all three cases. It controls the extension's sidebar block, including Ungrouped. Saved memberships and Video Deck remain available.
 
 ## YouTube context
 
@@ -61,3 +69,5 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 [Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover unsupported versions, field validation, and round trips. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
 Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check theme selection on and outside YouTube.
+
+Test the table with the channel list switch first off and then on. Hide Subscriptions, reopen the popup, and restore Subscriptions. Verify that the previous list preference returns each time and that the groups switch stays usable throughout. Repeat with the mini-guide visible.
