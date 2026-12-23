@@ -50,8 +50,16 @@ export function resolveChannelShortsRedirect(
     };
 }
 
-export function isWatchHistoryPath(pathname: string): boolean {
-    return /^\/feed\/history\/?$/i.test(pathname);
+export type ShortsExemptFeedPage = 'history' | 'you' | 'personal-playlist';
+
+export function getShortsExemptFeedPage(pathname: string, search = ''): ShortsExemptFeedPage | null {
+    if (/^\/feed\/history\/?$/i.test(pathname)) return 'history';
+    if (/^\/feed\/(?:you|library)\/?$/i.test(pathname)) return 'you';
+    if (/^\/playlist\/?$/i.test(pathname)) {
+        const list = new URLSearchParams(search).get('list');
+        if (list === 'WL' || list === 'LL') return 'personal-playlist';
+    }
+    return null;
 }
 
 export function findChannelIdForPage(

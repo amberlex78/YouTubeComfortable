@@ -4,8 +4,8 @@ import {
     findChannelIdForPage,
     getChannelPagePath,
     getChannelShortsBasePath,
+    getShortsExemptFeedPage,
     isChannelShortsRedirectGuard,
-    isWatchHistoryPath,
     parseChannelPageId,
     resolveChannelShortsRedirect
 } from '../src/youtube/channel-page-parser';
@@ -86,13 +86,20 @@ describe('channel page identity', () => {
             .toBe('/@Other');
     });
 
-    it('validates redirect guards and watch history paths', () => {
+    it('validates redirect guards and Shorts-exempt personal feed paths', () => {
         expect(isChannelShortsRedirectGuard({ base: '/@a', ts: 1 })).toBe(true);
         expect(isChannelShortsRedirectGuard({ base: '/@a', ts: '1' })).toBe(false);
         expect(isChannelShortsRedirectGuard(null)).toBe(false);
 
-        expect(isWatchHistoryPath('/feed/history')).toBe(true);
-        expect(isWatchHistoryPath('/feed/history/')).toBe(true);
-        expect(isWatchHistoryPath('/feed/subscriptions')).toBe(false);
+        expect(getShortsExemptFeedPage('/feed/history')).toBe('history');
+        expect(getShortsExemptFeedPage('/feed/history/')).toBe('history');
+        expect(getShortsExemptFeedPage('/feed/you')).toBe('you');
+        expect(getShortsExemptFeedPage('/feed/you/')).toBe('you');
+        expect(getShortsExemptFeedPage('/feed/library')).toBe('you');
+        expect(getShortsExemptFeedPage('/playlist', '?list=WL')).toBe('personal-playlist');
+        expect(getShortsExemptFeedPage('/playlist/', '?app=desktop&list=LL')).toBe('personal-playlist');
+        expect(getShortsExemptFeedPage('/playlist', '?list=PL123456')).toBeNull();
+        expect(getShortsExemptFeedPage('/playlist')).toBeNull();
+        expect(getShortsExemptFeedPage('/feed/subscriptions')).toBeNull();
     });
 });

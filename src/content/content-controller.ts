@@ -10,8 +10,8 @@ import { setChannelFeaturedVideoHidden } from '../youtube/channel-featured-video
 import {
     type ChannelShortsRedirectGuard,
     getChannelShortsBasePath,
+    getShortsExemptFeedPage,
     isChannelShortsRedirectGuard,
-    isWatchHistoryPath,
     resolveChannelShortsRedirect
 } from '../youtube/channel-page-parser';
 import { initShortsFilterTriggerSync, syncShortsDomMarkers } from '../youtube/shorts-filters';
@@ -28,8 +28,9 @@ function syncPageRouteDataset(): void {
     const root = document.documentElement;
     if (!root) return;
 
-    if (isWatchHistoryPath(window.location.pathname)) {
-        root.dataset.ytcPage = 'history';
+    const exemptPage = getShortsExemptFeedPage(window.location.pathname, window.location.search);
+    if (exemptPage) {
+        root.dataset.ytcPage = exemptPage;
     } else {
         delete root.dataset.ytcPage;
     }

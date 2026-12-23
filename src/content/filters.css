@@ -53,7 +53,7 @@ yt-tab-group-shape:has(
 }
 
 /* Чіпи, полиці, картки та посилання Shorts — приховуємо всюди,
-   крім історії переглядів і плеєра конкретного Short (/shorts/<id>). */
+   крім історії переглядів, розділу «Ви» (/feed/you), системних списків WL/LL і плеєра конкретного Short (/shorts/<id>). */
 html:not([data-ytc-hide-shorts="off"]) :is(
     [data-ytc-shorts-chip],
     :is(
@@ -146,28 +146,16 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     a[href^="https://m.youtube.com/shorts/"]
 ):not(
     ytd-browse[page-subtype="history"] *,
+    ytd-browse[page-subtype="library"] *,
     [tab-identifier="FEhistory"] *,
-    html[data-ytc-page="history"] ytm-browse *,
-    :is(ytd-browse, ytm-browse) :is(
-        ytd-rich-section-renderer,
-        ytd-rich-shelf-renderer,
-        ytd-shelf-renderer,
-        grid-shelf-view-model,
-        ytd-item-section-renderer,
-        ytm-rich-section-renderer,
-        ytm-shelf-renderer,
-        ytm-item-section-renderer
-    ):has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]),
-    :is(ytd-browse, ytm-browse) :is(
-        ytd-rich-section-renderer,
-        ytd-rich-shelf-renderer,
-        ytd-shelf-renderer,
-        grid-shelf-view-model,
-        ytd-item-section-renderer,
-        ytm-rich-section-renderer,
-        ytm-shelf-renderer,
-        ytm-item-section-renderer
-    ):has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]) *,
+    [tab-identifier="FElibrary"] *,
+    html[data-ytc-page] :is(ytd-browse:not([hidden]), ytm-browse) *,
+    :is(ytd-playlist-panel-renderer, ytm-playlist-panel-renderer):has(
+        a[href*="list=WL&"],
+        a[href$="list=WL"],
+        a[href*="list=LL&"],
+        a[href$="list=LL"]
+    ) *,
     ytd-shorts,
     ytd-shorts *,
     ytm-shorts,

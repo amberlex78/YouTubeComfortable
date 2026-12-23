@@ -140,13 +140,16 @@ describe('Shorts DOM markers and redirect controller', () => {
         expect(replace).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps Watch History and active Shorts player containers exempted in filters.css', () => {
+    it('keeps Watch History, /feed/you, WL/LL personal playlists, and active Shorts player containers exempted in filters.css', () => {
         const css = readFileSync(new URL('../src/content/filters.css', import.meta.url), 'utf8');
 
         expect(css).toContain('ytd-browse[page-subtype="history"] *');
+        expect(css).toContain('ytd-browse[page-subtype="library"] *');
         expect(css).toContain('[tab-identifier="FEhistory"] *');
-        expect(css).toContain('html[data-ytc-page="history"] ytm-browse *');
-        expect(css).toContain(':has(a[href="/feed/history"], a[href^="/feed/history?"], a[href^="/feed/history/"]) *');
+        expect(css).toContain('[tab-identifier="FElibrary"] *');
+        expect(css).toContain('html[data-ytc-page] :is(ytd-browse:not([hidden]), ytm-browse) *');
+        expect(css).toContain('a[href$="list=WL"]');
+        expect(css).toContain('a[href$="list=LL"]');
         expect(css).toContain('ytd-shorts');
         expect(css).toContain('ytm-shorts');
         expect(css).toContain('[title*="Shorts" i]');

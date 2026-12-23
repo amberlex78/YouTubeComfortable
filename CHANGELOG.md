@@ -23,7 +23,7 @@
 
 ### Fixes
 
-- Redirect channel `/shorts` tabs straight to the channel root with a loop guard, keep regular videos visible in mixed shelves, hide Shorts in playlists and text-only filter chips, protect channels or topics containing “Shorts” in their name, and preserve Watch History and direct `/shorts/<id>` players.
+- Redirect channel `/shorts` tabs straight to the channel root with a loop guard, keep regular videos visible in mixed shelves, hide Shorts in ordinary playlists and text-only filter chips, protect channels or topics containing “Shorts” in their name, and preserve Watch History, `/feed/you`, Watch Later / Liked Videos (`WL`/`LL`), and direct `/shorts/<id>` players.
 - Return from Video Deck promptly when YouTube sends only one navigation event and the destination is ready.
 - Skip rendering hidden sidebar groups while keeping Video Deck activity markers up to date.
 - Restore subscription groups and activity indicators in YouTube’s collapsible sidebar. Keep the Subscriptions feed link available when hiding the channel list.
