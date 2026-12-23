@@ -85,11 +85,16 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let previousScrollY = 0;
     let rafPending = false;
     let started = false;
-    let pendingExit: number | undefined;
+    let pendingExit: {
+        timer: number;
+        dataUpdated: boolean;
+        finished: boolean;
+        scheduled: boolean;
+    } | undefined;
 
     function cancelPendingExit(): void {
         if (pendingExit === undefined) return;
-        window.clearTimeout(pendingExit);
+        window.clearTimeout(pendingExit.timer);
         pendingExit = undefined;
     }
 
@@ -97,7 +102,26 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     function deferExit(timeout: number): void {
         if (!isPageOpen()) return;
         cancelPendingExit();
-        pendingExit = window.setTimeout(() => closeDeckPage(), timeout);
+        pendingExit = {
+            timer: window.setTimeout(() => closeDeckPage(), timeout),
+            dataUpdated: false,
+            finished: false,
+            scheduled: false
+        };
+    }
+
+    function revealAfterRender(): void {
+        const exit = pendingExit;
+        if (!exit?.finished || !exit.dataUpdated || exit.scheduled) return;
+        exit.scheduled = true;
+        // A frame callback runs before paint. Give YouTube a rendering opportunity
+        // with the deck still covering the page, including callbacks queued after ours.
+        requestAnimationFrame(() => {
+            if (pendingExit !== exit) return;
+            requestAnimationFrame(() => {
+                if (pendingExit === exit) closeDeckPage();
+            });
+        });
     }
 
     function isPageOpen(): boolean {
@@ -280,13 +304,13 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
                 syncDeckWithHash();
                 scheduleSidebarCheck();
             },
+            onPageDataUpdated: () => {
+                if (pendingExit) pendingExit.dataUpdated = true;
+                revealAfterRender();
+            },
             onNavigateFinish: () => {
-                const exit = pendingExit;
-                if (exit !== undefined) {
-                    requestAnimationFrame(() => {
-                        if (pendingExit === exit) closeDeckPage();
-                    });
-                }
+                if (pendingExit) pendingExit.finished = true;
+                revealAfterRender();
                 scheduleSidebarCheck();
             },
             onGuideHover: () => {

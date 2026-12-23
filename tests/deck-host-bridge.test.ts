@@ -49,17 +49,39 @@ it('keeps the old channel covered through navigation and intermediate history ch
     paint();
     expect(bridge.isPageOpen()).toBe(true);
     navigation.onNavigateFinish?.();
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    navigation.onPageDataUpdated?.();
+    paint();
     expect(bridge.isPageOpen()).toBe(true);
     paint();
     expect(bridge.isPageOpen()).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
 });
 
+it('waits for the first render when page data arrives before navigation finishes', () => {
+    const { bridge, location, paint } = setup();
+    navigation.onNavigateStart?.();
+    location.href = 'https://www.youtube.com/@second';
+    navigation.onPageDataUpdated?.();
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    navigation.onNavigateFinish?.();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    paint();
+    expect(bridge.isPageOpen()).toBe(false);
+});
+
 it('ignores a queued close when another navigation starts and recovers if finish is missing', () => {
     const { bridge, location, paint } = setup();
     navigation.onNavigateStart?.();
     location.hash = '';
+    navigation.onPageDataUpdated?.();
     navigation.onNavigateFinish?.();
+    paint();
     navigation.onNavigateStart?.();
     paint();
     expect(bridge.isPageOpen()).toBe(true);

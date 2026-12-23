@@ -38,7 +38,7 @@ Support Polymer (`ytd-*`, `*Renderer`) and Wiz (`yt-*-view-model`, `*ViewModel`,
 
 [deck-host-bridge.ts](../src/deck/deck-host-bridge.ts) mounts full and mini-guide entries, routes `#ytc-deck`, pauses active video, and synchronizes the theme. It mounts `#yt-comfortable-page-host` under `#page-manager` with `#content` as a fallback. Host styles live in `deck-host.css`. Video Deck renders inside a shadow root with `deck-shadow.css`.
 
-The deck overlays the page manager. Keep native pages in layout so YouTube can measure the destination during SPA navigation. The channel adapter skips covered controls because they retain their layout boxes. Keep the deck visible through intermediate URL changes and close it on the frame after navigation finishes. A bounded timeout handles missing navigation events. Manual close restores the previous scroll position.
+The deck overlays the page manager. Keep native pages in layout so YouTube can measure the destination during SPA navigation. The channel adapter skips covered controls because they retain their layout boxes. Keep the deck visible through intermediate URL changes. Wait for both page data and navigation completion in either order, then allow a render cycle under the deck before revealing the destination. A bounded timeout handles missing navigation events. Manual close restores the previous scroll position.
 
 For a browser check, open a channel, open Video Deck, then select a different channel from the guide. Inspect the native page dimensions while covered and check that the previous channel never flashes. Repeat with the compact guide and check that the deck follows the page offset.
 
