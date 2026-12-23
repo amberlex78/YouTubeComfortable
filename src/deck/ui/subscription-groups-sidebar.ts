@@ -60,9 +60,14 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     const element = document.createElement('section');
     element.setAttribute('aria-labelledby', 'subscription-groups-title');
     const header = document.createElement('header');
+    const headerIcon = document.createElement('span');
+    headerIcon.className = 'header-icon';
+    headerIcon.setAttribute('aria-hidden', 'true');
+    headerIcon.innerHTML = iconMarkup('sidebarGroups');
     const heading = document.createElement('h2');
     heading.id = 'subscription-groups-title';
     heading.textContent = messages.sidebarSubscriptionGroups;
+    heading.title = messages.sidebarSubscriptionGroups;
     const list = document.createElement('div');
     list.id = 'subscription-groups-list';
     const toggleAll = document.createElement('button');
@@ -145,7 +150,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
     const actions = document.createElement('div');
     actions.className = 'header-actions';
     actions.append(toggleAll, menuButton, popover.element);
-    header.append(heading, actions);
+    header.append(headerIcon, heading, actions);
     const saveError = document.createElement('p');
     saveError.setAttribute('role', 'status');
     saveError.hidden = true;
@@ -176,6 +181,7 @@ export function createSubscriptionGroupsSidebarView(options: SidebarOptions) {
         const chevron = document.createElement('span');
         chevron.className = 'chevron';
         chevron.setAttribute('aria-hidden', 'true');
+        chevron.innerHTML = iconMarkup('chevronDown');
         const body = document.createElement('div');
 
         const dot = createNewContentDot(messages.sidebarNewContent);

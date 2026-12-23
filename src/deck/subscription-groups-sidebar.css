@@ -4,6 +4,8 @@
     --sidebar-hover: var(--yt-spec-badge-chip-background, #0000000d);
     --sidebar-secondary: var(--yt-spec-text-secondary, #606060);
     --sidebar-menu-surface: var(--yt-spec-menu-background, #fff);
+    --sidebar-divider: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1));
+    --sidebar-tree-line: rgba(0, 0, 0, 0.16);
     --sidebar-active-group: #00000008;
     --sidebar-active-group-hover: #00000012;
 }
@@ -13,12 +15,17 @@
     --sidebar-hover: var(--yt-spec-badge-chip-background, #ffffff1a);
     --sidebar-secondary: var(--yt-spec-text-secondary, #aaa);
     --sidebar-menu-surface: var(--yt-spec-menu-background, #282828);
+    --sidebar-divider: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.1));
+    --sidebar-tree-line: rgba(255, 255, 255, 0.18);
     --sidebar-active-group: #ffffff0a;
     --sidebar-active-group-hover: #ffffff20;
 }
 
 section {
+    margin-top: 8px;
     margin-inline-end: 12px;
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--sidebar-divider);
     font: 14px/20px Roboto, Arial, sans-serif;
 }
 
@@ -26,14 +33,33 @@ header {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 14px;
     min-height: 40px;
-    padding-inline-start: 12px;
+    padding: 0 4px 0 12px;
+}
+
+.header-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+.header-icon svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.6;
 }
 
 h2 {
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    font: 500 14px/20px Roboto, Arial, sans-serif;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 400 14px/20px Roboto, Arial, sans-serif;
 }
 
 summary,
@@ -43,11 +69,12 @@ a {
     gap: 16px;
     box-sizing: border-box;
     min-height: 40px;
-    border-radius: 8px;
+    border-radius: 9999px;
     padding: 0 12px;
     color: inherit;
     text-decoration: none;
     cursor: pointer;
+    transition: background-color 0.12s ease;
 }
 
 summary::-webkit-details-marker {
@@ -75,31 +102,48 @@ button:focus-visible {
 summary {
     position: relative;
     gap: 8px;
-    font-weight: 500;
+    padding: 0 10px 0 12px;
+    font-weight: 400;
     list-style: none;
 }
 
 details[data-active] > summary {
+    font-weight: 500;
+}
+
+details[data-active]:not([open]) > summary {
     background: var(--sidebar-active-group);
 }
 
-details[data-active] > summary:hover {
+details[data-active]:not([open]) > summary:hover {
     background: var(--sidebar-active-group-hover);
 }
 
-details[data-active] > summary::before {
+details > div {
+    position: relative;
+    padding-block: 2px 4px;
+}
+
+details > div::before {
     content: '';
     position: absolute;
-    inset-inline-start: 2px;
-    top: 8px;
-    bottom: 8px;
-    width: 2px;
-    border-radius: 2px;
-    background: currentColor;
+    inset-inline-start: 24px;
+    top: 0;
+    bottom: 20px;
+    width: 8px;
+    border-inline-start: 1px solid var(--sidebar-tree-line);
+    border-bottom: 1px solid var(--sidebar-tree-line);
+    border-end-start-radius: 8px;
+    pointer-events: none;
+}
+
+details > div:has(> p:last-child)::before {
+    bottom: 14px;
 }
 
 a {
-    padding-inline-start: 29px;
+    margin-inline-start: 32px;
+    padding: 0 12px 0 10px;
     gap: 12px;
 }
 
@@ -113,13 +157,11 @@ a {
 
 .channel-count {
     flex: none;
-    min-width: 10px;
-    padding: 0 5px;
-    border-radius: 10px;
-    background: var(--sidebar-hover);
+    color: var(--sidebar-secondary);
     font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
     line-height: 20px;
-    text-align: center;
 }
 
 .new-content-dot {
@@ -148,16 +190,23 @@ a {
 }
 
 .chevron {
-    width: 7px;
-    height: 7px;
-    margin-inline-end: 4px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: translateY(-2px) rotate(45deg);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--sidebar-secondary);
+    transition: transform 0.15s ease;
+}
+
+.chevron svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.6;
 }
 
 details[open] > summary .chevron {
-    transform: translateY(2px) rotate(225deg);
+    transform: rotate(180deg);
 }
 
 .folder,
@@ -169,9 +218,14 @@ details[open] > summary .chevron {
     height: 24px;
 }
 
+.folder {
+    margin-inline-end: 6px;
+}
+
 .folder svg {
-    width: 100%;
-    height: 100%;
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.6;
 }
 
 .avatar-wrap {
@@ -190,15 +244,16 @@ details[open] > summary .chevron {
 }
 
 p {
-    margin: 4px 12px 8px 24px;
+    margin: 6px 12px 8px 40px;
+    font-size: 13px;
     color: var(--sidebar-secondary);
 }
 
 button {
-    margin: 0 12px 4px 24px;
+    margin: 0 12px 6px 40px;
     border: 1px solid var(--sidebar-secondary);
-    border-radius: 8px;
-    padding: 4px 8px;
+    border-radius: 9999px;
+    padding: 4px 12px;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -207,18 +262,26 @@ button {
 
 .header-actions {
     display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
 }
 
 .header-button {
     display: grid;
     place-items: center;
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: 50%;
+    color: var(--sidebar-secondary);
+}
+
+.header-button:hover {
+    color: inherit;
 }
 
 .header-menu-button {
@@ -226,8 +289,9 @@ button {
 }
 
 .header-button svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.6;
 }
 
 .deck-popover {
@@ -242,7 +306,7 @@ button {
     overscroll-behavior: contain;
     padding: 4px;
     border: 1px solid var(--yt-spec-10-percent-layer, var(--sidebar-hover));
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--sidebar-menu-surface);
     box-shadow: 0 4px 16px #0003;
 }
@@ -266,7 +330,7 @@ button {
     margin: 0;
     padding: 6px 8px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     text-align: start;
 }
 

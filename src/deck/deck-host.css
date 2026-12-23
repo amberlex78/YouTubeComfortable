@@ -15,7 +15,7 @@ html[dark] {
 #yt-comfortable-mini-guide-entry {
     display: flex;
     align-items: center;
-    border-radius: 10px;
+    border-radius: 9999px;
     cursor: pointer;
     user-select: none;
     box-sizing: border-box;

@@ -5,6 +5,8 @@ const shapes = {
     groupAssigned: '<path d="M3 6h11M3 11h11M3 16h7m3 0 3 3 5-6"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     folderOpen: '<path d="M3 18V7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 18l2-7a2 2 0 0 1 2-1h13a1 1 0 0 1 1 1l-2 7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    sidebarGroups: '<path d="M3 7a2 2 0 0 1 2-2h4.2l1.8 2H17a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 21h12a2 2 0 0 0 2-2v-7"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
     live: '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7M5.7 5.5a9 9 0 0 0 0 13m12.6 0a9 9 0 0 0 0-13"/>',
     plus: '<path d="M5 12h14M12 5v14"/>',
     minus: '<path d="M5 12h14"/>',
