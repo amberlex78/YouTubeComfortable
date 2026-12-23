@@ -11,6 +11,7 @@ export interface ExtensionSettings {
     sidebarWidth: SidebarWidth;
     columnMinWidth: ColumnMinWidth;
     hideShorts: boolean;
+    hideSubscriptionFeed: boolean;
     hideNativeSubscriptions: boolean;
     hideSubscriptionGroups: boolean;
     hideMore: boolean;

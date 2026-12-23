@@ -15,6 +15,7 @@
 - Toggle subscription counts from the sidebar's subscription group options menu.
 - Adjust the minimum Video Deck column width from 300 to 380 px in 20 px steps.
 - Choose 260, 280, or 300 px for the expanded sidebar or keep YouTube's default width.
+- Hide the entire Subscriptions section or just its channel list in the sidebar.
 - Hide Shorts, banners, sidebar sections, and individual You entries. Adjust comment font size.
 - Hide channel trailers and featured videos from channel Home tabs.
 - Hide the “Our members” section on channel pages.

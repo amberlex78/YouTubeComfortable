@@ -84,7 +84,18 @@ html:not([data-ytc-hide-shorts="off"]) :is(
     display: none !important;
 }
 
-/* Приховуємо список каналів, залишаючи посилання на стрічку підписок. */
+/* Батьківський пункт «Підписки» приховує всю секцію разом із каналами. */
+html[data-ytc-hide-subscription-feed="on"] :is(ytd-guide-renderer, ytd-mini-guide-renderer) #items > :is(
+    ytd-guide-collapsible-section-entry-renderer:has(
+        > #header a[href="/feed/subscriptions"], > #header a[href^="/feed/subscriptions?"]
+    ),
+    :is(ytd-guide-entry-renderer, yt-list-item-view-model, ytd-mini-guide-entry-renderer):has(
+        a[href="/feed/subscriptions"], a[href^="/feed/subscriptions?"]
+    )
+) {
+    display: none !important;
+}
+
 html[data-ytc-hide-native-subscriptions="on"] ytd-guide-renderer #items > ytd-guide-collapsible-section-entry-renderer:has(
     > #header a[href="/feed/subscriptions"],
     > #header a[href^="/feed/subscriptions?"]

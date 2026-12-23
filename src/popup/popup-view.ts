@@ -142,6 +142,7 @@ export function createPopupView(options: {
     return {
         renderSettings(settings: ExtensionSettings): void {
             for (const [key, input] of switches) input.checked = settings[key];
+            switches.get('hideNativeSubscriptions')!.disabled = settings.hideSubscriptionFeed;
             selects.commentFontSize.value = settings.commentFontSize;
             selects.sidebarWidth.value = settings.sidebarWidth;
             selects.columnMinWidth.value = settings.columnMinWidth;

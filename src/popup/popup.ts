@@ -90,6 +90,7 @@ async function initPopup(): Promise<void> {
         const change = { apply: (settings: ExtensionSettings) => { settings[key] = value; } };
         const beforeSave = latestSettings;
         pending.set(key, change);
+        renderSettings();
         error.textContent = '';
 
         try {

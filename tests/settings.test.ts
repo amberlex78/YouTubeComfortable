@@ -55,6 +55,7 @@ describe('settings normalization and dataset mapping', () => {
             sidebarWidth: 'ytcSidebarWidth',
             columnMinWidth: 'ytcColumnMinWidth',
             hideShorts: 'ytcHideShorts',
+            hideSubscriptionFeed: 'ytcHideSubscriptionFeed',
             hideNativeSubscriptions: 'ytcHideNativeSubscriptions',
             hideSubscriptionGroups: 'ytcHideSubscriptionGroups',
             hideMore: 'ytcHideMore',
@@ -131,6 +132,14 @@ describe('settings normalization and dataset mapping', () => {
         expect(resolveSettings().hideMore).toBe(true);
         expect(resolveSettings({ hideMore: 'off' }).hideMore).toBe(true);
         expect(resolveSettings({ hideMore: false }).hideMore).toBe(false);
+    });
+
+    it('resolves the feed link independently of the channel list', () => {
+        expect(resolveSettings({ hideNativeSubscriptions: true }).hideSubscriptionFeed).toBe(false);
+        expect(resolveSettings({ hideSubscriptionFeed: true })).toMatchObject({
+            hideSubscriptionFeed: true,
+            hideNativeSubscriptions: false
+        });
     });
 
     it('keeps native subscriptions visible by default and accepts an explicit hide setting', () => {
