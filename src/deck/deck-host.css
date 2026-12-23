@@ -68,11 +68,6 @@ html[dark] {
         }
     }
 
-    /* При наведенні на інший пункт бічного меню знімаємо виділення з активної «Відеодеки» */
-    html ytd-guide-renderer:has(ytd-guide-entry-renderer:hover) &[data-active="true"] {
-        background-color: transparent;
-    }
-
     & .ytc-nav-icon {
         margin-inline-end: 24px;
         flex-shrink: 0;
@@ -90,28 +85,6 @@ html[dark] {
 
     & .ytc-nav-label {
         display: none;
-    }
-
-    html ytd-mini-guide-renderer:has(ytd-mini-guide-entry-renderer:hover) &[data-active="true"] {
-        background-color: transparent;
-    }
-}
-
-/* При наведенні на «Відеодеку» або інший пункт меню знімаємо виділення з активного пункту YouTube */
-html:not([data-ytc-deck-page="open"]) :is(
-    ytd-guide-renderer:has(
-        ytd-guide-entry-renderer:not([active]):hover,
-        #yt-comfortable-guide-entry:hover
-    ) ytd-guide-entry-renderer[active],
-    ytd-mini-guide-renderer:has(
-        ytd-mini-guide-entry-renderer:not([active]):hover,
-        #yt-comfortable-mini-guide-entry:hover
-    ) ytd-mini-guide-entry-renderer[active]
-) {
-    &,
-    & #endpoint,
-    & tp-yt-paper-item {
-        background-color: transparent !important;
     }
 }
 
@@ -137,21 +110,40 @@ html[data-ytc-column-min-width="380px"] #yt-comfortable-page-host {
 }
 
 html[data-ytc-deck-page="open"] {
-    /* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з іншого активного пункту YouTube */
-    & :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer)[active] {
+    /* Коли відкрито «Відеодека», знімаємо візуальне підсвічування з усіх інших активних пунктів YouTube */
+    & ytd-guide-collapsible-section-entry-renderer #header:not(:hover) {
         &,
-        & #endpoint,
-        & tp-yt-paper-item {
+        & * {
             background-color: transparent !important;
+            background-image: none !important;
+            border-color: transparent !important;
+            outline-color: transparent !important;
+            box-shadow: none !important;
         }
+    }
 
-        &:hover {
-            background-color: var(--yt-spec-badge-chip-background, var(--ytc-guide-hover-fallback)) !important;
+    & :is(
+        ytd-guide-entry-renderer[active],
+        ytd-mini-guide-entry-renderer[active],
+        yt-list-item-view-model:is([active], :has([aria-current="page"]))
+    ):not(:hover, #header:hover *) {
+        &,
+        & *:not(#newness-dot, .guide-entry-badge, yt-img-shadow, img) {
+            background-color: transparent !important;
+            background-image: none !important;
+            border-color: transparent !important;
+            outline-color: transparent !important;
+            box-shadow: none !important;
         }
+    }
 
-        & .title {
-            font-weight: 400 !important;
-        }
+    & :is(
+        ytd-guide-entry-renderer[active],
+        ytd-mini-guide-entry-renderer[active],
+        yt-list-item-view-model:is([active], :has([aria-current="page"])),
+        ytd-guide-collapsible-section-entry-renderer #header
+    ) :is(.title, .yt-core-attributed-string) {
+        font-weight: 400 !important;
     }
 
     /* Обмежуємо висоту підкладки #frosted-glass.with-chipbar (112px на головній YouTube), щоб вона не закривала верхню панель «Відеодека» */
