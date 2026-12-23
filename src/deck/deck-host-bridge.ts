@@ -88,6 +88,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
     let pendingExit: {
         timer: number;
         renderTimer?: number;
+        originPath: string;
         dataUpdated: boolean;
         finished: boolean;
         scheduled: boolean;
@@ -106,6 +107,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
         cancelPendingExit();
         pendingExit = {
             timer: window.setTimeout(() => closeDeckPage(), timeout),
+            originPath: window.location.pathname + window.location.search,
             dataUpdated: false,
             finished: false,
             scheduled: false
@@ -114,10 +116,15 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
 
     function revealAfterRender(): void {
         const exit = pendingExit;
-        if (!exit?.finished || exit.scheduled) return;
-        // A completed route may have no separate page-data event.
-        if (!exit.dataUpdated) {
-            exit.renderTimer ??= window.setTimeout(scheduleReveal, EXIT_FALLBACK_MS);
+        if (!exit || exit.scheduled) return;
+        // Data alone can be a refresh of the old page. Require a route change
+        // before using it as a substitute for a missing navigation finish.
+        if (!exit.finished && (!exit.dataUpdated ||
+            window.location.pathname + window.location.search === exit.originPath)) return;
+        if (!exit.finished || !exit.dataUpdated) {
+            exit.renderTimer ??= window.setTimeout(() => {
+                if (pendingExit === exit) scheduleReveal();
+            }, EXIT_FALLBACK_MS);
             return;
         }
         scheduleReveal();
@@ -318,6 +325,7 @@ export function createDeckHostBridge(options: DeckHostBridgeOptions): DeckHostBr
             onNavigateStart: () => deferExit(NAVIGATION_TIMEOUT_MS),
             onHistoryStateChange: () => {
                 syncDeckWithHash();
+                revealAfterRender();
                 scheduleSidebarCheck();
             },
             onPageDataUpdated: () => {

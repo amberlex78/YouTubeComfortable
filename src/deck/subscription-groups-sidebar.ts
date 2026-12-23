@@ -43,7 +43,7 @@ type SidebarOption = keyof typeof sidebarOptionSetters;
 export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => ChannelMarkers | undefined {
     const messages = getDeckMessages(locale);
     let state = createEmptyDeckState();
-    let showUngrouped = false;
+    let showGroups = false;
     let visibleIds = new Set<string>();
     let storageRevision = 0;
     let subscriptions = getCachedSubscriptions();
@@ -83,7 +83,9 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
         const updatesFirst = pendingOptions.get('updates')?.enabled ?? Boolean(state.sidebarGroupsUpdatesFirst);
         const sortDescending = pendingOptions.get('descending')?.enabled ?? Boolean(state.sidebarGroupsSortDescending);
         const menu = { showCounts, updatesFirst, sortDescending };
-        if (isYtSignedOut() || (!state.groups.length && !showUngrouped)) {
+        if (!showGroups || isYtSignedOut()) {
+            if (!host.isConnected && !visibleIds.size) return;
+            visibleIds.clear();
             host.remove();
             view.render([], '', menu);
             return;
@@ -91,12 +93,10 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
 
         const sortDirection = sortDescending ? 'desc' : 'asc';
         const sidebarGroups = sortChannelGroups(state.groups, locale, sortDirection);
-        if (showUngrouped) {
-            const available = subscriptions && !subscriptions.loggedOut && !subscriptions.unrecognizedFormat;
-            const group = getUngroupedSidebarGroup(state, available ? subscriptions?.channels : undefined,
-                locale, messages.groupFilterUngrouped);
-            if (group) sidebarGroups.push(group);
-        }
+        const available = subscriptions && !subscriptions.loggedOut && !subscriptions.unrecognizedFormat;
+        const ungrouped = getUngroupedSidebarGroup(state, available ? subscriptions?.channels : undefined,
+            locale, messages.groupFilterUngrouped);
+        if (ungrouped) sidebarGroups.push(ungrouped);
         visibleIds = new Set(sidebarGroups.map(({ id }) => id));
         if (!sidebarGroups.length || !mountBeforeGuideSubscriptions(host)) {
             host.remove();
@@ -148,11 +148,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
             return row;
         });
         view.render(updatesFirst ? prioritizeSidebarGroupsWithUpdates(groups) : groups, errorMessage, menu);
-        if (!subscriptions && !loading && !loadFailed
-            && (showUngrouped || newContent.handles.size > 0 || live.handles.size > 0
-                || state.groups.some((group) => isExpanded(group) && group.channelIds.length > 0))) {
-            void loadSubscriptions();
-        }
+        if (!subscriptions && !loading && !loadFailed) void loadSubscriptions();
         return newContent;
     }
 
@@ -216,7 +212,7 @@ export function createSubscriptionGroupsSidebar(locale: SupportedLocale): () => 
     }
 
     function applySettings(settings: ExtensionSettings): void {
-        showUngrouped = !settings.hideSubscriptionGroups;
+        showGroups = !settings.hideSubscriptionGroups;
         render();
     }
     let settingsChanged = false;

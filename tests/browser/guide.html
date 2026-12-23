@@ -7,8 +7,9 @@
 <ytd-guide-renderer>
   <div id="sections"><ytd-guide-section-renderer><div id="items">
     <ytd-guide-entry-renderer><a href="/">Home</a></ytd-guide-entry-renderer>
+    <ytd-guide-entry-renderer id="shortcut"><a id="endpoint" role="link" title="Shorts">Shorts</a></ytd-guide-entry-renderer>
     <yt-list-item-view-model id="shorts"><a href="/shorts">Shorts</a></yt-list-item-view-model>
-    <ytd-guide-collapsible-section-entry-renderer has-header-toggle-section>
+    <ytd-guide-collapsible-section-entry-renderer id="subscriptions">
       <div id="header">
         <ytd-guide-entry-renderer><a id="feed" href="/feed/subscriptions?flow=1">Subscriptions</a></ytd-guide-entry-renderer>
         <button id="expander-collapser-button">Toggle</button>
@@ -19,13 +20,23 @@
       </div>
     </ytd-guide-collapsible-section-entry-renderer>
     <ytd-guide-collapsible-section-entry-renderer has-header-toggle-section>
-      <div id="header"><a id="endpoint">More</a></div>
+      <div id="header"><a id="endpoint" class="more">More</a></div>
     </ytd-guide-collapsible-section-entry-renderer>
   </div></ytd-guide-section-renderer></div>
 </ytd-guide-renderer>
 <ytd-mini-guide-renderer><div id="items">
   <ytd-mini-guide-entry-renderer><a href="/">Home</a></ytd-mini-guide-entry-renderer>
-  <ytd-mini-guide-entry-renderer id="mini"><a href="/shorts?feature=guide">Shorts</a></ytd-mini-guide-entry-renderer>
+  <ytd-mini-guide-entry-renderer id="mini"><a href="/shorts/">Shorts</a></ytd-mini-guide-entry-renderer>
 </div></ytd-mini-guide-renderer>
 <ytd-page-manager id="page-manager"></ytd-page-manager>
+<ytd-browse page-subtype="channels">
+  <yt-tab-shape id="tab" tab-title="Shorts" aria-selected="true">Shorts</yt-tab-shape>
+  <ytd-rich-grid-renderer>
+    <div id="header"><span id="sorting">Latest</span></div>
+    <div id="contents">
+      <ytd-rich-item-renderer><a href="/shorts/123">Short clip</a></ytd-rich-item-renderer>
+      <ytd-continuation-item-renderer id="next">More videos</ytd-continuation-item-renderer>
+    </div>
+  </ytd-rich-grid-renderer>
+</ytd-browse>
 <script src="guide.js"></script>

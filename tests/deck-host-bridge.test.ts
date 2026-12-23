@@ -132,3 +132,37 @@ it('cancels the grace period when another navigation starts or the deck reopens'
     paint();
     expect(bridge.isPageOpen()).toBe(true);
 });
+
+it('accepts data without finish only after the destination route changes', () => {
+    const { bridge, location, paint } = setup();
+    navigation.onNavigateStart?.();
+    location.hash = '';
+    navigation.onPageDataUpdated?.();
+    vi.advanceTimersByTime(600);
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+    location.search = '?page=2';
+    navigation.onHistoryStateChange?.();
+    vi.advanceTimersByTime(500);
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+it('does not close a reopened deck after manual close during navigation', () => {
+    const { bridge, location, paint } = setup();
+    navigation.onNavigateStart?.();
+    location.pathname = '/@second';
+    location.hash = '';
+    navigation.onPageDataUpdated?.();
+    bridge.closeDeckPage();
+    location.hash = DECK_HASH;
+    navigation.onHistoryStateChange?.();
+    navigation.onNavigateFinish?.();
+    vi.runAllTimers();
+    paint();
+    paint();
+    expect(bridge.isPageOpen()).toBe(true);
+});

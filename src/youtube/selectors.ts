@@ -90,6 +90,7 @@ export const YT_SELECTORS = Object.freeze({
         'ytd-guide-collapsible-section-entry-renderer[has-header-toggle-section] > #header:not(:has(a[href^="/"]))'
     ],
     deckExitClickTargets: [
+        'ytd-guide-renderer #sections > ytd-guide-section-renderer > #items > ytd-guide-entry-renderer:has(a#endpoint[title="Shorts"]:not([href]))',
         'ytd-guide-renderer :is(ytd-guide-entry-renderer, yt-list-item-view-model):has(a[href^="/"])',
         'ytd-mini-guide-entry-renderer:has(a[href^="/"])',
         'ytd-popup-container yt-list-item-view-model',

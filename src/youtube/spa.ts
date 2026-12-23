@@ -106,6 +106,8 @@ export function observeYtGuideMutations(onShouldSync: () => void): () => void {
 
         // Either guide can be absent at a given viewport width or replaced during navigation.
         const guideChanged = mutations.some(({ target, addedNodes }) => {
+            // Feed updates under the page manager cannot contain either guide.
+            if (target instanceof Element && target.closest('ytd-page-manager')) return false;
             if (target instanceof Element && target.closest(guideSelector)) return true;
             for (const node of addedNodes) {
                 if (node instanceof Element && (node.matches(guideSelector) || node.querySelector(guideSelector))) {
