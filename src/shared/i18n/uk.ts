@@ -82,7 +82,6 @@ export const uk = Object.freeze({
         channelGroupsDone: 'Готово',
         channelGroupsSearchOrCreate: 'Знайти або створити',
         channelGroupsCreateNamed: '＋ Створити «{name}»',
-        channelGroupsPopoverCreate: 'Створити групу',
         noChannelsInGroup: 'У групі «{name}» немає доступних підписок.',
         noUngroupedChannels: 'Усі підписки вже розподілено за групами.',
         noFilteredResults: 'За поточними фільтрами підписок не знайдено.',

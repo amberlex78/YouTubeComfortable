@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildUnsubscribeRequestBody,
-    isUnsubscribeConfirmed,
     parseUnsubscribeResponse
 } from '../src/youtube/subscriptions-mutation-parser';
 import unsubscribeResponseFixture from './fixtures/unsubscribe-response.json';
@@ -26,13 +25,12 @@ describe('youtube/subscriptions-mutation-parser', () => {
         });
     });
 
-    describe('parseUnsubscribeResponse & isUnsubscribeConfirmed', () => {
+    describe('parseUnsubscribeResponse', () => {
         it('confirms realistic InnerTube updateSubscribeButtonAction with matching channelId and subscribed: false', () => {
             expect(parseUnsubscribeResponse(unsubscribeResponseFixture, 'UC_ALPHA_001')).toEqual({
                 confirmed: true,
                 loggedOut: false
             });
-            expect(isUnsubscribeConfirmed(unsubscribeResponseFixture, 'UC_ALPHA_001')).toBe(true);
         });
 
         it('confirms nested commandExecutorCommand updateSubscribeButtonAction nodes', () => {
@@ -53,16 +51,19 @@ describe('youtube/subscriptions-mutation-parser', () => {
                 ]
             };
 
-            expect(isUnsubscribeConfirmed(nestedPayload, 'UC_WIZ_99')).toBe(true);
+            expect(parseUnsubscribeResponse(nestedPayload, 'UC_WIZ_99')).toEqual({
+                confirmed: true,
+                loggedOut: false
+            });
         });
 
         it('rejects mismatched channelId, subscribed: true, loggedOut responses, and error payloads', () => {
-            expect(isUnsubscribeConfirmed(unsubscribeResponseFixture, 'UC_OTHER_CHANNEL')).toBe(
+            expect(parseUnsubscribeResponse(unsubscribeResponseFixture, 'UC_OTHER_CHANNEL').confirmed).toBe(
                 false
             );
 
             expect(
-                isUnsubscribeConfirmed(
+                parseUnsubscribeResponse(
                     {
                         actions: [
                             {
@@ -74,11 +75,11 @@ describe('youtube/subscriptions-mutation-parser', () => {
                         ]
                     },
                     'UC_ALPHA_001'
-                )
+                ).confirmed
             ).toBe(false);
 
             expect(
-                isUnsubscribeConfirmed(
+                parseUnsubscribeResponse(
                     {
                         actions: [
                             {
@@ -96,7 +97,7 @@ describe('youtube/subscriptions-mutation-parser', () => {
                         ]
                     },
                     'UC_ALPHA_001'
-                )
+                ).confirmed
             ).toBe(false);
 
             expect(
@@ -116,7 +117,7 @@ describe('youtube/subscriptions-mutation-parser', () => {
             });
 
             expect(
-                isUnsubscribeConfirmed(
+                parseUnsubscribeResponse(
                     {
                         error: { code: 403, message: 'Forbidden' },
                         actions: [
@@ -129,12 +130,12 @@ describe('youtube/subscriptions-mutation-parser', () => {
                         ]
                     },
                     'UC_ALPHA_001'
-                )
+                ).confirmed
             ).toBe(false);
 
-            expect(isUnsubscribeConfirmed({}, 'UC_ALPHA_001')).toBe(false);
-            expect(isUnsubscribeConfirmed(null, 'UC_ALPHA_001')).toBe(false);
-            expect(isUnsubscribeConfirmed(unsubscribeResponseFixture, '   ')).toBe(false);
+            expect(parseUnsubscribeResponse({}, 'UC_ALPHA_001').confirmed).toBe(false);
+            expect(parseUnsubscribeResponse(null, 'UC_ALPHA_001').confirmed).toBe(false);
+            expect(parseUnsubscribeResponse(unsubscribeResponseFixture, '   ').confirmed).toBe(false);
         });
     });
 });

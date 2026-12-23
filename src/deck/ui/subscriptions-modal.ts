@@ -182,7 +182,8 @@ export function createSubscriptionsModal(
         id: 'subs-search',
         placeholder: msg.searchPlaceholder,
         clearLabel: msg.clearSearchAria,
-        onChange: renderChannelsView
+        onChange: renderChannelsView,
+        debounceMs: 100
     });
     queryRequired(backdrop, '.modal-search-bar').append(search.element);
 

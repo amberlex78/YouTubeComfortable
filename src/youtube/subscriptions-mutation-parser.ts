@@ -98,7 +98,3 @@ export function parseUnsubscribeResponse(
         loggedOut: false
     };
 }
-
-export function isUnsubscribeConfirmed(payload: unknown, expectedChannelId: string): boolean {
-    return parseUnsubscribeResponse(payload, expectedChannelId).confirmed;
-}

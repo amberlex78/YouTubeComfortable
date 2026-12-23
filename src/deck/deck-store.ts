@@ -76,16 +76,28 @@ export function toggleChannelSortDirection(direction: ChannelSortDirection): Cha
     return direction === 'asc' ? 'desc' : 'asc';
 }
 
+const sortCollatorCache = new Map<string, Intl.Collator>();
+
+function getSortCollator(locale?: string): Intl.Collator {
+    const key = locale || '';
+    let collator = sortCollatorCache.get(key);
+    if (!collator) {
+        collator = new Intl.Collator(locale || undefined, {
+            usage: 'sort',
+            sensitivity: 'base',
+            numeric: true
+        });
+        sortCollatorCache.set(key, collator);
+    }
+    return collator;
+}
+
 export function sortSubscriptionChannels(
     channels: readonly SubscriptionChannel[],
     direction: ChannelSortDirection = 'asc',
     locale?: string
 ): SubscriptionChannel[] {
-    const collator = new Intl.Collator(locale || undefined, {
-        usage: 'sort',
-        sensitivity: 'base',
-        numeric: true
-    });
+    const collator = getSortCollator(locale);
     const multiplier = direction === 'asc' ? 1 : -1;
 
     return [...channels].sort((a, b) => {
@@ -372,7 +384,7 @@ export function filterChannelGroups(
 export function sortChannelGroups(
     groups: readonly DeckChannelGroup[], locale: string, direction: ChannelSortDirection = 'asc'
 ): DeckChannelGroup[] {
-    const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+    const collator = getSortCollator(locale);
     const multiplier = direction === 'asc' ? 1 : -1;
     return [...groups].sort((a, b) =>
         (collator.compare(a.name, b.name) || a.id.localeCompare(b.id)) * multiplier

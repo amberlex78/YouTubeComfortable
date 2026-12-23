@@ -15,7 +15,6 @@ interface GroupFormOptions {
     onSave: (name: string, editingGroupId?: string) => Promise<SaveGroupOutcome>;
     onSaved: (groupId: string, editingGroupId?: string) => void;
     onCancel: () => void;
-    onLayoutChange?: () => void;
 }
 
 export function createGroupForm(options: GroupFormOptions) {
@@ -50,7 +49,6 @@ export function createGroupForm(options: GroupFormOptions) {
         };
         error.textContent = reason ? errors[reason] : '';
         input.setAttribute('aria-invalid', String(Boolean(reason && reason !== 'saveFailed')));
-        options.onLayoutChange?.();
     }
 
     function open(group?: DeckChannelGroup): void {
@@ -62,7 +60,6 @@ export function createGroupForm(options: GroupFormOptions) {
             showError();
         }
         element.hidden = false;
-        options.onLayoutChange?.();
         input.focus({ preventScroll: true });
     }
 

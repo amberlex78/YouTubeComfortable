@@ -93,17 +93,17 @@ export function redirectChannelShortsIfNeeded(): boolean {
 }
 
 function applySettings(settings: ExtensionSettings): void {
-    if (!settingsLoaded || currentSettings.hideChannelFeaturedVideo !== settings.hideChannelFeaturedVideo) {
-        setChannelFeaturedVideoHidden(settings.hideChannelFeaturedVideo);
-    }
-    currentSettings = settings;
-    settingsLoaded = true;
-
     const root = document.documentElement;
     if (!root) {
         document.addEventListener('DOMContentLoaded', () => applySettings(settings), { once: true });
         return;
     }
+
+    if (!settingsLoaded || currentSettings.hideChannelFeaturedVideo !== settings.hideChannelFeaturedVideo) {
+        setChannelFeaturedVideoHidden(settings.hideChannelFeaturedVideo);
+    }
+    currentSettings = settings;
+    settingsLoaded = true;
 
     for (const settingKey of SETTING_KEYS) {
         const datasetKey = SETTING_TO_DATASET[settingKey];
@@ -126,7 +126,7 @@ export function initContentController(): void {
     const syncStoredLocale = (): void => {
         const rawLang = getYtLanguage();
         if (rawLang) {
-            void updateLocale(resolveLocale(rawLang));
+            void updateLocale(resolveLocale(rawLang)).catch(() => undefined);
         }
     };
 
@@ -167,6 +167,6 @@ export function initContentController(): void {
         onHistoryStateChange: handleNavigation
     });
 
-    void loadSettings().then(applySettings);
+    void loadSettings().then(applySettings).catch(() => undefined);
     subscribeSettings(applySettings);
 }

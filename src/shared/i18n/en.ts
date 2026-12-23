@@ -84,7 +84,6 @@ export const en: LocaleMessages = Object.freeze({
         channelGroupsDone: 'Done',
         channelGroupsSearchOrCreate: 'Find or create',
         channelGroupsCreateNamed: '＋ Create “{name}”',
-        channelGroupsPopoverCreate: 'Create a group',
         noChannelsInGroup: '“{name}” has no available subscriptions.',
         noUngroupedChannels: 'All subscriptions belong to a group.',
         noFilteredResults: 'No subscriptions match these filters.',

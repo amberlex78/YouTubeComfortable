@@ -243,5 +243,5 @@ export function createGroupsPanel(options: GroupsPanelOptions) {
     empty.querySelector('button')!.addEventListener('click', openCreateForm);
     setGroups([]);
 
-    return { element, setGroups, openCreateForm, closeForm, focusGroup };
+    return { element, setGroups, closeForm, focusGroup };
 }

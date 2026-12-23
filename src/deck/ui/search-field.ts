@@ -6,6 +6,7 @@ interface SearchFieldOptions {
     clearLabel: string;
     onChange: () => void;
     onEscapeEmpty?: () => void;
+    debounceMs?: number;
 }
 
 export function createSearchField(options: SearchFieldOptions) {
@@ -27,7 +28,17 @@ export function createSearchField(options: SearchFieldOptions) {
     clearButton.title = options.clearLabel;
     clearButton.setAttribute('aria-label', options.clearLabel);
 
+    let debounceTimer: number | undefined;
+
+    function cancelDebounce(): void {
+        if (debounceTimer !== undefined) {
+            window.clearTimeout(debounceTimer);
+            debounceTimer = undefined;
+        }
+    }
+
     function reset(): void {
+        cancelDebounce();
         input.value = '';
         clearButton.hidden = true;
     }
@@ -40,7 +51,15 @@ export function createSearchField(options: SearchFieldOptions) {
 
     input.addEventListener('input', () => {
         clearButton.hidden = !input.value;
-        options.onChange();
+        cancelDebounce();
+        if (options.debounceMs && options.debounceMs > 0) {
+            debounceTimer = window.setTimeout(() => {
+                debounceTimer = undefined;
+                options.onChange();
+            }, options.debounceMs);
+        } else {
+            options.onChange();
+        }
     });
     input.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && input.value) {

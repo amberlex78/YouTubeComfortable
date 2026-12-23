@@ -54,7 +54,6 @@ export interface ChannelsPanel {
     readonly element: HTMLElement;
     setState: (state: ChannelsPanelViewState) => void;
     setChannelPending: (channelId: string, pending: boolean) => void;
-    focusSearch: () => void;
     setGroups: (groups: readonly DeckChannelGroup[]) => void;
     closePopovers: () => void;
 }
@@ -133,7 +132,8 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         id: 'channels-search-input',
         placeholder: msg.searchPlaceholder,
         clearLabel: msg.clearSearchAria,
-        onChange: render
+        onChange: render,
+        debounceMs: 100
     });
     const toolbar = queryRequired(panel, '.deck-page-toolbar');
     toolbar.prepend(search.element);
@@ -572,21 +572,12 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         }
     }
 
-    function focusSearch(): void {
-        requestAnimationFrame(() => {
-            if (!panel.hidden) {
-                search.input.focus();
-            }
-        });
-    }
-
     render();
 
     return {
         element: panel,
         setState,
         setChannelPending,
-        focusSearch,
         setGroups,
         closePopovers: () => popover.close()
     };

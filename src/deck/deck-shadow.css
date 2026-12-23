@@ -1572,20 +1572,14 @@ button.deck-control {
 }
 
 .deck-popover[hidden],
-.popover-empty[hidden],
-.popover-empty button[hidden] {
+.popover-empty[hidden] {
     display: none;
 }
 
-.popover-title,
 .popover-empty {
     padding: 6px 8px;
     color: var(--ytc-text);
     font-size: 13px;
-}
-
-.popover-title {
-    margin: 0;
 }
 
 .popover-list {
