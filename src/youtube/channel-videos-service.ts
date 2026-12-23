@@ -37,10 +37,50 @@ interface ChannelFeedCacheEntry {
 }
 
 const MAX_CONCURRENT_REQUESTS = 4;
+const MAX_CACHED_CHANNELS = 50;
 
 const feedCache = new Map<string, ChannelFeedCacheEntry>();
+const channelGenerations = new Map<string, number>();
+let globalGeneration = 0;
+const inFlightInitial = new Map<
+    string,
+    { generation: number; globalGeneration: number; promise: Promise<ChannelVideosResult> }
+>();
+const inFlightMore = new Map<
+    string,
+    { entry: ChannelFeedCacheEntry; promise: Promise<ChannelVideosResult> }
+>();
 let activeRequests = 0;
 const waitQueue: Array<() => void> = [];
+
+function getChannelGeneration(channelId: string): number {
+    return channelGenerations.get(channelId) ?? 0;
+}
+
+function bumpChannelGeneration(channelId: string): number {
+    const next = getChannelGeneration(channelId) + 1;
+    channelGenerations.set(channelId, next);
+    return next;
+}
+
+function getCacheEntry(channelId: string): ChannelFeedCacheEntry | undefined {
+    const entry = feedCache.get(channelId);
+    if (!entry) return undefined;
+    // Refresh LRU order.
+    feedCache.delete(channelId);
+    feedCache.set(channelId, entry);
+    return entry;
+}
+
+function setCacheEntry(channelId: string, entry: ChannelFeedCacheEntry): void {
+    feedCache.delete(channelId);
+    feedCache.set(channelId, entry);
+    while (feedCache.size > MAX_CACHED_CHANNELS) {
+        const oldestKey = feedCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        feedCache.delete(oldestKey);
+    }
+}
 
 function getOrigin(): string {
     return typeof window !== 'undefined' && window.location?.origin
@@ -69,10 +109,17 @@ async function withRequestSlot<T>(task: () => Promise<T>): Promise<T> {
 
 export function clearChannelVideosCache(channelId?: string): void {
     if (channelId) {
+        bumpChannelGeneration(channelId);
         feedCache.delete(channelId);
+        inFlightInitial.delete(channelId);
+        inFlightMore.delete(channelId);
         return;
     }
+    globalGeneration += 1;
     feedCache.clear();
+    channelGenerations.clear();
+    inFlightInitial.clear();
+    inFlightMore.clear();
 }
 
 export async function fetchChannelVideosInitial(
@@ -81,7 +128,7 @@ export async function fetchChannelVideosInitial(
 ): Promise<ChannelVideosResult> {
     const { channelId } = channel;
     if (!options.forceRefresh) {
-        const cached = feedCache.get(channelId);
+        const cached = getCacheEntry(channelId);
         if (cached) {
             return {
                 status: cached.videos.length > 0 ? 'ok' : 'empty',
@@ -89,8 +136,18 @@ export async function fetchChannelVideosInitial(
                 hasMore: Boolean(cached.continuationToken)
             };
         }
+        const pending = inFlightInitial.get(channelId);
+        if (
+            pending &&
+            pending.generation === getChannelGeneration(channelId) &&
+            pending.globalGeneration === globalGeneration
+        ) {
+            return pending.promise;
+        }
     } else {
+        bumpChannelGeneration(channelId);
         feedCache.delete(channelId);
+        inFlightMore.delete(channelId);
     }
 
     const origin = getOrigin();
@@ -99,7 +156,13 @@ export async function fetchChannelVideosInitial(
         return { status: 'error', videos: [], hasMore: false };
     }
 
-    return withRequestSlot(async () => {
+    const startGeneration = getChannelGeneration(channelId);
+    const startGlobalGeneration = globalGeneration;
+    const isCurrent = (): boolean =>
+        getChannelGeneration(channelId) === startGeneration &&
+        globalGeneration === startGlobalGeneration;
+
+    const promise = withRequestSlot<ChannelVideosResult>(async () => {
         const page = await fetchYouTubeInitialPage(targetUrl);
         if (!page.ok) {
             return {
@@ -126,34 +189,50 @@ export async function fetchChannelVideosInitial(
             if (isUnrecognizedChannelVideosPayload(initialData, parsed)) {
                 return { status: 'unrecognizedFormat', videos: [], hasMore: false };
             }
-            feedCache.set(channelId, {
-                videos: [],
-                continuationToken: '',
-                ytcfg,
-                seenVideoIds: new Set()
-            });
+            if (isCurrent()) {
+                setCacheEntry(channelId, {
+                    videos: [],
+                    continuationToken: '',
+                    ytcfg,
+                    seenVideoIds: new Set()
+                });
+            }
             return { status: 'empty', videos: [], hasMore: false };
         }
 
-        feedCache.set(channelId, {
-            videos: [...parsed.videos],
-            continuationToken: parsed.continuationToken,
-            ytcfg,
-            seenVideoIds: new Set(parsed.videos.map((video) => video.videoId))
-        });
+        if (isCurrent()) {
+            setCacheEntry(channelId, {
+                videos: [...parsed.videos],
+                continuationToken: parsed.continuationToken,
+                ytcfg,
+                seenVideoIds: new Set(parsed.videos.map((video) => video.videoId))
+            });
+        }
 
         return {
             status: 'ok',
             videos: [...parsed.videos],
             hasMore: Boolean(parsed.continuationToken)
         };
+    }).finally(() => {
+        if (inFlightInitial.get(channelId)?.promise === promise) {
+            inFlightInitial.delete(channelId);
+        }
     });
+
+    inFlightInitial.set(channelId, {
+        generation: startGeneration,
+        globalGeneration: startGlobalGeneration,
+        promise
+    });
+
+    return promise;
 }
 
 export async function fetchChannelVideosMore(
     channelId: string
 ): Promise<ChannelVideosResult> {
-    const entry = feedCache.get(channelId);
+    const entry = getCacheEntry(channelId);
     if (!entry) {
         return { status: 'error', videos: [], hasMore: false };
     }
@@ -166,10 +245,15 @@ export async function fetchChannelVideosMore(
         };
     }
 
+    const pending = inFlightMore.get(channelId);
+    if (pending && pending.entry === entry) {
+        return pending.promise;
+    }
+
     const tokenToFetch = entry.continuationToken;
     const ytcfg = entry.ytcfg;
 
-    return withRequestSlot(async () => {
+    const promise = withRequestSlot<ChannelVideosResult>(async () => {
         const payload = await postInnerTubeBrowse({ continuation: tokenToFetch }, ytcfg);
         if (!payload) {
             return {
@@ -177,6 +261,11 @@ export async function fetchChannelVideosMore(
                 videos: [...entry.videos],
                 hasMore: Boolean(entry.continuationToken)
             };
+        }
+
+        if (isLoggedOutResponse(payload, ytcfg)) {
+            clearChannelVideosCache(channelId);
+            return { status: 'loggedOut', videos: [], hasMore: false };
         }
 
         const currentEntry = feedCache.get(channelId);
@@ -202,5 +291,12 @@ export async function fetchChannelVideosMore(
             videos: [...currentEntry.videos],
             hasMore: Boolean(currentEntry.continuationToken)
         };
+    }).finally(() => {
+        if (inFlightMore.get(channelId)?.promise === promise) {
+            inFlightMore.delete(channelId);
+        }
     });
+
+    inFlightMore.set(channelId, { entry, promise });
+    return promise;
 }

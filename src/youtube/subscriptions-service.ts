@@ -56,8 +56,12 @@ function cloneResultSnapshot(result: FetchSubscriptionsResult): FetchSubscriptio
 
 function notifyListeners(result: FetchSubscriptionsResult): void {
     const snapshot = cloneResultSnapshot(result);
-    for (const listener of listeners) {
-        listener(snapshot);
+    for (const listener of Array.from(listeners)) {
+        try {
+            listener(snapshot);
+        } catch {
+            // Isolate subscriber errors so remaining listeners still run.
+        }
     }
 }
 
@@ -100,7 +104,15 @@ async function loadSubscriptionsInternal(
         return { result: loggedOutSubscriptions(), context: null };
     }
     if (!initialData) {
-        throw new Error('Не вдалося розпізнати дані сторінки YouTube.');
+        return {
+            result: {
+                channels: [],
+                loggedOut: false,
+                truncated: false,
+                unrecognizedFormat: true
+            },
+            context: null
+        };
     }
 
     const channelsMap = new Map<string, SubscriptionChannel>();
@@ -222,6 +234,9 @@ export async function fetchSubscriptions({
         return cloneResultSnapshot(cachedResult);
     }
 
+    if (forceRefresh) {
+        mutationRevision++;
+    }
     const startRevision = mutationRevision;
     const loadPromise = loadSubscriptionsInternal(startRevision, onProgress)
         .then(({ result, context }) => {
@@ -325,6 +340,8 @@ async function executeUnsubscribeInternal(
 
     const parsed = parseUnsubscribeResponse(response, canonicalChannelId);
     if (parsed.loggedOut) {
+        clearSubscriptionsCache();
+        notifyListeners(loggedOutSubscriptions());
         return {
             ok: false,
             channelId: canonicalChannelId,

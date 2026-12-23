@@ -703,7 +703,10 @@ function startDeck(): void {
     if (!hostBridge) {
         initChannelPageGroups();
         observeYtSignedOut((signedOut) => {
-            if (signedOut) clearSubscriptionsCache();
+            if (signedOut) {
+                clearSubscriptionsCache();
+                clearChannelVideosCache();
+            }
         });
         const locale = resolveLocale(getYtLanguage());
         const syncSubscriptionGroups = createSubscriptionGroupsSidebar(locale);

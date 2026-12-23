@@ -16,7 +16,7 @@ export interface ParsedChannelVideosPage {
 }
 
 const TRAILING_CHANNEL_TAB_RE =
-    /\/(?:featured|videos|shorts|streams|playlists|community|posts|about)$/i;
+    /\/(?:featured|videos|shorts|streams|releases|courses|podcasts|playlists|community|posts|store|about|search)$/i;
 
 export function buildChannelVideosUrl(
     channel: Pick<DeckColumnConfig, 'channelId' | 'handle' | 'url'>,

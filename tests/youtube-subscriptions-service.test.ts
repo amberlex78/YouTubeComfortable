@@ -352,4 +352,72 @@ describe('youtube/subscriptions-service', () => {
         });
         expect(getCachedSubscriptions()?.channels.map((ch) => ch.channelId)).toEqual(['UC_STAY']);
     });
+
+    it('prevents an older load from overwriting cache after forceRefresh', async () => {
+        let resolveStale!: (value: innertubeClient.InitialPageFetchResult) => void;
+        vi.mocked(innertubeClient.fetchYouTubeInitialPage)
+            .mockImplementationOnce(() => new Promise((resolve) => { resolveStale = resolve; }))
+            .mockResolvedValueOnce({
+                ok: true,
+                initialData: createInitialChannelsPayload(['UC_FRESH']),
+                ytcfg: MOCK_YTCFG
+            });
+
+        const stalePromise = fetchSubscriptions();
+        const freshResult = await fetchSubscriptions({ forceRefresh: true });
+        expect(freshResult.channels.map((ch) => ch.channelId)).toEqual(['UC_FRESH']);
+
+        resolveStale({
+            ok: true,
+            initialData: createInitialChannelsPayload(['UC_STALE']),
+            ytcfg: MOCK_YTCFG
+        });
+        const staleSettled = await stalePromise;
+        expect(staleSettled.channels.map((ch) => ch.channelId)).toEqual(['UC_FRESH']);
+        expect(getCachedSubscriptions()?.channels.map((ch) => ch.channelId)).toEqual(['UC_FRESH']);
+    });
+
+    it('returns unrecognizedFormat instead of throwing when initialData is missing', async () => {
+        vi.mocked(innertubeClient.fetchYouTubeInitialPage).mockResolvedValueOnce({
+            ok: true,
+            initialData: null,
+            ytcfg: MOCK_YTCFG
+        });
+
+        const result = await fetchSubscriptions();
+        expect(result).toEqual({
+            channels: [],
+            loggedOut: false,
+            truncated: false,
+            unrecognizedFormat: true
+        });
+        expect(getCachedSubscriptions()).toBeNull();
+    });
+
+    it('clears cache and notifies listeners when unsubscribe reports loggedOut, isolating throwing listeners', async () => {
+        vi.mocked(innertubeClient.fetchYouTubeInitialPage).mockResolvedValueOnce({
+            ok: true,
+            initialData: createInitialChannelsPayload(['UC_ONE']),
+            ytcfg: MOCK_YTCFG
+        });
+        await fetchSubscriptions();
+
+        const notifications: FetchSubscriptionsResult[] = [];
+        const unsubThrowing = subscribeSubscriptions(() => {
+            throw new Error('subscriber failure');
+        });
+        const unsubHealthy = subscribeSubscriptions((res) => notifications.push(res));
+
+        vi.mocked(innertubeClient.postInnerTubeUnsubscribe).mockResolvedValueOnce({
+            responseContext: { mainAppWebResponseContext: { loggedOut: true } }
+        });
+
+        const res = await unsubscribeFromChannel('UC_ONE');
+        unsubThrowing();
+        unsubHealthy();
+
+        expect(res).toEqual({ ok: false, channelId: 'UC_ONE', reason: 'loggedOut' });
+        expect(getCachedSubscriptions()).toBeNull();
+        expect(notifications.at(-1)?.loggedOut).toBe(true);
+    });
 });

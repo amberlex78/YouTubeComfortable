@@ -134,4 +134,16 @@ describe('channel-videos-parser', () => {
         expect(isUnrecognizedChannelVideosPayload(unknownPayload, unknownParsed)).toBe(true);
         expect(isUnrecognizedChannelVideosPayload(null, unknownParsed)).toBe(true);
     });
+
+    it('strips newer channel tabs (releases, courses, podcasts, store, search) when building /videos URL', () => {
+        for (const tab of ['releases', 'courses', 'podcasts', 'store', 'search']) {
+            expect(
+                buildChannelVideosUrl({
+                    channelId: 'UCtest',
+                    handle: '',
+                    url: `https://www.youtube.com/@creator/${tab}`
+                })
+            ).toBe('https://www.youtube.com/@creator/videos');
+        }
+    });
 });
