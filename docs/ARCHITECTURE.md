@@ -59,14 +59,14 @@ For a browser check, open a channel, open Video Deck, then select a different ch
 
 1. `fetchYouTubeInitialPage()` reads HTML for pages such as `/feed/channels` and channel video pages. `json-utils.ts` extracts `ytInitialData`, `ytcfg`, text, and URLs. Tree traversal with `collectFromTree` tolerates changed nesting.
 2. `postInnerTubeBrowse()` loads continuations. `postInnerTubeUnsubscribe()` shares the private POST implementation. `buildInnerTubeHeaders()` centralizes session headers, including SAPISID hashes from `sapisid.ts`, auth user, visitor ID, and page ID for Brand Accounts.
-3. Pure parsers extract domain objects, continuation tokens, and diagnostics. The subscription parser also extracts unsubscribe parameters. The channel video parser normalizes Videos URLs. The video service buffers results in tab memory, paginates, and limits concurrent requests to four.
+3. Pure parsers extract domain objects, continuation tokens, and diagnostics. The subscription parser also extracts unsubscribe parameters. The channel video parser normalizes Videos URLs. The video service buffers results in tab memory (LRU-capped at 50 channels), deduplicates concurrent requests, paginates, and limits concurrent fetches to four.
 4. Distinguish signed-out responses, request failures, known empty states, and unexpected formats. If a nonempty response yields no items, check for recognized empty markers such as `messageRenderer` or `feedNudgeRenderer`. Surface unknown formats through the subscription result’s `unrecognizedFormat` flag or the initial video page’s `unrecognizedFormat` status. Show a localized message and contain failures inside the extension.
 
 ## 3. State and UI contracts
 
 - Prefix extension attributes on host elements with `data-ytc-*`. Examples include `data-ytc-hide-shorts`, `data-ytc-deck-page`, and `data-ytc-nav`.
 - [storage.ts](../src/shared/storage.ts) owns all access to `chrome.storage.local`. [storage-schema.ts](../src/shared/storage-schema.ts) defines independent versions for `ytc_settings` (v1) and `ytc_deck` (v1). An unsupported version yields default settings and locale or an empty deck for that key. Within the current version, normalize fields independently so valid values survive.
-- Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Each extension context has separate queues for settings and deck writes. They do not serialize writes across tabs. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
+- Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Each key has a local write queue and uses Web Locks (`navigator.locks`) when available to serialize `get → mutate → set` across tabs. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
 - Every shadow input and textarea must stop propagation of `keydown`, `keyup`, and `keypress` to isolate YouTube shortcuts such as slash, F, K, M, and Space.
 - Keep messages in both [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts). The Ukrainian dictionary defines the message shape. The locale resolver handles selection, formatting, and plurals.
 
@@ -109,9 +109,9 @@ The Node tests for [guide placement](../tests/youtube-guide.test.ts) and [naviga
 
 ## 5. Video Deck and subscriptions
 
-`syncTabs()` updates selected tabs, panels, and actions without remounting columns. In `deck/ui/`, `columns-board.ts` handles the responsive grid and drag ordering. `channel-column.ts` renders headers, loading skeletons, video cards, status messages, and five-item pagination. `subscriptions-modal.ts` supports feed selection and group editing. `avatar.ts` provides an initial fallback, `icons.ts` provides controls, and `toast.ts` shows short notices.
+`syncTabs()` updates selected tabs, panels, and actions without remounting columns. `deck-feeds-controller.ts` owns per-column feed loading, five-item pagination, stale-request guards, and refresh-all actions. In `deck/ui/`, `columns-board.ts` handles the responsive grid and drag ordering. `channel-column.ts` renders headers, loading skeletons, video cards, status messages, and five-item pagination. `subscriptions-modal.ts` supports feed selection and group editing. `avatar.ts` provides an initial fallback, `icons.ts` provides controls, and `toast.ts` shows short notices.
 
-`channels-panel.ts` renders subscription rows and sorting controls. Apply the group filter before name search. Clearing the group filter preserves the search. Keep the header and controls available above an empty result. `confirmation-dialog.ts` accepts localized text, makes siblings inert, and shares focus trapping, keyboard isolation, and focus restoration with the subscription modal via `modal-focus.ts`.
+`channels-panel.ts` manages the Subscriptions tab state, filters, and popovers, delegating row and group-chip rendering to `channel-table-row.ts`. Apply the group filter before name search. Clearing the group filter preserves the search. Keep the header and controls available above an empty result. `confirmation-dialog.ts` accepts localized text, makes siblings inert, and shares focus trapping, keyboard isolation, and focus restoration with the subscription modal via `modal-focus.ts`.
 
 ### Subscription cache
 
@@ -121,7 +121,7 @@ The Node tests for [guide placement](../tests/youtube-guide.test.ts) and [naviga
 
 1. [channel-page.ts](../src/youtube/channel-page.ts) observes the native subscription control on channel and video pages. [channel-page-groups.ts](../src/deck/channel-page-groups.ts) calls `confirmSubscriptionChange` when the subscription state changes for the same channel. It compares the `resolveChannelId` promise across observations so replacing the action row alone does not trigger a request. Opening a channel or editing its group memberships does not trigger this refresh.
 2. The service joins a current subscription load or starts a fresh read of `/feed/channels`. YouTube can update its button before the list catches up. Start the first attempt immediately and, if needed, retry after pauses of 600 ms and 1,600 ms. Each pause starts after the preceding attempt finishes. Stop when the list confirms the change or a newer change for that channel supersedes it. A paginated list can require multiple requests per attempt.
-3. The sidebar and Subscriptions tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then removes all its group memberships in one local storage mutation.
+3. The sidebar and Subscriptions tab update through the same subscription cache. To confirm an unsubscribe, the service requires the channel to be absent from a recognized, complete list. The coordinator then calls `removeChannelFromDeck` in one local storage mutation to remove its column and all group memberships.
 
 ### Unsubscribing from the Video Deck
 
@@ -192,6 +192,6 @@ Check all three picker locations, row and marker clicks, tag removal, duplicate 
 
 [session.ts](../src/youtube/session.ts) recognizes `LOGGED_IN: false` in initial configuration or `yt-signed-out` on the root element and observes attribute changes. The content script waits for DOM readiness before answering early popup requests. See [popup context](ARCHITECTURE_POPUP.md#youtube-context) for theme detection.
 
-Guests see the Subscriptions tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. The sidebar and the group controls on channel and watch pages mount after sign-in. The subscription service skips loading on known sign-out, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
+Guests see the Subscriptions tab in the `loggedOut` state. Subscription actions, saved feeds, and groups are hidden. The sidebar and the group controls on channel and watch pages mount after sign-in. On sign-out, the subscription service skips loading, clears in-memory cache, request context, and the pending load reference, and rejects late responses by revision; the deck coordinator also clears the channel videos cache. A signed-out response also yields `loggedOut`. YouTube manages login and cookies. Local settings and deck data persist.
 
 Check guest and signed-in tabs, then verify access returns after signing in. Run the [contributor checks](../CONTRIBUTING.md) after code changes. Node tests cover pure logic and boundaries. Browser checks cover geometry, shadow roots, storage events, and clicks.
