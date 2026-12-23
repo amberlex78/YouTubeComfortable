@@ -9,7 +9,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | Tab | Controls |
 | --- | --- |
 | Sections | Hide Shorts, Subscriptions, Subscribed channels, Subscription groups, More, and Footer info. |
-| Page | Hide channel elements and choose the comment font size, sidebar width, and minimum Video Deck column width. |
+| Page | Hide channel banners, trailers and featured videos, and the “Our members” section. Choose the comment font size, sidebar width, and minimum Video Deck column width. |
 
 ## Files and configuration
 
@@ -47,6 +47,8 @@ A checked hide switch means `hide*: true`. Use the same key in the view and in `
 
 Subscription groups (`hideSubscriptionGroups`) remains independent in all three cases. It controls the extension's sidebar block, including Ungrouped. Saved memberships and Video Deck remain available.
 
+Shorts (`hideShorts`) is enabled by default. Turning the switch off writes `data-ytc-hide-shorts="off"`, which disables filtering. The switch controls the Shorts shortcut in both sidebar sizes, Shorts filtering on supported pages, and redirects from a channel's Shorts tab to its home page. The content script applies the setting and [shorts-filters.ts](../src/youtube/shorts-filters.ts) marks YouTube elements that require DOM detection. The [YouTube integration guide](ARCHITECTURE.md) documents where filtering applies and which pages are exempt.
+
 ## YouTube context
 
 On opening, the popup sends `GET_YOUTUBE_POPUP_CONTEXT` to the active tab’s main frame. [content/index.ts](../src/content/index.ts) returns the page theme. The popup follows the system color scheme until the active YouTube tab supplies its theme.
@@ -71,3 +73,5 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check theme selection on and outside YouTube.
 
 Test the table with the channel list switch first off and then on. Hide Subscriptions, reopen the popup, and restore Subscriptions. Verify that the previous list preference returns each time and that the groups switch stays usable throughout. Repeat with the mini-guide visible.
+
+Toggle Shorts off and on in an open YouTube tab. Check that the Shorts shortcut reappears and disappears in both sidebar sizes and that regular videos stay visible in mixed shelves.
