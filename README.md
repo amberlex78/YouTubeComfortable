@@ -10,6 +10,8 @@
 
 See new videos from your YouTube subscriptions side by side in **Video Deck**, organize subscriptions by topic, and hide Shorts and sidebar sections you rarely use.
 
+<!-- TODO(screenshot): Add hero screenshot `docs/images/video-deck.png` (1280x800, English UI) showing Video Deck with 3–4 channel columns and expanded subscription groups in the YouTube sidebar (including live / new-video dots). -->
+
 ## Why I built YouTube Comfortable
 
 I used to use [PocketTube](https://pockettube.io). It had plenty of features I never touched, but the few I wanted required a paid subscription. I wanted to see feeds from several channels side by side, but at the time the free version only let me add one column. So I decided to build my own extension to group my subscriptions and browse new videos the way I like.
@@ -26,6 +28,9 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 - **Customize YouTube.** Hide Shorts in the sidebar and supported feeds, channel banners, channel trailers and featured videos, and the “Our members” section. Choose which sidebar sections to show and adjust the sidebar width, minimum Video Deck column width, and comment font size. Changes apply immediately in open YouTube tabs.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
+
+<!-- TODO(screenshot): Add `docs/images/subscriptions-groups.png` (1280x800) showing the Subscriptions tab with group filter, group chips, and the add-to-group popover. -->
+<!-- TODO(screenshot): Add `docs/images/popup-settings.png` showing the toolbar popup (Sections / Page tabs) over a YouTube page. -->
 
 ## Install from source
 

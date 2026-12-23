@@ -30,8 +30,8 @@
 - Place Video Deck after the main shortcuts in both sidebar sizes and use one switch for More.
 - Keep YouTube page layouts aligned with the configured sidebar width.
 - Keep hidden featured videos from flashing when switching channel tabs.
-
 - Hide subscriptions that already have a feed in Video Deck from the add-feed picker.
 - Show ungrouped subscriptions even while the default subscriptions list is visible.
-- Show new subscriptions in «Без групи» (Ungrouped) and in the Video Deck’s Subscriptions tab automatically. Unsubscribing on YouTube removes the subscription from all groups and updates both views without a manual refresh.
+- Show new subscriptions in Ungrouped and in the Video Deck’s Subscriptions tab automatically. Unsubscribing on YouTube removes the subscription from all groups and Video Deck columns without a manual refresh.
 - Open channels from sidebar groups with YouTube’s in-page navigation and display the correct subscription state.
+- Match the browser language on first popup open before visiting YouTube, isolate YouTube keyboard shortcuts across Video Deck, and keep cross-tab deck edits synchronized.

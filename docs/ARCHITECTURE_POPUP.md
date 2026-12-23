@@ -26,7 +26,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 
 ## Rendering and persistence
 
-1. The coordinator subscribes to changes and calls `loadSettingsState()`. A failed read displays the default Ukrainian message in the `role="alert"` region.
+1. The coordinator subscribes to changes and calls `loadSettingsState(browserLocale)`, where `browserLocale` is resolved from `chrome.i18n.getUILanguage() || navigator.language`. A failed read displays the load error in `browserLocale` inside the `role="alert"` region.
 2. After a successful read, `createPopupView()` builds the controls once. Switches are styled checkboxes. Comment font size, sidebar width, and minimum column width use native selects. Updates patch values and visibility in place to preserve the active tab and focus.
 3. A change calls `updateSetting()` in [storage.ts](../src/shared/storage.ts). While writes are pending, each key displays its latest selection. A failed write restores the confirmed value unless a newer edit exists for that key. The error uses the current popup language.
 4. The content script receives committed settings through `subscribeSettings()` and updates open YouTube pages.

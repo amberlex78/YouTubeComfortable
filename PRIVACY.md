@@ -6,8 +6,8 @@ The extension runs on YouTube pages matched by `*://*.youtube.com/*`. Its [manif
 
 | Local storage key | Contents |
 | --- | --- |
-| `ytc_settings` | Filter preferences, comment font size, and locale |
-| `ytc_deck` | Ordered channel columns, including IDs, names, handles, avatar URLs and links, plus group names, membership, and sidebar expansion state |
+| `ytc_settings` | Filter preferences, comment font size, sidebar width, minimum Video Deck column width, and locale |
+| `ytc_deck` | Ordered channel columns, including IDs, names, handles, avatar URLs and links, plus group names, membership, and sidebar expansion, display, and sort preferences |
 
 The extension stores these values in the browser profile. Open YouTube tabs share changes. Signing out of YouTube hides saved feeds and groups but leaves the data on the device. Keep this in mind when sharing a browser profile or switching accounts. You can edit groups and remove columns in Video Deck. Removing the extension clears its extension-local storage.
 
