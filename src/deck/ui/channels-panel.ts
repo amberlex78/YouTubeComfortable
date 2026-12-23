@@ -16,9 +16,9 @@ import {
     sortChannelGroups,
     sortSubscriptionChannels
 } from '../deck-store';
-import { createChannelAvatarElement } from './avatar';
 import { createAnchoredPopover } from './anchored-popover';
 import { createChannelGroupsPicker } from './channel-groups-picker';
+import { createChannelTableRow, renderChannelGroupChips } from './channel-table-row';
 import type { SaveGroupOutcome } from './group-form';
 import { createGroupFilterMenu } from './group-filter-menu';
 import { iconMarkup } from './icons';
@@ -258,144 +258,43 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
     let currentState: ChannelsPanelViewState = { status: 'loading' };
     const pendingChannelIds = new Set<string>();
 
-    function renderGroupChips(content: HTMLElement, channel: SubscriptionChannel, channelId: string): void {
-        const editing = openPickerId === channelId;
-        const memberships = editing
+    function getChannelMemberships(channelId: string): readonly DeckChannelGroup[] {
+        return openPickerId === channelId
             ? sortChannelGroups(groups.filter((group) => isGroupMember(channelId, group)), locale)
             : groupIndex.get(channelId) ?? [];
-        const chips = document.createDocumentFragment();
-        const tagList = queryRequired(content, '.channel-group-chips');
-        for (const group of memberships) {
-            const chip = document.createElement('span');
-            chip.className = 'group-chip';
-            const name = document.createElement('span');
-            name.textContent = group.name;
-            chip.title = group.name;
-            chip.append(name);
-            if (editing) {
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'deck-control deck-control-compact deck-control-icon deck-control-danger group-chip-remove';
-                remove.textContent = '✕';
-                const title = channel.title || channel.handle || channelId;
-                const label = formatMessage(msg.channelRemoveGroupAria, { title, group: group.name });
-                remove.setAttribute('aria-label', label);
-                remove.title = label;
-                remove.addEventListener('click', () => setMembership(channel, channelId, group.id, false));
-                chip.append(remove);
+    }
+
+    function renderGroupChips(content: HTMLElement, channel: SubscriptionChannel, channelId: string): void {
+        renderChannelGroupChips(content, {
+            channel,
+            channelId,
+            memberships: getChannelMemberships(channelId),
+            editing: openPickerId === channelId,
+            messages: msg,
+            onRemoveGroup: (groupId) => {
+                void setMembership(channel, channelId, groupId, false);
             }
-            chips.append(chip);
-        }
-        const focused = getFocusedElement(content);
-        const focusedChipIndex = Array.from(tagList.querySelectorAll('.group-chip-remove')).findIndex((button) => button === focused);
-        tagList.replaceChildren(chips);
-        if (focusedChipIndex !== -1) {
-            (tagList.querySelectorAll<HTMLButtonElement>('.group-chip-remove')[focusedChipIndex]
-                ?? content.querySelector<HTMLButtonElement>('.channel-groups-assign'))?.focus({ preventScroll: true });
-        }
+        });
     }
 
-    function createGroupsCell(channel: SubscriptionChannel, title: string): HTMLTableCellElement {
-        const cell = document.createElement('td');
-        cell.className = 'channels-td-groups';
-        const content = document.createElement('div');
-        content.className = 'channel-groups-cell';
-        const tagList = document.createElement('div');
-        tagList.className = 'channel-group-chips';
-        const channelId = getCanonicalChannelId(channel);
-        const memberships = groupIndex.get(channelId) ?? [];
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'deck-control deck-control-row deck-control-icon channel-groups-assign';
-        button.disabled = !channelId;
-        button.setAttribute('aria-expanded', 'false');
-        const label = formatMessage(memberships.length ? msg.channelEditGroupsAria : msg.channelAssignGroupAria, { title });
-        button.setAttribute('aria-label', label);
-        button.title = label;
-        button.innerHTML = iconMarkup(memberships.length ? 'pencil' : 'tag');
-        if (channelId) groupButtons.set(channelId, button);
-        button.addEventListener('click', () => openPicker(channel));
-        content.append(tagList, button);
-        if (channelId) renderGroupChips(content, channel, channelId);
-        cell.append(content);
-        return cell;
-    }
-
-    function createChannelTableRow(channel: SubscriptionChannel): HTMLTableRowElement {
-        const channelId = resolveSubscriptionChannelId(channel);
-        const isPending = pendingChannelIds.has(channelId);
-        const displayTitle = channel.title || channel.handle || channelId;
-
-        const tr = document.createElement('tr');
-        tr.className = isPending ? 'channels-row is-pending' : 'channels-row';
-        tr.dataset.channelId = channelId;
-        if (isPending) {
-            tr.setAttribute('aria-busy', 'true');
-        }
-
-        const tdMain = document.createElement('td');
-        tdMain.className = 'channels-td-main';
-
-        const identity = document.createElement('div');
-        identity.className = 'channels-identity';
-
-        const avatar = createChannelAvatarElement(
-            displayTitle,
-            channel.avatar,
-            'channels-avatar-wrap',
-            'avatar-img'
-        );
-
-        let titleNode: HTMLElement;
-        if (channel.url) {
-            const link = document.createElement('a');
-            link.className = 'deck-list-name channels-name-link';
-            link.href = channel.url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = displayTitle;
-            link.title = displayTitle;
-            titleNode = link;
-        } else {
-            const span = document.createElement('span');
-            span.className = 'deck-list-name';
-            span.textContent = displayTitle;
-            span.title = displayTitle;
-            titleNode = span;
-        }
-
-        identity.append(avatar, titleNode);
-        tdMain.appendChild(identity);
-
-        const tdAction = document.createElement('td');
-        tdAction.className = 'deck-row-actions';
-
-        const unsubscribeBtn = document.createElement('button');
-        unsubscribeBtn.type = 'button';
-        unsubscribeBtn.className = 'deck-control deck-control-row deck-control-danger btn-unsubscribe';
-        unsubscribeBtn.disabled = isPending;
-        unsubscribeBtn.setAttribute(
-            'aria-label',
-            formatMessage(msg.unsubscribeAria, { title: displayTitle })
-        );
-
-        if (isPending) {
-            const spinner = document.createElement('span');
-            spinner.className = 'btn-spinner';
-            spinner.setAttribute('aria-hidden', 'true');
-            const label = document.createElement('span');
-            label.textContent = msg.unsubscribingButton;
-            unsubscribeBtn.append(spinner, label);
-        } else {
-            unsubscribeBtn.textContent = msg.unsubscribeButton;
-            unsubscribeBtn.addEventListener('click', () => {
-                options.onUnsubscribe(channel);
-            });
-        }
-
-        tdAction.appendChild(unsubscribeBtn);
-        tr.append(tdMain, createGroupsCell(channel, displayTitle), tdAction);
-        return tr;
+    function buildChannelRow(channel: SubscriptionChannel): HTMLTableRowElement {
+        const rowId = resolveSubscriptionChannelId(channel);
+        const canonicalId = getCanonicalChannelId(channel);
+        return createChannelTableRow({
+            channel,
+            isPending: pendingChannelIds.has(rowId),
+            memberships: canonicalId ? getChannelMemberships(canonicalId) : [],
+            editing: Boolean(canonicalId && openPickerId === canonicalId),
+            messages: msg,
+            onOpenGroupPicker: openPicker,
+            onRemoveGroup: (target, id, groupId) => {
+                void setMembership(target, id, groupId, false);
+            },
+            onUnsubscribe: options.onUnsubscribe,
+            onRegisterGroupButton: (id, button) => {
+                groupButtons.set(id, button);
+            }
+        });
     }
 
     function render(): void {
@@ -495,7 +394,7 @@ export function createChannelsPanel(options: ChannelsPanelOptions): ChannelsPane
         const sorted = sortSubscriptionChannels(filtered, sort.direction, locale);
         const fragment = document.createDocumentFragment();
         for (const ch of sorted) {
-            fragment.appendChild(createChannelTableRow(ch));
+            fragment.appendChild(buildChannelRow(ch));
         }
         tbody.replaceChildren(fragment);
         if (pickerId) {
