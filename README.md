@@ -26,6 +26,7 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 - **Group your subscriptions.** Add a subscription to several groups from Video Deck, a channel page, or a video page. Expand groups in the YouTube sidebar to see your subscriptions and any live or new-video indicators YouTube provides.
 - **Manage subscriptions.** Open the **Subscriptions** tab to search, filter by group, find subscriptions without a group, and unsubscribe.
 - **Customize YouTube.** Hide Shorts in the sidebar and supported feeds, channel banners, channel trailers and featured videos, and the “Our members” section. Choose which sidebar sections to show and adjust the sidebar width, minimum Video Deck column width, and comment font size. Changes apply immediately in open YouTube tabs.
+- **Back up and transfer your setup.** Export your settings and Video Deck configuration (feeds and groups) to a JSON file, then import it in another browser profile or on another computer without a sync server.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.
 
@@ -53,6 +54,7 @@ npm run build
 1. Open YouTube and click the extension icon in the browser toolbar. Turn on a hide switch to remove that item from view.
 2. Sign in to YouTube for subscription features. Open **Video Deck** in the sidebar and choose **+ Add feed** to choose the subscription for your first feed.
 3. Create a group in **Groups**, then add subscriptions to it from **Subscriptions**. You can hide the default subscriptions list and the group list independently.
+4. To back up or move your setup to another profile or computer, open the toolbar popup and choose **Export / Import**.
 
 ## Privacy
 
