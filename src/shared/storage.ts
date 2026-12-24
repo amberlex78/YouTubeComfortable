@@ -1,3 +1,9 @@
+import {
+    serializeBackup,
+    type BackupSectionKey,
+    type ParsedBackup,
+    type SerializedBackup
+} from './backup-schema';
 import { areSettingsEqual } from './settings';
 import {
     isCanonicalDeckEnvelope,
@@ -181,4 +187,129 @@ export function subscribeDeckState(
     return subscribeLocalKey(STORAGE_KEYS.deck, (change) => {
         onChange(parseStoredDeckState(change.newValue));
     });
+}
+
+export interface ExportStorageSnapshotOptions {
+    sections: readonly BackupSectionKey[];
+    extensionVersion: string;
+    exportedAt?: string;
+}
+
+export async function exportStorageSnapshot(
+    options: ExportStorageSnapshotOptions
+): Promise<SerializedBackup> {
+    const includeSettings = options.sections.includes('settings');
+    const includeDeck = options.sections.includes('deck');
+    const keys: string[] = [];
+
+    if (includeSettings) {
+        keys.push(STORAGE_KEYS.settings);
+    }
+    if (includeDeck) {
+        keys.push(STORAGE_KEYS.deck);
+    }
+
+    const result = keys.length > 0 ? await chrome.storage.local.get(keys) : {};
+
+    return serializeBackup({
+        sections: options.sections,
+        ...(includeSettings ? { settingsState: parseStoredSettingsState(result[STORAGE_KEYS.settings]) } : {}),
+        ...(includeDeck ? { deckState: parseStoredDeckState(result[STORAGE_KEYS.deck]) } : {}),
+        extensionVersion: options.extensionVersion,
+        exportedAt: options.exportedAt
+    });
+}
+
+export interface ImportStorageSnapshotInput {
+    parsed: ParsedBackup;
+    sections: readonly BackupSectionKey[];
+}
+
+export interface ImportStorageSnapshotResult {
+    importedSections: BackupSectionKey[];
+    settings?: SettingsState;
+    deck?: DeckState;
+}
+
+export function importStorageSnapshot(
+    input: ImportStorageSnapshotInput
+): Promise<ImportStorageSnapshotResult> {
+    const wantSettings = input.sections.includes('settings') && input.parsed.settings !== undefined;
+    const wantDeck = input.sections.includes('deck') && input.parsed.deck !== undefined;
+
+    if (!wantSettings && !wantDeck) {
+        return Promise.resolve({ importedSections: [] });
+    }
+
+    const execute = async (): Promise<ImportStorageSnapshotResult> => {
+        const existing = wantSettings
+            ? await chrome.storage.local.get(STORAGE_KEYS.settings)
+            : {};
+
+        const payload: Record<string, unknown> = {};
+        const importedSections: BackupSectionKey[] = [];
+        let savedSettings: SettingsState | undefined;
+        let savedDeck: DeckState | undefined;
+
+        if (wantSettings && input.parsed.settings) {
+            const rawExisting = existing[STORAGE_KEYS.settings];
+            const preservedLocale = isCanonicalSettingsEnvelope(rawExisting)
+                ? rawExisting.locale
+                : input.parsed.settings.locale;
+            const serialized = serializeSettings(input.parsed.settings.settings, preservedLocale);
+            payload[STORAGE_KEYS.settings] = serialized;
+            importedSections.push('settings');
+            savedSettings = {
+                settings: serialized.settings,
+                locale: serialized.locale
+            };
+        }
+
+        if (wantDeck && input.parsed.deck) {
+            const serialized = serializeDeckState(input.parsed.deck);
+            payload[STORAGE_KEYS.deck] = serialized;
+            importedSections.push('deck');
+            const { version: _version, ...saved } = serialized;
+            savedDeck = saved;
+        }
+
+        await chrome.storage.local.set(payload);
+
+        return {
+            importedSections,
+            ...(savedSettings ? { settings: savedSettings } : {}),
+            ...(savedDeck ? { deck: savedDeck } : {})
+        };
+    };
+
+    const runWithLocks = (): Promise<ImportStorageSnapshotResult> => {
+        if (wantSettings && wantDeck) {
+            return withCrossTabLock(SETTINGS_LOCK_NAME, () =>
+                withCrossTabLock(DECK_LOCK_NAME, execute)
+            );
+        }
+        if (wantSettings) {
+            return withCrossTabLock(SETTINGS_LOCK_NAME, execute);
+        }
+        return withCrossTabLock(DECK_LOCK_NAME, execute);
+    };
+
+    const prevChain =
+        wantSettings && wantDeck
+            ? Promise.all([
+                  settingsWriteChain.catch(() => undefined),
+                  deckWriteChain.catch(() => undefined)
+              ])
+            : wantSettings
+              ? settingsWriteChain.catch(() => undefined)
+              : deckWriteChain.catch(() => undefined);
+
+    const nextOperation = prevChain.then(runWithLocks);
+    if (wantSettings) {
+        settingsWriteChain = nextOperation;
+    }
+    if (wantDeck) {
+        deckWriteChain = nextOperation;
+    }
+    return nextOperation;
 }

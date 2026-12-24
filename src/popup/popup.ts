@@ -57,6 +57,18 @@ async function initPopup(): Promise<void> {
         onChange: (key, value) => { void saveSetting(key, value); }
     });
 
+    const footer = document.querySelector<HTMLElement>('.popup-footer');
+    const openBackupBtn = document.querySelector<HTMLButtonElement>('#open-backup-page');
+    const openBackupLabel = openBackupBtn?.querySelector<HTMLElement>('.footer-action-label');
+    if (footer && openBackupBtn && openBackupLabel) {
+        openBackupLabel.textContent = messages.openBackupPage;
+        footer.hidden = false;
+        openBackupBtn.addEventListener('click', () => {
+            void chrome.runtime.openOptionsPage();
+            window.close();
+        });
+    }
+
     renderSettings = () => {
         const settings = { ...(latestSettings ?? initialState.settings) };
         for (const { apply } of pending.values()) apply(settings);

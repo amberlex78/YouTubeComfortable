@@ -22,6 +22,10 @@
         },
         "default_title": "YouTube Comfortable"
     },
+    "options_ui": {
+        "page": "popup/options.html",
+        "open_in_tab": true
+    },
     "content_scripts": [
         {
             "matches": ["*://*.youtube.com/*"],

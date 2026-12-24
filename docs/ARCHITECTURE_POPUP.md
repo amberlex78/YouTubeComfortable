@@ -4,7 +4,7 @@ The toolbar popup edits extension settings and asks the active YouTube tab for i
 
 ## Entry points
 
-The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.html`. The [build script](../scripts/build.mjs) copies the HTML and CSS and bundles `popup.ts` as `dist/popup/popup.js`. Edit the sources in `src/popup/`.
+The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.html` and `options_ui` (`open_in_tab: true`) to `popup/options.html`. The [build script](../scripts/build.mjs) copies the HTML and CSS files and bundles `popup.ts` as `dist/popup/popup.js` and `options.ts` as `dist/popup/options.js`. Edit the sources in `src/popup/`.
 
 | Tab | Controls |
 | --- | --- |
@@ -20,7 +20,10 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | [popup-view.ts](../src/popup/popup-view.ts) | DOM construction, state rendering, clicks, and focus management using coordinator callbacks |
 | [popup.ts](../src/popup/popup.ts) | Initialization, persistence, context synchronization, and error handling |
 | [popup-context.ts](../src/popup/popup-context.ts) | Active tab requests through `chrome.tabs` |
-| [popup.css](../src/popup/popup.css) | Tabs, groups, switches, select controls, and messages |
+| [popup.css](../src/popup/popup.css) | Tabs, groups, switches, select controls, footer action, and messages |
+| [options.html](../src/popup/options.html) | Full-tab export/import page shell |
+| [options.css](../src/popup/options.css) | Options page cards, dropzone, preview, and status banners |
+| [options.ts](../src/popup/options.ts) | Export download, 2-step import preview/confirmation, and storage snapshot calls |
 
 `POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and the supported `COMMENT_FONT_SIZES`, `SIDEBAR_WIDTHS`, and `COLUMN_MIN_WIDTHS`.
 
@@ -48,6 +51,13 @@ A checked hide switch means `hide*: true`. Use the same key in the view and in `
 Subscription groups (`hideSubscriptionGroups`) remains independent in all three cases. It controls the extension's sidebar block, including Ungrouped. Saved memberships and Video Deck remain available.
 
 Shorts (`hideShorts`) is enabled by default. Turning the switch off writes `data-ytc-hide-shorts="off"`, which disables filtering. The switch controls the Shorts shortcut in both sidebar sizes, Shorts filtering on supported pages, and redirects from a channel's Shorts tab to its home page. The content script applies the setting and [shorts-filters.ts](../src/youtube/shorts-filters.ts) marks YouTube elements that require DOM detection. The [YouTube integration guide](ARCHITECTURE.md) documents where filtering applies and which pages are exempt.
+
+## Export and import
+
+The popup footer includes an **Export / Import** button that calls `chrome.runtime.openOptionsPage()` and closes the popup. Hosting `<input type="file">` in the full-tab options page avoids the browser quirk where opening a native file dialog blurs and destroys extension popups before `change` fires.
+
+- **Export:** Selectable `settings` and `deck` sections (with live feed/group counts), downloaded via `Blob` + `<a download>` without extra permissions.
+- **Import:** 2-step replace-only flow (file picker or drag-and-drop → parse, preview metadata/warnings, and choose sections → confirm with Cancel focused by default) that writes selected sections atomically through `importStorageSnapshot()` and updates open YouTube tabs immediately via `chrome.storage.onChanged`.
 
 ## YouTube context
 

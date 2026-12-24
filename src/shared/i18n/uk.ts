@@ -20,7 +20,8 @@ export const uk = Object.freeze({
         commentFontSize: 'Розмір шрифту коментарів',
         sidebarWidth: 'Ширина бічної панелі',
         columnMinWidth: 'Мінімальна ширина стрічки',
-        youtubeDefault: 'Як на YouTube'
+        youtubeDefault: 'Як на YouTube',
+        openBackupPage: 'Експорт / Імпорт'
     }),
     deck: Object.freeze({
         navLabel: 'Відеодека',
@@ -135,6 +136,61 @@ export const uk = Object.freeze({
             'Не вдалося розпізнати формат списку підписок YouTube. Спробуйте оновити сторінку або перевірте оновлення розширення.',
         loadError:
             'Не вдалося завантажити список підписок. Перевірте підключення або спробуйте ще раз.'
+    }),
+    backup: Object.freeze({
+        pageTitle: 'Експорт та імпорт — YouTube Comfortable',
+        heading: 'Експорт та імпорт',
+        subtitle:
+            'Переносьте налаштування та Відеодеку між профілями браузера або комп’ютерами без хмарної синхронізації.',
+        exportTitle: 'Експорт',
+        exportDescription: 'Збережіть вибрані дані у JSON-файл резервної копії.',
+        sectionSettingsLabel: 'Налаштування інтерфейсу',
+        sectionSettingsHint: 'Фільтри розділів, сторінки каналу та розміри.',
+        sectionDeckLabel: 'Відеодека',
+        sectionDeckSummary: '{feeds}, {groups}',
+        sectionDeckEmpty: 'Поки що немає стрічок і груп.',
+        feedsCountOne: '{count} стрічка',
+        feedsCountFew: '{count} стрічки',
+        feedsCountMany: '{count} стрічок',
+        feedsCountOther: '{count} стрічки',
+        groupsCountOne: '{count} група',
+        groupsCountFew: '{count} групи',
+        groupsCountMany: '{count} груп',
+        groupsCountOther: '{count} групи',
+        exportButton: 'Експортувати JSON',
+        exportingButton: 'Експорт…',
+        exportSuccess: 'Резервну копію збережено ({filename}).',
+        exportError: 'Не вдалося експортувати дані.',
+        importTitle: 'Імпорт',
+        importDescription:
+            'Виберіть раніше збережений JSON-файл, щоб переглянути його вміст перед застосуванням.',
+        dropzoneLabel: 'Перетягніть JSON-файл сюди або виберіть його вручну',
+        chooseFileButton: 'Вибрати файл',
+        previewTitle: 'Попередній перегляд резервної копії',
+        previewFileName: 'Файл: {filename}',
+        previewExportedAt: 'Створено: {date}',
+        previewExtensionVersion: 'Версія розширення: {version}',
+        previewSectionsLabel: 'Розділи для імпорту',
+        replaceWarning:
+            'Вибрані розділи повністю замінять поточні дані в цьому браузері. Невибрані розділи залишаться без змін.',
+        unknownDataWarning:
+            'Файл містить невідомі поля або розділи (можливо, з новішої версії розширення). Їх буде безпечно пропущено ({count}).',
+        confirmImportButton: 'Імпортувати й замінити',
+        importingButton: 'Імпорт…',
+        cancelButton: 'Скасувати',
+        importSuccess: 'Дані імпортовано. Відкриті вкладки YouTube оновлено.',
+        loadError: 'Не вдалося завантажити збережені дані.',
+        errorFileRead: 'Не вдалося прочитати вибраний файл.',
+        errorFileTooLarge: 'Файл занадто великий для резервної копії.',
+        errorInvalidJson: 'Файл не містить коректного JSON.',
+        errorInvalidFormat: 'Це не файл резервної копії YouTube Comfortable.',
+        errorUnsupportedFormatVersion:
+            'Формат резервної копії (v{version}) не підтримується цією версією розширення. Оновіть розширення.',
+        errorUnsupportedSectionVersion:
+            'Версія розділу «{section}» (v{version}) не підтримується цією версією розширення. Оновіть розширення.',
+        errorInvalidSection: 'Розділ «{section}» у файлі пошкоджено.',
+        errorNoSupportedSections: 'У файлі не знайдено жодного підтримуваного розділу для імпорту.',
+        errorWriteFailed: 'Не вдалося зберегти імпортовані дані.'
     })
 });
 
@@ -144,7 +200,11 @@ export type PopupMessageKey = keyof PopupMessages;
 export type DeckMessages = { readonly [K in keyof typeof uk.deck]: string };
 export type DeckMessageKey = keyof DeckMessages;
 
+export type BackupMessages = { readonly [K in keyof typeof uk.backup]: string };
+export type BackupMessageKey = keyof BackupMessages;
+
 export interface LocaleMessages {
     readonly popup: PopupMessages;
     readonly deck: DeckMessages;
+    readonly backup: BackupMessages;
 }

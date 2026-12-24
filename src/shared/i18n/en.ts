@@ -22,7 +22,8 @@ export const en: LocaleMessages = Object.freeze({
         commentFontSize: 'Comment font size',
         sidebarWidth: 'Sidebar width',
         columnMinWidth: 'Minimum feed width',
-        youtubeDefault: 'YouTube default'
+        youtubeDefault: 'YouTube default',
+        openBackupPage: 'Export / Import'
     }),
     deck: Object.freeze({
         navLabel: 'Video Deck',
@@ -136,5 +137,60 @@ export const en: LocaleMessages = Object.freeze({
         unrecognizedFormat:
             'Could not recognize the YouTube subscriptions format. Try refreshing the page or check for extension updates.',
         loadError: 'Failed to load subscriptions. Check your connection or try again.'
+    }),
+    backup: Object.freeze({
+        pageTitle: 'Export & Import — YouTube Comfortable',
+        heading: 'Export & Import',
+        subtitle:
+            'Transfer settings and Video Deck between browser profiles or computers without cloud sync.',
+        exportTitle: 'Export',
+        exportDescription: 'Save the selected data to a JSON backup file.',
+        sectionSettingsLabel: 'Interface settings',
+        sectionSettingsHint: 'Section filters, channel page filters, and sizing.',
+        sectionDeckLabel: 'Video Deck',
+        sectionDeckSummary: '{feeds}, {groups}',
+        sectionDeckEmpty: 'No feeds or groups yet.',
+        feedsCountOne: '{count} feed',
+        feedsCountFew: '{count} feeds',
+        feedsCountMany: '{count} feeds',
+        feedsCountOther: '{count} feeds',
+        groupsCountOne: '{count} group',
+        groupsCountFew: '{count} groups',
+        groupsCountMany: '{count} groups',
+        groupsCountOther: '{count} groups',
+        exportButton: 'Export JSON',
+        exportingButton: 'Exporting…',
+        exportSuccess: 'Backup saved ({filename}).',
+        exportError: 'Could not export data.',
+        importTitle: 'Import',
+        importDescription:
+            'Choose a previously saved JSON file to preview its contents before applying.',
+        dropzoneLabel: 'Drag a JSON file here or choose one manually',
+        chooseFileButton: 'Choose file',
+        previewTitle: 'Backup preview',
+        previewFileName: 'File: {filename}',
+        previewExportedAt: 'Exported: {date}',
+        previewExtensionVersion: 'Extension version: {version}',
+        previewSectionsLabel: 'Sections to import',
+        replaceWarning:
+            'Selected sections will completely replace your current data in this browser. Unselected sections will remain unchanged.',
+        unknownDataWarning:
+            'This file contains unknown fields or sections (possibly from a newer extension version). They will be safely skipped ({count}).',
+        confirmImportButton: 'Import and replace',
+        importingButton: 'Importing…',
+        cancelButton: 'Cancel',
+        importSuccess: 'Data imported. Open YouTube tabs have been updated.',
+        loadError: 'Could not load saved data.',
+        errorFileRead: 'Could not read the selected file.',
+        errorFileTooLarge: 'The file is too large for a backup.',
+        errorInvalidJson: 'The file does not contain valid JSON.',
+        errorInvalidFormat: 'This is not a valid YouTube Comfortable backup file.',
+        errorUnsupportedFormatVersion:
+            'Backup format (v{version}) is not supported by this extension version. Please update the extension.',
+        errorUnsupportedSectionVersion:
+            'Section “{section}” version (v{version}) is not supported by this extension version. Please update the extension.',
+        errorInvalidSection: 'Section “{section}” in the file is corrupted.',
+        errorNoSupportedSections: 'No supported sections to import were found in this file.',
+        errorWriteFailed: 'Could not save imported data.'
     })
 });

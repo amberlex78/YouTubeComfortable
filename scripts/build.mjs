@@ -22,7 +22,9 @@ const STATIC_ASSETS = [
     { src: 'src/youtube/sidebar-width.css', dest: 'content/sidebar-width.css' },
     { src: 'src/deck/deck-host.css', dest: 'content/deck-host.css' },
     { src: 'src/popup/popup.html', dest: 'popup/popup.html' },
-    { src: 'src/popup/popup.css', dest: 'popup/popup.css' }
+    { src: 'src/popup/popup.css', dest: 'popup/popup.css' },
+    { src: 'src/popup/options.html', dest: 'popup/options.html' },
+    { src: 'src/popup/options.css', dest: 'popup/options.css' }
 ];
 
 async function copyAsset({ src, dest }) {
@@ -66,7 +68,8 @@ function startStaticWatchers() {
 const buildOptions = {
     entryPoints: [
         { in: path.join(rootDir, 'src/content/index.ts'), out: 'content/content' },
-        { in: path.join(rootDir, 'src/popup/popup.ts'), out: 'popup/popup' }
+        { in: path.join(rootDir, 'src/popup/popup.ts'), out: 'popup/popup' },
+        { in: path.join(rootDir, 'src/popup/options.ts'), out: 'popup/options' }
     ],
     outdir: distDir,
     bundle: true,

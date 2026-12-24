@@ -440,6 +440,7 @@ function isPureNodeModule(relPath: string): boolean {
         relPath === 'src/shared/settings.ts' ||
         relPath === 'src/popup/popup-config.ts' ||
         relPath === 'src/shared/storage-schema.ts' ||
+        relPath === 'src/shared/backup-schema.ts' ||
         relPath === 'src/youtube/json-utils.ts' ||
         relPath === 'src/youtube/sapisid.ts' ||
         /^src\/youtube\/[^/]+-parser\.ts$/.test(relPath) ||

@@ -6,7 +6,7 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 
 ## 1. Project map and dependency boundaries
 
-[manifest.json](../manifest.json) declares a Manifest V3 toolbar popup and a content script that starts at document start. [scripts/build.mjs](../scripts/build.mjs) bundles two entry points with esbuild, copies static assets, and regenerates `dist/`. The bundles are `content/content.js` and `popup/popup.js`. Runtime dependencies are limited to platform APIs.
+[manifest.json](../manifest.json) declares a Manifest V3 toolbar popup, a full-tab options page (`options_ui` with `open_in_tab: true`), and a content script that starts at document start. [scripts/build.mjs](../scripts/build.mjs) bundles three entry points with esbuild, copies static assets, and regenerates `dist/`. The bundles are `content/content.js`, `popup/popup.js`, and `popup/options.js`. Runtime dependencies are limited to platform APIs.
 
 | Layer | Responsibilities and allowed dependencies |
 | --- | --- |
@@ -23,7 +23,7 @@ Use this guide to trace a feature, add a filter, extend Video Deck, or diagnose 
 
 - `package.json` defines the scripts. Use `npm ci` with the committed lockfile. Register new copied assets in `STATIC_ASSETS`. The CSS text import declaration lives in `src/env.d.ts`. Extension icons live in `icons/`.
 - `tsconfig.json` enables strict typing and unused local and parameter checks. Vitest runs `tests/**/*.test.ts` in Node. Store sanitized response samples in [tests/fixtures](../tests/fixtures/).
-- Keep shared types, dictionaries, settings, storage schemas, popup configuration, YouTube JSON utilities, SAPISID helpers, parsers, and `deck-store.ts` pure. These modules must run without browser globals, DOM constructors, observers, web storage, network calls, extension APIs, or imports that require them.
+- Keep shared types, dictionaries, settings, storage schemas, backup schemas (`backup-schema.ts`), popup configuration, YouTube JSON utilities, SAPISID helpers, parsers, and `deck-store.ts` pure. These modules must run without browser globals, DOM constructors, observers, web storage, network calls, extension APIs, or imports that require them.
 - [Architecture tests](../tests/architecture.test.ts) enforce dependency direction, pure modules, zero runtime packages, minimal permissions, storage access, and attribute naming. They also keep YouTube tags, SPA event names, initial page variables, and API paths out of content and deck TypeScript. Extend the pure module list when needed.
 
 ## 2. Adapting to YouTube changes
@@ -67,6 +67,7 @@ For a browser check, open a channel, open Video Deck, then select a different ch
 - Prefix extension attributes on host elements with `data-ytc-*`. Examples include `data-ytc-hide-shorts`, `data-ytc-deck-page`, and `data-ytc-nav`.
 - [storage.ts](../src/shared/storage.ts) owns all access to `chrome.storage.local`. [storage-schema.ts](../src/shared/storage-schema.ts) defines independent versions for `ytc_settings` (v1) and `ytc_deck` (v1). An unsupported version yields default settings and locale or an empty deck for that key. Within the current version, normalize fields independently so valid values survive.
 - Use `updateSetting`, `updateLocale`, and `mutateDeckState` to queue changes. Each key has a local write queue and uses Web Locks (`navigator.locks`) when available to serialize `get → mutate → set` across tabs. Read with `loadSettingsState` and `loadDeckState`. The `subscribeSettings` and `subscribeDeckState` listeners consume `changes[key].newValue` directly. Keep temporary video lists in memory.
+- [backup-schema.ts](../src/shared/backup-schema.ts) defines the versioned JSON backup envelope (`app: "youtube-comfortable"`, `formatVersion: 1`) wrapping canonical per-section storage envelopes (`data.settings`, `data.deck`). `exportStorageSnapshot` and `importStorageSnapshot` in [storage.ts](../src/shared/storage.ts) serialize and atomically replace selected sections under fixed-order locks (`ytc_settings_write` → `ytc_deck_write`) while preserving the target profile's `locale`; open YouTube tabs sync live via `chrome.storage.onChanged`.
 - Every shadow input and textarea must stop propagation of `keydown`, `keyup`, and `keypress` to isolate YouTube shortcuts such as slash, F, K, M, and Space.
 - Keep messages in both [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts). The Ukrainian dictionary defines the message shape. The locale resolver handles selection, formatting, and plurals.
 

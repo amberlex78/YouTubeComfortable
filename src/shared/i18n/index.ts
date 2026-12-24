@@ -1,5 +1,7 @@
 import { en } from './en';
 import {
+    type BackupMessageKey,
+    type BackupMessages,
     type DeckMessages,
     type LocaleMessages,
     type PopupMessageKey,
@@ -7,7 +9,14 @@ import {
     uk
 } from './uk';
 
-export type { DeckMessages, LocaleMessages, PopupMessageKey, PopupMessages };
+export type {
+    BackupMessageKey,
+    BackupMessages,
+    DeckMessages,
+    LocaleMessages,
+    PopupMessageKey,
+    PopupMessages
+};
 
 export const LOCALES = Object.freeze({
     uk,
@@ -49,6 +58,10 @@ export function getDeckMessages(locale: SupportedLocale): DeckMessages {
     return LOCALES[locale].deck;
 }
 
+export function getBackupMessages(locale: SupportedLocale): BackupMessages {
+    return LOCALES[locale].backup;
+}
+
 export function formatMessage(
     template: string,
     params: Readonly<Record<string, string | number>>
@@ -77,5 +90,25 @@ export function formatGroupChannelCount(locale: SupportedLocale, count: number):
         few: msg.groupChannelsCountFew,
         many: msg.groupChannelsCountMany,
         other: msg.groupChannelsCountOther
+    });
+}
+
+export function formatBackupFeedCount(locale: SupportedLocale, count: number): string {
+    const msg = getBackupMessages(locale);
+    return formatPluralMessage(locale, count, {
+        one: msg.feedsCountOne,
+        few: msg.feedsCountFew,
+        many: msg.feedsCountMany,
+        other: msg.feedsCountOther
+    });
+}
+
+export function formatBackupGroupCount(locale: SupportedLocale, count: number): string {
+    const msg = getBackupMessages(locale);
+    return formatPluralMessage(locale, count, {
+        one: msg.groupsCountOne,
+        few: msg.groupsCountFew,
+        many: msg.groupsCountMany,
+        other: msg.groupsCountOther
     });
 }

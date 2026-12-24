@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Comfortable</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="page-header">
+            <img class="page-icon" src="../icons/icon32.png" alt="" width="32" height="32">
+            <div class="page-heading">
+                <h1 id="page-title" class="page-title"></h1>
+                <p id="page-subtitle" class="page-subtitle"></p>
+            </div>
+        </header>
+
+        <main id="options-main" class="cards-stack">
+            <p id="page-error" class="banner banner-error" role="alert" hidden></p>
+
+            <section class="card" aria-labelledby="export-heading">
+                <h2 id="export-heading" class="card-title"></h2>
+                <p id="export-description" class="card-description"></p>
+
+                <div class="section-options" id="export-sections">
+                    <label class="option-row">
+                        <input type="checkbox" id="export-settings" class="option-checkbox" checked>
+                        <span class="option-text">
+                            <span id="export-settings-label" class="option-label"></span>
+                            <span id="export-settings-meta" class="option-meta"></span>
+                        </span>
+                    </label>
+                    <label class="option-row">
+                        <input type="checkbox" id="export-deck" class="option-checkbox" checked>
+                        <span class="option-text">
+                            <span id="export-deck-label" class="option-label"></span>
+                            <span id="export-deck-meta" class="option-meta"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="card-actions">
+                    <button type="button" id="btn-export" class="btn btn-primary"></button>
+                </div>
+
+                <p id="export-status" class="banner banner-status" role="status" hidden></p>
+                <p id="export-error" class="banner banner-error" role="alert" hidden></p>
+            </section>
+
+            <section class="card" aria-labelledby="import-heading">
+                <h2 id="import-heading" class="card-title"></h2>
+                <p id="import-description" class="card-description"></p>
+
+                <div id="import-dropzone" class="dropzone">
+                    <input type="file" id="import-file-input" class="visually-hidden" accept=".json,application/json">
+                    <button type="button" id="btn-choose-file" class="btn btn-secondary"></button>
+                    <p id="import-drop-hint" class="dropzone-hint"></p>
+                </div>
+
+                <p id="import-error" class="banner banner-error" role="alert" hidden></p>
+                <p id="import-status" class="banner banner-status" role="status" hidden></p>
+
+                <div id="import-preview" class="preview-panel" hidden>
+                    <h3 id="preview-heading" class="preview-title"></h3>
+                    <div id="preview-meta" class="preview-meta"></div>
+                    <p id="preview-warnings" class="banner banner-warning" role="status" hidden></p>
+                    <p id="preview-sections-label" class="preview-sections-label"></p>
+                    <div id="preview-sections" class="section-options"></div>
+                    <p id="preview-replace-notice" class="replace-notice"></p>
+                    <div class="card-actions">
+                        <button type="button" id="btn-import-cancel" class="btn btn-secondary"></button>
+                        <button type="button" id="btn-import-confirm" class="btn btn-danger"></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>

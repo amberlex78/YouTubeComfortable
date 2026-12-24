@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_LOCALE,
     FALLBACK_LOCALE,
+    formatBackupFeedCount,
+    formatBackupGroupCount,
     formatMessage,
     formatGroupChannelCount,
+    getBackupMessages,
     getDeckMessages,
     getPopupMessages,
     isPopupMessageKey,
@@ -67,9 +70,10 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
         expect(formatMessage('Keep {missing} intact', {})).toBe('Keep {missing} intact');
     });
 
-    it('keeps popup and deck dictionaries aligned with non-empty strings and matching placeholders', () => {
+    it('keeps popup, deck, and backup dictionaries aligned with non-empty strings and matching placeholders', () => {
         const refPopupKeys = Object.keys(LOCALES.uk.popup).sort();
         const refDeckKeys = Object.keys(LOCALES.uk.deck).sort();
+        const refBackupKeys = Object.keys(LOCALES.uk.backup).sort();
 
         for (const settingKey of SETTING_KEYS) {
             expect(refPopupKeys).toContain(settingKey);
@@ -81,6 +85,9 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
             );
             expect(Object.keys(bundle.deck).sort(), `deck keys mismatch in ${localeCode}`).toEqual(
                 refDeckKeys
+            );
+            expect(Object.keys(bundle.backup).sort(), `backup keys mismatch in ${localeCode}`).toEqual(
+                refBackupKeys
             );
 
             for (const [msgKey, value] of Object.entries(bundle.popup)) {
@@ -112,12 +119,29 @@ describe('i18n dictionaries (popup & deck) and locale resolver', () => {
                     )
                 );
             }
+
+            for (const [msgKey, value] of Object.entries(bundle.backup)) {
+                expect(
+                    value.trim().length,
+                    `empty backup string for ${localeCode}.${msgKey}`
+                ).toBeGreaterThan(0);
+                expect(
+                    extractPlaceholders(value),
+                    `placeholder mismatch in ${localeCode}.backup.${msgKey}`
+                ).toEqual(
+                    extractPlaceholders(
+                        LOCALES.uk.backup[msgKey as keyof typeof LOCALES.uk.backup]
+                    )
+                );
+            }
         }
 
         expect(getPopupMessages('uk').tabSections).toBe('Розділи');
         expect(getPopupMessages('en').tabSections).toBe('Sections');
         expect(getDeckMessages('uk').navLabel).toBe('Відеодека');
         expect(getDeckMessages('en').navLabel).toBe('Video Deck');
+        expect(getBackupMessages('uk').heading).toBe('Експорт та імпорт');
+        expect(getBackupMessages('en').heading).toBe('Export & Import');
     });
 
     it('uses unique popup tabs and includes every setting once with valid translations', () => {
@@ -156,5 +180,27 @@ describe('group subscription counters', () => {
 
     it.each([[0, 'subscriptions'], [1, 'subscription'], [2, 'subscriptions']])('formats %s subscriptions in English', (count, word) => {
         expect(formatGroupChannelCount('en', count)).toBe(`${count} ${word}`);
+    });
+});
+
+describe('backup counters', () => {
+    it.each([
+        [0, 'стрічок', 'груп'],
+        [1, 'стрічка', 'група'],
+        [2, 'стрічки', 'групи'],
+        [5, 'стрічок', 'груп'],
+        [21, 'стрічка', 'група']
+    ])('formats %s feeds and groups in Ukrainian', (count, feedWord, groupWord) => {
+        expect(formatBackupFeedCount('uk', count)).toBe(`${count} ${feedWord}`);
+        expect(formatBackupGroupCount('uk', count)).toBe(`${count} ${groupWord}`);
+    });
+
+    it.each([
+        [0, 'feeds', 'groups'],
+        [1, 'feed', 'group'],
+        [2, 'feeds', 'groups']
+    ])('formats %s feeds and groups in English', (count, feedWord, groupWord) => {
+        expect(formatBackupFeedCount('en', count)).toBe(`${count} ${feedWord}`);
+        expect(formatBackupGroupCount('en', count)).toBe(`${count} ${groupWord}`);
     });
 });
