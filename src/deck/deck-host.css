@@ -97,6 +97,10 @@ html[data-ytc-column-min-width="320px"] #yt-comfortable-page-host {
     --ytc-column-min-width: 320px;
 }
 
+html[data-ytc-column-min-width="340px"] #yt-comfortable-page-host {
+    --ytc-column-min-width: 340px;
+}
+
 html[data-ytc-column-min-width="360px"] #yt-comfortable-page-host {
     --ytc-column-min-width: 360px;
 }

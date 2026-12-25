@@ -306,11 +306,17 @@ button.deck-control {
 }
 
 /* === Дошка колонок каналів === */
+#panel-feeds {
+    container-type: inline-size;
+}
+
 .columns-board {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--ytc-column-min-width, 340px), 100%), 1fr));
+    /* Keep four feeds readable as the sidebar grows, then allow wider rows to fit more. */
+    --auto-column-min: clamp(320px, 22cqi, 380px);
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--ytc-column-min-width, var(--auto-column-min)), 100%), 1fr));
     align-content: start;
     gap: 16px;
     padding: 16px 24px 28px;

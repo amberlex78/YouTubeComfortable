@@ -36,6 +36,10 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 
 The subscription group hint appears when the deck has no saved groups. The popup watches `ytc_deck` for creation and deletion. `setSettingDescription()` connects the hint to the control with `aria-describedby`.
 
+### Feed width
+
+`columnMinWidth` defaults to `auto`. The feeds panel is an inline-size container. In Auto, CSS Grid uses 22% of the panel width as the minimum, clamped to 320–380 CSS pixels. Manual values override this minimum. The grid fits as many tracks as possible after padding, scrollbar space and 16 px gaps, then distributes the remaining width evenly. A single track can shrink below the minimum on narrow screens.
+
 ### Hide switches and defaults
 
 A checked hide switch means `hide*: true`. Use the same key in the view and in `ExtensionSettings`. [resolveSettings()](../src/shared/settings.ts) fills missing or invalid fields from `DEFAULT_SETTINGS` and ignores unknown keys. See [state and UI contracts](ARCHITECTURE.md#3-state-and-ui-contracts) for storage versions and write queues.

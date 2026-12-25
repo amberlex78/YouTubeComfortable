@@ -94,14 +94,14 @@ describe('settings normalization and dataset mapping', () => {
     });
 
     it('validates column minimum widths independently of sidebar width', () => {
-        expect(COLUMN_MIN_WIDTHS).toEqual(['300px', '320px', '340px', '360px', '380px']);
+        expect(COLUMN_MIN_WIDTHS).toEqual(['auto', '300px', '320px', '340px', '360px', '380px']);
         expect(isToggleSettingKey('columnMinWidth')).toBe(false);
         for (const columnMinWidth of COLUMN_MIN_WIDTHS) {
             expect(resolveSettings({ columnMinWidth, sidebarWidth: '280px' }))
                 .toMatchObject({ columnMinWidth, sidebarWidth: '280px' });
         }
         for (const columnMinWidth of [undefined, 320, '280px', '330px', '400px', true, null]) {
-            expect(resolveSettings({ columnMinWidth }).columnMinWidth).toBe('340px');
+            expect(resolveSettings({ columnMinWidth }).columnMinWidth).toBe('auto');
         }
     });
 

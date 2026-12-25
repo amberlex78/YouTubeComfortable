@@ -13,7 +13,7 @@
 - Put sidebar groups with new subscription content first using a saved menu option.
 - Sort sidebar groups Z–A independently of the updated-first and subscription count options.
 - Toggle subscription counts from the sidebar's subscription group options menu.
-- Adjust the minimum Video Deck column width from 300 to 380 px in 20 px steps.
+- Let Video Deck adapt to the space beside the sidebar by default, or choose a minimum column width from 300 to 380 px in 20 px steps.
 - Choose 260, 280, or 300 px for the expanded sidebar or keep YouTube's default width.
 - Hide the entire Subscriptions section or just its channel list in the sidebar.
 - Hide Shorts, banners, and sidebar sections. Adjust comment font size.

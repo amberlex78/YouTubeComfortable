@@ -3,7 +3,7 @@ import type { SupportedLocale } from './i18n';
 export type { SupportedLocale };
 
 export type CommentFontSize = 'default' | '16px' | '18px' | '20px' | '22px';
-export type ColumnMinWidth = '300px' | '320px' | '340px' | '360px' | '380px';
+export type ColumnMinWidth = 'auto' | '300px' | '320px' | '340px' | '360px' | '380px';
 export type SidebarWidth = 'default' | '260px' | '280px' | '300px';
 
 export interface ExtensionSettings {

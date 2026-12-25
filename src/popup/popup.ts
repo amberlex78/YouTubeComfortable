@@ -80,6 +80,8 @@ async function initPopup(): Promise<void> {
         applyTheme();
     });
 
+    view.setSettingDescription('columnMinWidth', messages.columnWidthHint);
+
     function renderGroupsHint(hasGroups: boolean): void {
         view.setSettingDescription('hideSubscriptionGroups', hasGroups ? undefined : messages.subscriptionGroupsHint);
     }

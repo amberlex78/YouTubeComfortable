@@ -20,6 +20,8 @@ export const uk = Object.freeze({
         commentFontSize: 'Розмір шрифту коментарів',
         sidebarWidth: 'Ширина бічної панелі',
         columnMinWidth: 'Мінімальна ширина стрічки',
+        autoWidth: 'Авто',
+        columnWidthHint: 'Кількість стрічок у ряду залежить від місця поруч із бічною панеллю. Менша мінімальна ширина дає змогу вмістити більше стрічок.',
         youtubeDefault: 'Як на YouTube',
         openBackupPage: 'Експорт / Імпорт'
     }),

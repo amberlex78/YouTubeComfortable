@@ -9,13 +9,13 @@ export const SIDEBAR_WIDTHS: readonly SidebarWidth[] = Object.freeze([
 ]);
 
 export const COLUMN_MIN_WIDTHS: readonly ColumnMinWidth[] = Object.freeze([
-    '300px', '320px', '340px', '360px', '380px'
+    'auto', '300px', '320px', '340px', '360px', '380px'
 ]);
 
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     commentFontSize: 'default',
     sidebarWidth: 'default',
-    columnMinWidth: '340px',
+    columnMinWidth: 'auto',
     hideShorts: true,
     hideSubscriptionFeed: false,
     hideNativeSubscriptions: false,

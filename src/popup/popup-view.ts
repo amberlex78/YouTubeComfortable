@@ -30,7 +30,7 @@ export function createPopupView(options: {
     function createSelect<T extends string>(values: readonly T[], onChange: (value: T) => void) {
         const select = createElement('select', 'setting-select');
         select.replaceChildren(...values.map((value) =>
-            new Option(value === 'default' ? messages.youtubeDefault : value, value)
+            new Option(value === 'default' ? messages.youtubeDefault : value === 'auto' ? messages.autoWidth : value, value)
         ));
         select.addEventListener('change', () => {
             const value = values.find((item) => item === select.value);

@@ -177,6 +177,11 @@ body {
     line-height: 1.35;
 }
 
+.setting-row:has(.setting-select) + .setting-description {
+    margin-inline-start: 6px;
+    contain: inline-size;
+}
+
 .setting-label {
     font-size: 13.5px;
     line-height: 1.35;
