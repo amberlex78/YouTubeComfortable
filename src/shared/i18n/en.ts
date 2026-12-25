@@ -23,7 +23,7 @@ export const en: LocaleMessages = Object.freeze({
         sidebarWidth: 'Sidebar width',
         columnMinWidth: 'Minimum feed width',
         autoWidth: 'Auto',
-        columnWidthHint: 'The number of feeds per row depends on the space beside the sidebar. A smaller minimum width lets more feeds fit.',
+        columnWidthHint: 'A smaller minimum width allows more feeds to fit in each row.',
         youtubeDefault: 'YouTube default',
         openBackupPage: 'Export / Import'
     }),

@@ -86,7 +86,10 @@ body {
 }
 
 .tab-panel {
-    padding: 12px 12px 14px;
+    --row-inset: 6px;
+    --row-gap: 12px;
+    --switch-width: 36px;
+    padding: 12px;
 }
 
 .tab-panel[hidden] {
@@ -94,7 +97,7 @@ body {
 }
 
 .section-caption {
-    padding: 0 6px 8px;
+    padding: 0 var(--row-inset) 8px;
     font-size: 11.5px;
     font-weight: 600;
     letter-spacing: 0.02em;
@@ -110,8 +113,8 @@ body {
 .setting-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 7px 6px;
+    gap: var(--row-gap);
+    padding: 7px var(--row-inset);
     border-radius: 8px;
     cursor: pointer;
     transition: background-color 0.12s ease;
@@ -136,7 +139,7 @@ body {
 
 .switch {
     position: relative;
-    width: 36px;
+    width: var(--switch-width);
     height: 20px;
     background: var(--popup-control-border);
     border-radius: 999px;
@@ -171,15 +174,19 @@ body {
 }
 
 .setting-description {
-    margin: -4px 6px 4px 54px;
+    margin: 6px var(--row-inset) 0;
+    contain: inline-size;
     color: var(--popup-muted);
     font-size: 11.5px;
     line-height: 1.35;
 }
 
-.setting-row:has(.setting-select) + .setting-description {
-    margin-inline-start: 6px;
-    contain: inline-size;
+.setting-description:not(:last-child) {
+    margin-block-end: 6px;
+}
+
+.setting-row:has(.switch) + .setting-description {
+    margin-inline-start: calc(var(--row-inset) + var(--switch-width) + var(--row-gap));
 }
 
 .setting-label {

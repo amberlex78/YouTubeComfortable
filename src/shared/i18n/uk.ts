@@ -21,7 +21,7 @@ export const uk = Object.freeze({
         sidebarWidth: 'Ширина бічної панелі',
         columnMinWidth: 'Мінімальна ширина стрічки',
         autoWidth: 'Авто',
-        columnWidthHint: 'Кількість стрічок у ряду залежить від місця поруч із бічною панеллю. Менша мінімальна ширина дає змогу вмістити більше стрічок.',
+        columnWidthHint: 'Що менша ширина, то більше стрічок може вміститися в одному ряду.',
         youtubeDefault: 'Як на YouTube',
         openBackupPage: 'Експорт / Імпорт'
     }),
