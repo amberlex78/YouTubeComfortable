@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
     areSettingsEqual,
-    COLUMN_MIN_WIDTHS,
-    COMMENT_FONT_SIZES,
     DEFAULT_SETTINGS,
     isSettingKey,
+    isSettingValue,
     isToggleSettingKey,
     resolveSettings,
     SETTING_KEYS,
-    SETTING_TO_DATASET,
-    SIDEBAR_WIDTHS
+    SETTING_TO_DATASET
 } from '../src/shared/settings';
+import { SELECT_OPTIONS } from '../src/shared/types';
 
 describe('settings normalization and dataset mapping', () => {
     it('returns all default values when storage input is empty or invalid', () => {
@@ -81,9 +80,19 @@ describe('settings normalization and dataset mapping', () => {
         expect(isToggleSettingKey('sidebarWidth')).toBe(false);
     });
 
+    it('rejects values from other controls even when they are valid elsewhere', () => {
+        expect(isSettingValue('columnMinWidth', 'default')).toBe(false);
+        expect(isSettingValue('sidebarWidth', 'auto')).toBe(false);
+        expect(isSettingValue('commentFontSize', '300px')).toBe(false);
+        expect(isSettingValue('hideShorts', 'auto')).toBe(false);
+        for (const key of SETTING_KEYS) {
+            expect(isSettingValue(key, DEFAULT_SETTINGS[key])).toBe(true);
+        }
+    });
+
     it('keeps supported comment font sizes and defaults for missing or invalid values', () => {
         expect(resolveSettings({ hideShorts: false }).commentFontSize).toBe('default');
-        for (const size of COMMENT_FONT_SIZES) {
+        for (const size of SELECT_OPTIONS.commentFontSize) {
             const settings = resolveSettings({ commentFontSize: size });
             expect(settings.commentFontSize).toBe(size);
             expect(areSettingsEqual(DEFAULT_SETTINGS, settings)).toBe(size === 'default');
@@ -94,9 +103,9 @@ describe('settings normalization and dataset mapping', () => {
     });
 
     it('validates column minimum widths independently of sidebar width', () => {
-        expect(COLUMN_MIN_WIDTHS).toEqual(['auto', '300px', '320px', '340px', '360px', '380px']);
+        expect(SELECT_OPTIONS.columnMinWidth).toEqual(['auto', '300px', '320px', '340px', '360px', '380px']);
         expect(isToggleSettingKey('columnMinWidth')).toBe(false);
-        for (const columnMinWidth of COLUMN_MIN_WIDTHS) {
+        for (const columnMinWidth of SELECT_OPTIONS.columnMinWidth) {
             expect(resolveSettings({ columnMinWidth, sidebarWidth: '280px' }))
                 .toMatchObject({ columnMinWidth, sidebarWidth: '280px' });
         }
@@ -106,9 +115,9 @@ describe('settings normalization and dataset mapping', () => {
     });
 
     it('accepts only the sidebar width presets and defaults to YouTube sizing', () => {
-        expect(SIDEBAR_WIDTHS).toEqual(['default', '260px', '280px', '300px']);
+        expect(SELECT_OPTIONS.sidebarWidth).toEqual(['default', '260px', '280px', '300px']);
         expect(resolveSettings({}).sidebarWidth).toBe('default');
-        for (const sidebarWidth of SIDEBAR_WIDTHS) {
+        for (const sidebarWidth of SELECT_OPTIONS.sidebarWidth) {
             const settings = resolveSettings({ sidebarWidth });
             expect(settings.sidebarWidth).toBe(sidebarWidth);
             expect(areSettingsEqual(DEFAULT_SETTINGS, settings)).toBe(sidebarWidth === 'default');

@@ -76,7 +76,7 @@ For a browser check, open a channel, open Video Deck, then select a different ch
 ### Add a filter
 
 1. Extend `ExtensionSettings` in `shared/types.ts`, then update `DEFAULT_SETTINGS` and `SETTING_TO_DATASET` in [settings.ts](../src/shared/settings.ts). Test missing and invalid values in `tests/settings.test.ts`. Cover persistence changes in `tests/storage-schema.test.ts`.
-2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. Custom comment font sizes and sidebar widths write their CSS values. Shorts use `:not([data-ytc-hide-shorts="off"])`. The native subscription list uses `[data-ytc-hide-native-subscriptions="on"]`. Scope each guide filter to its collapsible block. More uses a toggle header without a feed link and a hash link in the mini-guide. Comment typography lives in [comments.css](../src/youtube/comments.css).
+2. Match [filters.css](../src/content/filters.css) to `applySettings()` in [content-controller.ts](../src/content/content-controller.ts). Defaults omit the attribute. Boolean overrides write `on` or `off`. Manual comment font sizes, sidebar widths and feed minimum widths write their CSS values. Shorts use `:not([data-ytc-hide-shorts="off"])`. The native subscription list uses `[data-ytc-hide-native-subscriptions="on"]`. Scope each guide filter to its collapsible block. More uses a toggle header without a feed link and a hash link in the mini-guide. Comment typography lives in [comments.css](../src/youtube/comments.css).
 3. Place the key in `POPUP_TABS` and both dictionaries. Check both switch positions in an open tab, after navigation, and after reopening the guide.
 
 #### Channel page filters
@@ -113,6 +113,14 @@ The Node tests for [guide placement](../tests/youtube-guide.test.ts) and [naviga
 `syncTabs()` updates selected tabs, panels, and actions without remounting columns. `deck-feeds-controller.ts` owns per-column feed loading, five-item pagination, stale-request guards, and refresh-all actions. In `deck/ui/`, `columns-board.ts` handles the responsive grid and drag ordering. `channel-column.ts` renders headers, loading skeletons, video cards, status messages, and five-item pagination. `subscriptions-modal.ts` supports feed selection and group editing. `avatar.ts` provides an initial fallback, `icons.ts` provides controls, and `toast.ts` shows short notices.
 
 `channels-panel.ts` manages the Subscriptions tab state, filters, and popovers, delegating row and group-chip rendering to `channel-table-row.ts`. Apply the group filter before name search. Clearing the group filter preserves the search. Keep the header and controls available above an empty result. `confirmation-dialog.ts` accepts localized text, makes siblings inert, and shares focus trapping, keyboard isolation, and focus restoration with the subscription modal via `modal-focus.ts`.
+
+### Feed layout
+
+[`deck-shadow.css`](../src/deck/deck-shadow.css) uses CSS Grid `auto-fill` to size columns from the board’s available width after padding and scrollbar space. The sidebar, window size and zoom all affect this width. Each row of N tracks needs at least `N × minimum + (N − 1) × 16px`. The tracks share spare space equally. On very narrow screens a single track can shrink to fit.
+
+Auto uses `clamp(320px, 22%, 380px)`. This allows four columns at 1328 px of usable grid width and five at 1964 px. These thresholds refer to the grid content, excluding the sidebar and board padding. A manual [popup choice](ARCHITECTURE_POPUP.md#feed-width) sets `data-ytc-column-min-width` on the root. [`deck-host.css`](../src/deck/deck-host.css) maps it to `--ytc-column-min-width` on the shadow host. Returning to Auto removes the attribute.
+
+When changing the presets, check each manual value against the host CSS. Resize the window with the guide expanded and collapsed. Check for horizontal overflow and verify that resizing keeps loaded columns and their order.
 
 ### Subscription cache
 

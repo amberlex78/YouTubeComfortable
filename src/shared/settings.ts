@@ -1,16 +1,6 @@
-import type { ColumnMinWidth, CommentFontSize, ExtensionSettings, SettingKey, SidebarWidth, ToggleSettingKey } from './types';
-
-export const COMMENT_FONT_SIZES: readonly CommentFontSize[] = Object.freeze([
-    'default', '16px', '18px', '20px', '22px'
-]);
-
-export const SIDEBAR_WIDTHS: readonly SidebarWidth[] = Object.freeze([
-    'default', '260px', '280px', '300px'
-]);
-
-export const COLUMN_MIN_WIDTHS: readonly ColumnMinWidth[] = Object.freeze([
-    'auto', '300px', '320px', '340px', '360px', '380px'
-]);
+import {
+    SELECT_OPTIONS, type ExtensionSettings, type SelectSettingKey, type SettingKey, type ToggleSettingKey
+} from './types';
 
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = Object.freeze({
     commentFontSize: 'default',
@@ -47,19 +37,20 @@ export const SETTING_KEYS: readonly SettingKey[] = Object.freeze(
 );
 
 export function isSettingKey(key: string): key is SettingKey {
-    return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
+    return Object.hasOwn(DEFAULT_SETTINGS, key);
+}
+
+function isSelectSettingKey(key: SettingKey): key is SelectSettingKey {
+    return Object.hasOwn(SELECT_OPTIONS, key);
 }
 
 export function isToggleSettingKey(key: string): key is ToggleSettingKey {
-    return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === 'boolean';
+    return isSettingKey(key) && !isSelectSettingKey(key);
 }
 
-export function isCommentFontSize(value: unknown): value is CommentFontSize {
-    return COMMENT_FONT_SIZES.some((size) => size === value);
-}
-
-export function isSidebarWidth(value: unknown): value is SidebarWidth {
-    return SIDEBAR_WIDTHS.some((width) => width === value);
+export function isSettingValue<K extends SettingKey>(key: K, value: unknown): value is ExtensionSettings[K] {
+    if (isSelectSettingKey(key)) return SELECT_OPTIONS[key].some((option) => option === value);
+    return typeof value === 'boolean';
 }
 
 export function resolveSettings(raw: unknown = {}): ExtensionSettings {
@@ -70,19 +61,10 @@ export function resolveSettings(raw: unknown = {}): ExtensionSettings {
 
     const resolved = { ...DEFAULT_SETTINGS };
 
-    for (const key of SETTING_KEYS) {
+    SETTING_KEYS.forEach(<K extends SettingKey>(key: K) => {
         const value = source[key];
-        if (key === 'commentFontSize') {
-            if (isCommentFontSize(value)) resolved[key] = value;
-        } else if (key === 'sidebarWidth') {
-            if (isSidebarWidth(value)) resolved[key] = value;
-        } else if (key === 'columnMinWidth') {
-            const width = COLUMN_MIN_WIDTHS.find((item) => item === value);
-            if (width) resolved[key] = width;
-        } else if (typeof value === 'boolean') {
-            resolved[key] = value;
-        }
-    }
+        if (isSettingValue(key, value)) resolved[key] = value;
+    });
 
     return resolved;
 }

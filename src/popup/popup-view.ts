@@ -1,6 +1,8 @@
 import type { PopupMessages } from '../shared/i18n';
-import { COLUMN_MIN_WIDTHS, COMMENT_FONT_SIZES, isToggleSettingKey, SIDEBAR_WIDTHS } from '../shared/settings';
-import type { ExtensionSettings, SettingKey, ToggleSettingKey } from '../shared/types';
+import { isSettingValue, isToggleSettingKey } from '../shared/settings';
+import {
+    SELECT_OPTIONS, type ExtensionSettings, type SelectSettingKey, type SettingKey, type ToggleSettingKey
+} from '../shared/types';
 import { POPUP_TABS } from './popup-config';
 
 type ChangeSetting = <K extends SettingKey>(key: K, value: ExtensionSettings[K]) => void;
@@ -26,30 +28,32 @@ export function createPopupView(options: {
     const rows = new Map<SettingKey, HTMLLabelElement>();
     const descriptions = new Map<SettingKey, HTMLParagraphElement>();
     const switches = new Map<ToggleSettingKey, HTMLInputElement>();
+    const selects = new Map<SelectSettingKey, HTMLSelectElement>();
 
-    function createSelect<T extends string>(values: readonly T[], onChange: (value: T) => void) {
-        const select = createElement('select', 'setting-select');
-        select.replaceChildren(...values.map((value) =>
-            new Option(value === 'default' ? messages.youtubeDefault : value === 'auto' ? messages.autoWidth : value, value)
-        ));
-        select.addEventListener('change', () => {
-            const value = values.find((item) => item === select.value);
-            if (value !== undefined) onChange(value);
-        });
-        return select;
+    function optionLabel(value: string): string {
+        if (value === 'default') return messages.youtubeDefault;
+        if (value === 'auto') return messages.autoWidth;
+        return value;
     }
 
-    const selects = {
-        commentFontSize: createSelect(COMMENT_FONT_SIZES, (value) => options.onChange('commentFontSize', value)),
-        sidebarWidth: createSelect(SIDEBAR_WIDTHS, (value) => options.onChange('sidebarWidth', value)),
-        columnMinWidth: createSelect(COLUMN_MIN_WIDTHS, (value) => options.onChange('columnMinWidth', value))
-    };
+    function createSelect(key: SelectSettingKey): HTMLSelectElement {
+        const select = createElement('select', 'setting-select');
+        for (const value of SELECT_OPTIONS[key]) {
+            select.add(new Option(optionLabel(value), value));
+        }
+        select.addEventListener('change', () => {
+            const value = select.value;
+            if (isSettingValue(key, value)) options.onChange(key, value);
+        });
+        selects.set(key, select);
+        return select;
+    }
 
     function createSetting(key: SettingKey): HTMLLabelElement {
         const row = createElement('label', 'setting-row');
         const label = createElement('span', 'setting-label', messages[key]);
         if (!isToggleSettingKey(key)) {
-            row.append(label, selects[key]);
+            row.append(label, createSelect(key));
         } else {
             const input = createElement('input', 'setting-checkbox');
             input.type = 'checkbox';
@@ -131,13 +135,11 @@ export function createPopupView(options: {
         renderSettings(settings: ExtensionSettings): void {
             for (const [key, input] of switches) input.checked = settings[key];
             switches.get('hideNativeSubscriptions')!.disabled = settings.hideSubscriptionFeed;
-            selects.commentFontSize.value = settings.commentFontSize;
-            selects.sidebarWidth.value = settings.sidebarWidth;
-            selects.columnMinWidth.value = settings.columnMinWidth;
+            for (const [key, select] of selects) select.value = settings[key];
         },
         setSettingDescription(key: SettingKey, text: string | undefined): void {
             const row = rows.get(key);
-            const control = isToggleSettingKey(key) ? switches.get(key) : selects[key];
+            const control = isToggleSettingKey(key) ? switches.get(key) : selects.get(key);
             if (!row || !control) return;
 
             let description = descriptions.get(key);

@@ -25,7 +25,7 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 | [options.css](../src/popup/options.css) | Options page cards, dropzone, preview, and status banners |
 | [options.ts](../src/popup/options.ts) | Export download, 2-step import preview/confirmation, and storage snapshot calls |
 
-`POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and the supported `COMMENT_FONT_SIZES`, `SIDEBAR_WIDTHS`, and `COLUMN_MIN_WIDTHS`.
+`POPUP_TABS` defines tab IDs, group headings, and ordered lists of `SettingKey` values. Each key selects its own control label. The [Ukrainian](../src/shared/i18n/uk.ts) and [English](../src/shared/i18n/en.ts) dictionaries also supply headings, the accessible tab list name, and errors. On opening, the coordinator selects the dictionary and sets `document.documentElement.lang`. [`SELECT_OPTIONS`](../src/shared/types.ts) defines the ordered values for each select. The keys and value types in `ExtensionSettings` derive from it. [settings.ts](../src/shared/settings.ts) defines `DEFAULT_SETTINGS` and validates values with `isSettingValue()`. The popup uses the same validator as storage.
 
 ## Rendering and persistence
 
@@ -34,11 +34,11 @@ The [manifest](../manifest.json) sets `action.default_popup` to `popup/popup.htm
 3. A change calls `updateSetting()` in [storage.ts](../src/shared/storage.ts). While writes are pending, each key displays its latest selection. A failed write restores the confirmed value unless a newer edit exists for that key. The error uses the current popup language.
 4. The content script receives committed settings through `subscribeSettings()` and updates open YouTube pages.
 
-The subscription group hint appears when the deck has no saved groups. The popup watches `ytc_deck` for creation and deletion. `setSettingDescription()` connects the hint to the control with `aria-describedby`.
+Use `setSettingDescription()` for both selects and switches. The feed width hint is always present on the Page tab. The subscription group hint appears when the deck has no saved groups. The popup watches `ytc_deck` for creation and deletion. Each hint is linked to its control with `aria-describedby` and aligned with its label. The shared row gap and description margin leave 8 px between the hover background and the hint.
 
 ### Feed width
 
-`columnMinWidth` defaults to `auto`. The feeds panel is an inline-size container. In Auto, CSS Grid uses 22% of the panel width as the minimum, clamped to 320–380 CSS pixels. Manual values override this minimum. The grid fits as many tracks as possible after padding, scrollbar space and 16 px gaps, then distributes the remaining width evenly. A single track can shrink below the minimum on narrow screens.
+`columnMinWidth` defaults to `auto`. A saved manual minimum stays selected until the user chooses Auto. Changing sidebar width never rewrites this preference. A smaller minimum only changes the layout when another column fits. See [feed layout](ARCHITECTURE.md#feed-layout) for grid sizing.
 
 ### Hide switches and defaults
 
@@ -75,7 +75,7 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 
 ## Common changes
 
-- Reorder controls in `POPUP_TABS`. For a new control type, update the view and validate its values.
+- Reorder controls in `POPUP_TABS`. For a select, define its choices in `SELECT_OPTIONS`, set its default and dataset mapping, and add its styles, labels and tests. The view handles creation and updates for every select. Localize non-numeric choices in `optionLabel()`.
 - For a filter switch, extend `ExtensionSettings`, defaults, attribute mapping, content behavior or CSS, tab configuration, and both dictionaries. Test normalization.
 - For a new tab, add its configuration, translations, and an `icon-<id>` template in the HTML. Check keyboard navigation and width.
 - For a context-dependent option, detect availability in `src/youtube/`, pass it through the shared message type, and render it in the view.
@@ -84,7 +84,7 @@ The sibling selector `.settings-group + .settings-group` separates groups. The s
 
 [Localization tests](../tests/i18n.test.ts) check unique tabs, one placement per setting, translation coverage, and the Page tab. [Schema tests](../tests/storage-schema.test.ts) cover unsupported versions, field validation, and round trips. [Architecture tests](../tests/architecture.test.ts) enforce imports and configuration purity.
 
-Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Reopen the popup to verify switches, font size, and sidebar width. Confirm changes apply immediately to open YouTube tabs. Check theme selection on and outside YouTube.
+Run `npm run typecheck`, `npm test`, and `npm run build`. Load `dist/` and check both languages, pointer and keyboard navigation, focus, and width. Set the sidebar to 280 px and the feed minimum to 340 px. Reopen the popup, switch back to Auto, and verify the sidebar stays at 280 px. Check both hints while hovering their rows. Reopen to verify switches and font size. Confirm changes apply immediately to open YouTube tabs. Check theme selection on and outside YouTube.
 
 Test the table with the channel list switch first off and then on. Hide Subscriptions, reopen the popup, and restore Subscriptions. Verify that the previous list preference returns each time and that the groups switch stays usable throughout. Repeat with the mini-guide visible.
 

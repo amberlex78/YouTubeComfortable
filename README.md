@@ -25,7 +25,7 @@ YouTube Comfortable will remain free and open source for everyone. No ads, paid 
 - **Build a personal video dashboard.** Add a feed of recent videos from any subscription. Drag columns to reorder them and refresh each feed independently.
 - **Group your subscriptions.** Add a subscription to several groups from Video Deck, a channel page, or a video page. Expand groups in the YouTube sidebar to see your subscriptions and any live or new-video indicators YouTube provides.
 - **Manage subscriptions.** Open the **Subscriptions** tab to search, filter by group, find subscriptions without a group, and unsubscribe.
-- **Customize YouTube.** Hide Shorts in the sidebar and supported feeds, channel banners, channel trailers and featured videos, and the “Our members” section. Choose which sidebar sections to show and adjust the sidebar width, minimum Video Deck column width, and comment font size. Changes apply immediately in open YouTube tabs.
+- **Customize YouTube.** Hide Shorts in the sidebar and supported feeds, channel banners, channel trailers and featured videos, and the “Our members” section. Choose which sidebar sections to show and adjust the sidebar width and comment font size. Video Deck automatically fits feeds into the available space. You can also choose a minimum feed width from 300 to 380 px. Changes apply immediately in open YouTube tabs.
 - **Back up and transfer your setup.** Export your settings and Video Deck configuration (feeds and groups) to a JSON file, then import it in another browser profile or on another computer without a sync server.
 
 The extension supports English and Ukrainian and follows YouTube’s light and dark themes.

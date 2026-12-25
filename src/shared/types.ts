@@ -2,14 +2,17 @@ import type { SupportedLocale } from './i18n';
 
 export type { SupportedLocale };
 
-export type CommentFontSize = 'default' | '16px' | '18px' | '20px' | '22px';
-export type ColumnMinWidth = 'auto' | '300px' | '320px' | '340px' | '360px' | '380px';
-export type SidebarWidth = 'default' | '260px' | '280px' | '300px';
+export const SELECT_OPTIONS = Object.freeze({
+    commentFontSize: Object.freeze(['default', '16px', '18px', '20px', '22px'] as const),
+    sidebarWidth: Object.freeze(['default', '260px', '280px', '300px'] as const),
+    columnMinWidth: Object.freeze(['auto', '300px', '320px', '340px', '360px', '380px'] as const)
+});
 
-export interface ExtensionSettings {
-    commentFontSize: CommentFontSize;
-    sidebarWidth: SidebarWidth;
-    columnMinWidth: ColumnMinWidth;
+export type SelectSettingKey = keyof typeof SELECT_OPTIONS;
+
+export type ExtensionSettings = {
+    [K in SelectSettingKey]: (typeof SELECT_OPTIONS)[K][number];
+} & {
     hideShorts: boolean;
     hideSubscriptionFeed: boolean;
     hideNativeSubscriptions: boolean;
@@ -19,10 +22,10 @@ export interface ExtensionSettings {
     hidePageHeaderBanner: boolean;
     hideChannelFeaturedVideo: boolean;
     hideChannelMembers: boolean;
-}
+};
 
 export type SettingKey = keyof ExtensionSettings;
-export type ToggleSettingKey = Exclude<SettingKey, 'commentFontSize' | 'sidebarWidth' | 'columnMinWidth'>;
+export type ToggleSettingKey = Exclude<SettingKey, SelectSettingKey>;
 
 export interface SettingsState {
     settings: ExtensionSettings;
