@@ -173,12 +173,19 @@ html[data-ytc-deck-page="open"] {
         & > :not(#yt-comfortable-page-host) {
             visibility: hidden !important;
             opacity: 0 !important;
+
+            /* Посилання YouTube можуть перевизначати видимість усередині прозорої сторінки. */
+            &,
+            & * {
+                pointer-events: none !important;
+            }
         }
     }
 
     & #yt-comfortable-page-host {
         display: block;
         position: absolute;
+        z-index: 1;
         inset: 0 0 auto;
         height: calc(100vh - var(--ytd-masthead-height, var(--ytd-toolbar-height, 56px)));
     }
