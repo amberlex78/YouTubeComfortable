@@ -20,3 +20,9 @@ The extension reads page content and sign-in state to apply filters and integrat
 Editing a local group or removing a column does not change your YouTube subscriptions. Confirming an unsubscribe action sends a request to YouTube that changes your account. The extension does not send your group names or settings to the developer.
 
 See the [security policy](SECURITY.md) for private reporting guidance.
+
+## Chrome Web Store Limited Use
+
+YouTube Comfortable’s use of user data, including information received from YouTube and Google APIs, complies with the Chrome Web Store User Data Policy, including its [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
+
+The extension uses this data only to provide its user-facing features. It does not sell user data, use it for advertising, or transfer it to third parties for unrelated purposes.
