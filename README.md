@@ -36,6 +36,12 @@ Open **Subscriptions** and search by channel name. Click the bookmark or pencil 
 
 Click **×** on a group tag to remove just that membership. **Unsubscribe** removes the subscription from your YouTube account after confirmation.
 
+### Choose multiple channels for one group
+
+In **Groups**, click a group name. Browse your subscriptions or search by channel name. Check channels to add them to the group and uncheck them to remove them. Click **Done** when you’re finished.
+
+![Channel picker for the Laravel group with Laravel Daily and Laracasts selected](docs/images/readme/group-channels.webp)
+
 <details>
 <summary>Rename or delete a group</summary>
 
