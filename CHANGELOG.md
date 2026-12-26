@@ -6,13 +6,13 @@
 
 ### Features
 
-- Browse recent videos in reorderable Video Deck columns with independent refresh and pagination.
 - Search, sort, filter, and manage YouTube subscriptions.
 - Organize subscriptions into multiple groups from the deck, channel pages, and videos.
 - Show groups with subscription counts, ungrouped subscriptions, live streams, and new-content indicators in the sidebar.
 - Put sidebar groups with new subscription content first using a saved menu option.
 - Sort sidebar groups Z–A independently of the updated-first and subscription count options.
 - Toggle subscription counts from the sidebar's subscription group options menu.
+- Browse recent videos in reorderable Video Deck columns with independent refresh and pagination.
 - Let Video Deck adapt to the space beside the sidebar by default, or choose a minimum column width from 300 to 380 px in 20 px steps.
 - Choose 260, 280, or 300 px for the expanded sidebar or keep YouTube's default width.
 - Hide the entire Subscriptions section or just its channel list in the sidebar.

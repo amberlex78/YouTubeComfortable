@@ -1,0 +1,23 @@
+Organize your YouTube subscriptions into folders that open right in the sidebar. Keep work, hobbies and favorite creators together by topic. A channel can belong to more than one folder, so you can find it wherever you expect it.
+
+Browse by topic
+• Expand a group to open a channel, or collapse all groups at once.
+• Show channel counts and put groups with updates first.
+• See live and new upload indicators when YouTube provides them.
+• Keep YouTube’s standard subscription list or hide it to make room for your groups.
+
+Manage subscriptions
+• Choose several channels for a group or assign one channel to several groups.
+• Add a channel to a group from its page or while watching a video.
+• Search your subscriptions, filter by group and find channels you haven’t sorted yet.
+• Remove a channel from a group and stay subscribed. Unsubscribing from YouTube is a separate action that requires confirmation.
+
+Customize YouTube
+Hide Shorts, channel banners, featured videos and extra sidebar sections. Adjust comment text size and sidebar width. For a side-by-side view of recent uploads, add individual channel feeds in Video Deck.
+
+Get started
+Sign in to YouTube and open Video Deck → Groups in the sidebar. Create a group, click its name and choose your channels.
+
+YouTube Comfortable is free and open source. It uses your current YouTube session for subscription features. Groups, feeds and settings stay in your browser profile. Export them to a JSON file to move them to another browser or computer. No separate account or analytics.
+
+English and Ukrainian interfaces. Works with YouTube’s light and dark themes.

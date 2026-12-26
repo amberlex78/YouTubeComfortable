@@ -8,13 +8,20 @@
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-555)
 
-A Chrome and Firefox 121+ extension that adds **Video Deck** to YouTube for side-by-side channel feeds, groups subscriptions by topic, and lets you hide Shorts and unwanted page sections.
+**Organize subscriptions into folders in the YouTube sidebar.** Expand a folder to find channels and see which ones have new uploads. A channel can belong to several groups. Edit memberships in the subscription manager, on a channel page, or below a video.
 
-**TypeScript · Manifest V3 · esbuild · Vitest**. The extension has zero runtime dependencies and stores settings and groups locally in the browser.
+The extension for Chrome and Firefox 121+ also lets you hide Shorts, customize channel pages, and view selected feeds side by side.
 
 [Build and run](#install-from-source) · [Development](#development) · [User guide](docs/USER_GUIDE.md)
 
-<img src="docs/images/guide/deck.webp" width="520" alt="Video Deck in the YouTube sidebar with separate feeds for Fireship and ByteByteGo">
+<img src="docs/images/guide/home.webp" width="720" alt="Subscription groups in the YouTube sidebar with Backend and Laravel expanded">
+
+<details>
+<summary>Subscription manager and group assignments</summary>
+
+![Channels, group labels and filter in the subscription manager](docs/images/guide/manager.webp)
+
+</details>
 
 ## Install from source
 
@@ -35,6 +42,8 @@ npm run build
 After installation, reload any open YouTube tabs.
 
 ## Development
+
+The project uses Manifest V3, TypeScript, esbuild and Vitest. The extension has zero runtime dependencies.
 
 Run `npm run watch` to rebuild on changes. Edit files in `src/`. The build generates `dist/`. After changing a content script, reload the extension in the browser and refresh the YouTube tab.
 
@@ -64,7 +73,7 @@ Settings, groups, and column order stay in your browser. The extension uses your
 <details>
 <summary>Why I built YouTube Comfortable</summary>
 
-I used to use [PocketTube](https://pockettube.io). It had plenty of features I never touched, but the few I wanted required a paid subscription. I wanted to see feeds from several channels side by side, but at the time the free version only let me add one column. So I decided to build my own extension to group my subscriptions and browse new videos the way I like.
+I wanted to group my subscriptions by topic and open channels directly from the YouTube sidebar. I also wanted to see new videos from several channels side by side. When I used [PocketTube](https://pockettube.io), its free version allowed just one column. That’s when I decided to build my own extension.
 
 I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me.
 
