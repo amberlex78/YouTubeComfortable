@@ -12,6 +12,8 @@
 
 The extension for Chrome and Firefox 121+ also lets you hide Shorts, customize channel pages, and view selected feeds side by side.
 
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/youtube-comfortable/mjpcbefcnjnbbdcjipfkooikfkphmein)**
+
 [Build and run](#install-from-source) · [Development](#development) · [User guide](docs/USER_GUIDE.md)
 
 <img src="docs/images/guide/home.webp" width="720" alt="Subscription groups in the YouTube sidebar with Backend and Laravel expanded">

@@ -2,7 +2,9 @@
 
 **English** · [Українська](USER_GUIDE.uk.md) · [Back to README](../README.md)
 
-[Installation](../README.md#install-from-source) · [Subscription groups](#subscription-groups) · [Manage subscriptions](#manage-subscriptions) · [Customize YouTube](#customize-youtube) · [Channel feeds](#channel-feeds) · [Backups](#backups)
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/youtube-comfortable/mjpcbefcnjnbbdcjipfkooikfkphmein)**
+
+[Build from source](../README.md#install-from-source) · [Subscription groups](#subscription-groups) · [Manage subscriptions](#manage-subscriptions) · [Customize YouTube](#customize-youtube) · [Channel feeds](#channel-feeds) · [Backups](#backups)
 
 ## Subscription groups
 

@@ -12,6 +12,8 @@
 
 Розширення для Chrome і Firefox 121+ також дозволяє приховати Shorts, налаштувати вигляд сторінок і переглядати стрічки вибраних каналів поруч.
 
+**[Встановити з Chrome Web Store](https://chromewebstore.google.com/detail/youtube-comfortable/mjpcbefcnjnbbdcjipfkooikfkphmein)**
+
 [Зібрати й запустити](#встановлення-з-вихідного-коду) · [Розробка](#розробка) · [Посібник користувача](docs/USER_GUIDE.uk.md)
 
 <img src="docs/images/guide/home.webp" width="720" alt="Групи підписок у бічному меню YouTube з розгорнутими папками Backend і Laravel">
