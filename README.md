@@ -75,7 +75,7 @@ Settings, groups, and column order stay in your browser. The extension uses your
 
 I wanted to group my subscriptions by topic and open channels directly from the YouTube sidebar. I also wanted to see new videos from several channels side by side. When I used [PocketTube](https://pockettube.io), its free version allowed just one column. That’s when I decided to build my own extension.
 
-I’ve been a web developer for years, but this is my first browser extension. It’s a hobby project and my first experiment with letting AI write all the code. I haven’t written a single line myself. What I have so far works for me.
+I’ve worked in web development for many years. For my first browser extension, I decided to try a different approach. I had AI write the code while I focused on architecture, functionality, testing, and making the interface easy to use. I wanted to keep the code simple and readable so the project would be easy to maintain and extend. I paid particular attention to making the extension resilient to changes on YouTube so that updates to the site would be less likely to break it.
 
 YouTube Comfortable will remain free and open source for everyone. No ads, paid subscriptions, or premium features. I plan to keep improving the extension over time, fixing bugs and adding new features as needed.
 
